@@ -1,0 +1,15 @@
+node_modules/
+test-results/
+playwright-report/
+.local/
+.taste-skill/
+coverage/
+*.log
+*.zip
+.env
+.env.*
+!.env.example
+sessions/
+candidate-data/
+Thumbs.db
+.DS_Store

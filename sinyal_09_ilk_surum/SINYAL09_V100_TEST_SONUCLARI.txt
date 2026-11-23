@@ -1,0 +1,30 @@
+Klavyeyle hareket, robot adım animasyonu: OK
+01 suit: oyun arayüzü + karar -> OK
+02 reserve: oyun arayüzü + karar -> OK
+03 memory: oyun arayüzü + karar -> OK
+04 record: oyun arayüzü + karar -> OK
+1 -> 2 bölüm geçişi: OK
+05 fuse: oyun arayüzü + karar -> OK
+06 power: oyun arayüzü + karar -> OK
+07 coolant: oyun arayüzü + karar -> OK
+08 vent: oyun arayüzü + karar -> OK
+2 -> 3 bölüm geçişi: OK
+09 note: oyun arayüzü + karar -> OK
+10 pin: oyun arayüzü + karar -> OK
+11 beacon: oyun arayüzü + karar -> OK
+3 -> 4 bölüm geçişi: OK
+12 support: oyun arayüzü + karar -> OK
+13 valves: oyun arayüzü + karar -> OK
+14 bandwidth: oyun arayüzü + karar -> OK
+15 transmit: oyun arayüzü + karar -> OK
+Final, 15 kanıt, kaynak planları, JSON şeması: OK
+Mürettebat konuşma sırasında çalışma durması/sonrası devam: OK
+6 ekran ölçüsü: genel yatay taşma yok
+İK rubriği: 8 hatalı/uyumsuz dosyayı reddediyor
+İK UI: 15 satır kanıt, r2, kaynak boyutu 5, toplam puan pilotta koşullu
+15/15 görev karesi harita başlangıcından ulaşılabilir (BFS): OK
+Simüle edilen kayıt üzerinden yarım karar kurtarma ve devam: OK
+Simüle edilen son rapor tekrar indirme: OK
+Gerçek Chromium mobil emülasyonunda joystick / Etkileş / karar: OK
+Sentetik A/B/C rubrik profilleri: sonlu ve 0–100 sınırında (A=69.61, B=56.14, C=25.00): OK
+Not: Gerçek adaylarla kullanışlılık / psikometrik geçerlik testi YAPILMADI.
