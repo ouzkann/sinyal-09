@@ -52,7 +52,12 @@
       else { const d = Math.hypot(dx, dy), s = Math.min(d, this.speed * dt); this.x += dx / d * s; this.y += dy / d * s; this.anim = 'walk'; if (Math.abs(dx) > 0.5) this.face = dx > 0 ? 1 : -1; }
       return;
     }
-    if (locked) { this.anim = 'idle'; this.target = null; return; }
+    if (locked) {
+      // konuşurken el hareketi, cihaz ekranı açıkken elleri panelde
+      const ui = S9.State && S9.State.s && S9.State.s.ui;
+      this.anim = this.speaking ? 'talk' : (ui && ui.panel ? 'work' : 'idle');
+      this.target = null; return;
+    }
     let vx = this.dir.dx, vy = this.dir.dy;
     if (this.target) { // tıklayıp yürüme
       const dx = this.target.x - this.x, dy = this.target.y - this.y;
