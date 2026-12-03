@@ -254,22 +254,53 @@
   S9.CharSprites.FW = FW; S9.CharSprites.FH = FH;
 
   // Üretilmiş görselden karakter (şerit hâlinde kareler). Aynı arayüz: draw(g, anim, t, x, y, faceLeft, fps).
-  // meta: { frames, w, h, pivotX, anims: { walk: [..], idle: [..] } }, heightU: ayaktan saça oyun birimi boyu.
+  // meta: { frames, w, h, pivotX, fps, anims: { walk: [..], idle: [..] } }, heightU: ayaktan saça oyun birimi boyu.
+  // Kareler çizilirken oyun ızgarasına indirilir (1 piksel = 1 birim) ve ince koyu kontur alır: oda ve kodla
+  // çizilen karakterlerle aynı piksel boyunda durur. Her boy için bir kez hazırlanıp saklanır.
   S9.ImageSprites = function (img, meta, heightU) {
-    this.img = img; this.meta = meta; this.k = heightU / meta.h;
-    this.anims = meta.anims || { walk: [...Array(meta.frames).keys()], idle: [meta.idle == null ? 2 : meta.idle] };
+    this.img = img; this.meta = meta; this.heightU = heightU; this.cache = {};
+    this.anims = meta.anims || { walk: [...Array(meta.frames).keys()], idle: [0] };
+  };
+  S9.ImageSprites.prototype.frame = function (fi, hpx) {
+    const key = fi + ':' + hpx;
+    if (this.cache[key]) return this.cache[key];
+    const m = this.meta, k = hpx / m.h;
+    const w = Math.max(1, Math.round(m.w * k)), px = Math.round(m.pivotX * k);
+    const W = w + 2, H = hpx + 2; // kontur için 1 piksel pay
+    const c = S9.canvas(W, H), g = c.ctx;
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(this.img, fi * m.w, 0, m.w, m.h, 1, 1, w, hpx);
+    const im = g.getImageData(0, 0, W, H), d = im.data, op = new Uint8Array(W * H);
+    for (let i = 0; i < W * H; i++) {
+      const a = d[i * 4 + 3];
+      if (a > 110) { op[i] = 1; d[i * 4] = Math.min(255, d[i * 4] * 255 / a); d[i * 4 + 1] = Math.min(255, d[i * 4 + 1] * 255 / a); d[i * 4 + 2] = Math.min(255, d[i * 4 + 2] * 255 / a); d[i * 4 + 3] = 255; }
+      else d[i * 4 + 3] = 0;
+    }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (op[i]) continue;
+      if ((x > 0 && op[i - 1]) || (x < W - 1 && op[i + 1]) || (y > 0 && op[i - W]) || (y < H - 1 && op[i + W])) {
+        d[i * 4] = 16; d[i * 4 + 1] = 18; d[i * 4 + 2] = 24; d[i * 4 + 3] = 200;
+      }
+    }
+    g.putImageData(im, 0, 0);
+    return (this.cache[key] = { c: c.c, px: px + 1, h: hpx + 1 });
   };
   S9.ImageSprites.prototype.draw = function (g, anim, t, x, y, faceLeft, fps) {
     const A = this.anims[anim] || this.anims.idle;
-    const fi = A[Math.floor(t * (anim === 'walk' ? (this.meta.fps || 10) : (fps || 8))) % A.length];
-    const m = this.meta, k = this.k, w = m.w * k, h = m.h * k;
-    // yumuşak gölge
+    const fi = A[Math.floor(t * (anim === 'walk' ? (this.meta.fps || 9) : (fps || 8))) % A.length];
+    // ölçek g'nin dönüşümünden okunur (derinlik + oda ölçeği); kare o boyda ızgaraya hazırlanır
+    const tr = g.getTransform(), sc = Math.hypot(tr.a, tr.b) / S9.RES;
+    const hpx = Math.max(8, Math.round(this.heightU * sc));
+    const f = this.frame(fi, hpx);
+    g.save();
+    g.setTransform(S9.RES, 0, 0, S9.RES, 0, 0);
+    const X = Math.round(tr.e / S9.RES + x * sc), Y = Math.round(tr.f / S9.RES + y * sc);
     g.fillStyle = 'rgba(5,8,14,0.4)';
-    g.beginPath(); g.ellipse(x, y, w * 0.34, 1.6, 0, 0, Math.PI * 2); g.fill();
-    const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    g.save(); g.translate(x, y); if (faceLeft) g.scale(-1, 1);
-    g.drawImage(this.img, fi * m.w, 0, m.w, m.h, -m.pivotX * k, -h, w, h);
-    g.restore(); g.imageSmoothingEnabled = sm;
+    g.fillRect(X - Math.round(f.px * 0.55), Y - 1, Math.round(f.px * 1.1), 2);
+    if (faceLeft) { g.translate(X, 0); g.scale(-1, 1); g.drawImage(f.c, -f.px, Y - f.h); }
+    else g.drawImage(f.c, X - f.px, Y - f.h);
+    g.restore();
   };
 
   // Kadro tarifleri (senaryodaki karakterler; görünüşleri bu demo için önerilmiştir).

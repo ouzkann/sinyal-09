@@ -22,13 +22,11 @@
         R.id = id; R.strip = s; R.x0 = x;
         let L;
         if (R.image) {
-          // üretilmiş arka plan: tuval çözünürlüğünde tutulur; geçici nesneler oyun biriminde üstüne çizilir
-          L = S9.canvas(R.w * S9.RES, S9.H * S9.RES);
+          // üretilmiş arka plan oyun ızgarasında (1 piksel = 1 birim): karakterlerle aynı piksel boyunda görünür
+          L = S9.canvas(R.w, S9.H);
           const im = S9.IMG[R.image];
-          if (im) { L.ctx.imageSmoothingEnabled = true; L.ctx.drawImage(im, 0, 0, L.w, L.h); L.ctx.imageSmoothingEnabled = false; }
-          L.ctx.setTransform(S9.RES, 0, 0, S9.RES, 0, 0);
+          if (im) { L.ctx.imageSmoothingEnabled = true; L.ctx.imageSmoothingQuality = 'high'; L.ctx.drawImage(im, 0, 0, R.w, S9.H); L.ctx.imageSmoothingEnabled = false; }
           R.props && R.props(L.ctx, S9.rng(seed++ * 977));
-          L.ctx.setTransform(1, 0, 0, 1, 0, 0);
           R.windows = [];
         } else {
           L = S9.canvas(R.w, S9.H);
