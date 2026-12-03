@@ -185,15 +185,16 @@
     W.drawRoomsBack(g, vs);
     W.drawLighting(g, vs, 'bg');
     const camX = Math.round(W.camX);
+    const actors = V.npcs.filter(n => n.strip === W.strip && n.visible).concat([V.player]).sort((a, b) => a.y - b.y);
+    S9.Life.reflections(g, W, actors, camX);
     for (const wl of S9.Depth.walls(W)) {
       if (!S9.Depth.geom(wl, camX).onScreen) continue;
       const fr = S9.Depth.facingRoom(wl, W, camX);
       W.drawFrontLit(g, vs, (f) => S9.Depth.drawWall(f, wl, camX, vs, fr), fr);
     }
-    W.drawFrontLit(g, vs, (f) => {
-      V.npcs.filter(n => n.strip === W.strip && n.visible).concat([V.player]).sort((a, b) => a.y - b.y).forEach(e => e.draw(f, camX));
-    });
+    W.drawFrontLit(g, vs, (f) => actors.forEach(e => e.draw(f, camX)));
     W.drawLighting(g, vs, 'glow');
+    S9.Life.rims(g, W, actors, camX);
     if (V.focus) drawMarker(g, Math.round(V.focus.x - camX), V.focus.my, W.t);
     g.imageSmoothingEnabled = true; g.drawImage(V.vignette.c, 0, 0); g.imageSmoothingEnabled = false;
   };

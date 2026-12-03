@@ -1711,6 +1711,8 @@ window.S9 = window.S9 || {};
       { x: 456, y: 92, r: 110, color: '#ffa84e', int: 1.1 },                                     // dinlenme köşesi feneri
       { x: 117, y: 143, r: 40, color: '#76d2ab', int: 0.5 },                                     // terminal ekranı
     ],
+    glass: { x: 0, y: 49, w: 196, h: 89 },        // pencere camı (kar yalnızca camın parlak kısmına düşer)
+    wetFloor: { y0: 208, y1: 237 },               // ıslak zemin: karakterlerin yansıması
     dyn(g, t, ox, st) {
       // arşiv terminali ekranı: yavaş akan satırlar
       const tx = ox + 678 - 573;
@@ -1718,6 +1720,15 @@ window.S9 = window.S9 || {};
         const len = 6 + ((l * 7 + Math.floor(t * 0.8)) % 14);
         p.rect(g, tx + 2, 136 + l * 3, len, 1, l === 5 && (t % 1.2 < 0.6) ? '#a7f0c8' : '#3f9f78');
       }
+      S9.Life.snow(g, this, t, ox, st);
+      S9.Life.dust(g, t, ox + 228, 106, st);
+    },
+    dynLights(st, t) {
+      const lamp = S9.Life.flicker(t, 1.3, 0.1), fire = S9.Life.flicker(t * 2.4, 7.1, 0.22);
+      return [
+        { x: 228, y: 101, r: 46, color: '#ffc27a', int: 0.75, k: lamp, glow: 14, glowInt: 0.55 },     // masa lambası ampulü
+        { x: 456, y: 94, r: 34, color: '#ff9a3c', int: 0.8, k: fire, glow: 10, glowInt: 0.6 },        // dinlenme köşesi feneri
+      ];
     },
   };
 
@@ -2299,45 +2310,112 @@ window.S9 = window.S9 || {};
     this.img = img; this.meta = meta; this.heightU = heightU; this.cache = {};
     this.anims = meta.anims || { walk: [...Array(meta.frames).keys()], idle: [0] };
   };
+  // Kaynak şeridin pikselleri (bir kez okunur)
+  S9.ImageSprites.prototype.src = function () {
+    if (this._src) return this._src;
+    const c = S9.canvas(this.img.width, this.img.height); c.ctx.drawImage(this.img, 0, 0);
+    return (this._src = c.ctx.getImageData(0, 0, c.w, c.h));
+  };
+  // Kare, istenen boyda oyun ızgarasına hazırlanır:
+  //  - ayrıntı koruyan küçültme (PixelOE'nin kontrast duyarlı seçimi): her yeni piksel, kaynaktaki bölgenin
+  //    ortalaması değil gerçek bir pikselidir; bölge koyuya yatkınsa en koyu, açığa yatkınsa en açık seçilir,
+  //    böylece ince çizgiler ve parlak noktalar kaybolmaz
+  //  - seçici kontur: dış çizgi düz siyah değil, komşu rengin koyusu (hafif maviye kaydırılmış)
   S9.ImageSprites.prototype.frame = function (fi, hpx) {
     const key = fi + ':' + hpx;
     if (this.cache[key]) return this.cache[key];
-    const m = this.meta, k = hpx / m.h;
+    const m = this.meta, k = hpx / m.h, S = this.src(), sw = S.width, sd = S.data;
     const w = Math.max(1, Math.round(m.w * k)), px = Math.round(m.pivotX * k);
     const W = w + 2, H = hpx + 2; // kontur için 1 piksel pay
     const c = S9.canvas(W, H), g = c.ctx;
-    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    g.drawImage(this.img, fi * m.w, 0, m.w, m.h, 1, 1, w, hpx);
-    const im = g.getImageData(0, 0, W, H), d = im.data, op = new Uint8Array(W * H);
-    for (let i = 0; i < W * H; i++) {
-      const a = d[i * 4 + 3];
-      if (a > 110) { op[i] = 1; d[i * 4] = Math.min(255, d[i * 4] * 255 / a); d[i * 4 + 1] = Math.min(255, d[i * 4 + 1] * 255 / a); d[i * 4 + 2] = Math.min(255, d[i * 4 + 2] * 255 / a); d[i * 4 + 3] = 255; }
-      else d[i * 4 + 3] = 0;
+    const im = g.createImageData(W, H), d = im.data, op = new Uint8Array(W * H);
+    const lum = (o) => sd[o] * 0.299 + sd[o + 1] * 0.587 + sd[o + 2] * 0.114;
+    for (let j = 0; j < hpx; j++) {
+      const y0 = Math.floor(j / k), y1 = Math.max(y0 + 1, Math.floor((j + 1) / k));
+      for (let i = 0; i < w; i++) {
+        const x0 = fi * m.w + Math.floor(i / k), x1 = Math.max(x0 + 1, fi * m.w + Math.floor((i + 1) / k));
+        const L = [], O = [];
+        let tot = 0;
+        for (let y = y0; y < y1 && y < m.h; y++) for (let x = x0; x < x1; x++) {
+          tot++; const o = (y * sw + x) * 4;
+          if (sd[o + 3] > 110) { L.push(lum(o)); O.push(o); }
+        }
+        if (L.length * 2 < tot || !L.length) continue;
+        let mu = 0, mn = 1e9, mx = -1, imn = 0, imx = 0;
+        for (let q = 0; q < L.length; q++) { mu += L[q]; if (L[q] < mn) { mn = L[q]; imn = q; } if (L[q] > mx) { mx = L[q]; imx = q; } }
+        mu /= L.length;
+        const sorted = L.slice().sort((a, b) => a - b), med = sorted[sorted.length >> 1];
+        let pick;
+        if (med < mu && (mx - med) > (med - mn)) pick = imn;
+        else if (med > mu && (mx - med) < (med - mn)) pick = imx;
+        else { let best = 1e9; for (let q = 0; q < L.length; q++) { const e = Math.abs(L[q] - med); if (e < best) { best = e; pick = q; } } }
+        const o = O[pick], t = ((j + 1) * W + i + 1) * 4;
+        d[t] = sd[o]; d[t + 1] = sd[o + 1]; d[t + 2] = sd[o + 2]; d[t + 3] = 255; op[(j + 1) * W + i + 1] = 1;
+      }
     }
+    // seçici kontur
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x;
       if (op[i]) continue;
-      if ((x > 0 && op[i - 1]) || (x < W - 1 && op[i + 1]) || (y > 0 && op[i - W]) || (y < H - 1 && op[i + W])) {
-        d[i * 4] = 16; d[i * 4 + 1] = 18; d[i * 4 + 2] = 24; d[i * 4 + 3] = 200;
+      let r = 0, gg = 0, b = 0, n = 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const xx = x + dx, yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= W || yy >= H || !op[yy * W + xx]) continue;
+        const o = (yy * W + xx) * 4; r += d[o]; gg += d[o + 1]; b += d[o + 2]; n++;
       }
+      if (!n) continue;
+      const o = i * 4;
+      d[o] = r / n * 0.42 * 0.85 + 4; d[o + 1] = gg / n * 0.42 * 0.9 + 5; d[o + 2] = Math.min(255, b / n * 0.42 * 1.15 + 10); d[o + 3] = 235;
     }
     g.putImageData(im, 0, 0);
-    return (this.cache[key] = { c: c.c, px: px + 1, h: hpx + 1 });
+    // kenar ışığı maskeleri: dışa bakan sağ ve sol kenar pikselleri (beyaz; çizerken renklendirilir)
+    const rim = (dir) => {
+      const r = S9.canvas(W, H), rd = r.ctx.createImageData(W, H);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        if (!op[i]) continue;
+        const nx = x + dir;
+        if (nx < 0 || nx >= W || !op[i + dir] || (nx + dir >= 0 && nx + dir < W && !op[i + 2 * dir])) {
+          const o = i * 4; rd.data[o] = rd.data[o + 1] = rd.data[o + 2] = 255;
+          rd.data[o + 3] = (nx < 0 || nx >= W || !op[i + dir]) ? 255 : 50; // 2. sıra çok soluk
+        }
+      }
+      r.ctx.putImageData(rd, 0, 0); return r.c;
+    };
+    return (this.cache[key] = { c: c.c, px: px + 1, h: hpx + 1, rimR: rim(1), rimL: rim(-1), tint: {} });
   };
-  S9.ImageSprites.prototype.draw = function (g, anim, t, x, y, faceLeft, fps) {
+  // o anki kare ve dönüşümden ekran yerleşimi (ölçek g'nin dönüşümünden okunur: derinlik + oda ölçeği)
+  S9.ImageSprites.prototype.place = function (g, anim, t, fps) {
     const A = this.anims[anim] || this.anims.idle;
     const fi = A[Math.floor(t * (anim === 'walk' ? (this.meta.fps || 9) : (fps || 8))) % A.length];
-    // ölçek g'nin dönüşümünden okunur (derinlik + oda ölçeği); kare o boyda ızgaraya hazırlanır
     const tr = g.getTransform(), sc = Math.hypot(tr.a, tr.b) / S9.RES;
-    const hpx = Math.max(8, Math.round(this.heightU * sc));
-    const f = this.frame(fi, hpx);
+    const f = this.frame(fi, Math.max(8, Math.round(this.heightU * sc)));
+    return { f, X: Math.round(tr.e / S9.RES), Y: Math.round(tr.f / S9.RES), flipY: tr.d < 0 };
+  };
+  S9.ImageSprites.prototype.draw = function (g, anim, t, x, y, faceLeft, fps) {
+    const { f, X, Y, flipY } = this.place(g, anim, t, fps);
     g.save();
     g.setTransform(S9.RES, 0, 0, S9.RES, 0, 0);
-    const X = Math.round(tr.e / S9.RES + x * sc), Y = Math.round(tr.f / S9.RES + y * sc);
-    g.fillStyle = 'rgba(5,8,14,0.4)';
-    g.fillRect(X - Math.round(f.px * 0.55), Y - 1, Math.round(f.px * 1.1), 2);
-    if (faceLeft) { g.translate(X, 0); g.scale(-1, 1); g.drawImage(f.c, -f.px, Y - f.h); }
-    else g.drawImage(f.c, X - f.px, Y - f.h);
+    if (!flipY) { g.fillStyle = 'rgba(5,8,14,0.4)'; g.fillRect(X - Math.round(f.px * 0.55), Y - 1, Math.round(f.px * 1.1), 2); }
+    g.translate(X, Y); g.scale(faceLeft ? -1 : 1, flipY ? -1 : 1);
+    g.drawImage(f.c, -f.px, -f.h);
+    g.restore();
+  };
+  S9.ImageSprites.prototype.drawRim = function (g, anim, t, faceLeft, fps, side, color, alpha) {
+    const { f, X, Y } = this.place(g, anim, t, fps);
+    // dünyada sağ kenar = karakter sola bakıyorsa şeridin sol kenarı
+    const useR = (side > 0) !== faceLeft, key = (useR ? 'R' : 'L') + color;
+    if (!f.tint[key]) {
+      const src = useR ? f.rimR : f.rimL, c = S9.canvas(src.width, src.height);
+      c.ctx.drawImage(src, 0, 0); c.ctx.globalCompositeOperation = 'source-in';
+      c.ctx.fillStyle = color; c.ctx.fillRect(0, 0, src.width, src.height);
+      f.tint[key] = c.c;
+    }
+    g.save();
+    g.setTransform(S9.RES, 0, 0, S9.RES, 0, 0);
+    g.globalAlpha = alpha;
+    g.translate(X, Y); g.scale(faceLeft ? -1 : 1, 1);
+    g.drawImage(f.tint[key], -f.px, -f.h);
     g.restore();
   };
 
@@ -2907,6 +2985,107 @@ window.S9 = window.S9 || {};
   };
 })(window.S9);
 </script>
+<script>/* view/2d/world/life.js */
+// Canlılık katmanı: üretilmiş (durağan) arka planları yaşayan bir yere çevirir.
+//   - kar: yalnızca pencere camının parlak kısmına düşer (çerçeve ve kayıtlara değil)
+//   - toz: lamba ışığında yavaşça süzülen zerreler
+//   - titreme: lamba ve fener ışığında hafif, ara sıra belirgin dalgalanma
+//   - yansıma: ıslak zeminde karakterlerin soluk ters görüntüsü
+//   - kenar ışığı: güçlü bir ışığa yakın karakterin o ışığa bakan kenarı aydınlanır
+// "Görsel efektleri azalt" ayarı açıksa titreme ve toz durur, kar yavaşlar.
+(function (S9) {
+  'use strict';
+  const L = S9.Life = {};
+
+  // 0..1 arası pürüzsüz gürültü + ara sıra kısa düşüş
+  L.flicker = function (t, seed, depth) {
+    if (S9.View && S9.View.vs && S9.View.vs.reduced) return 0.92;
+    const n = 0.5 * Math.sin(t * 2.1 + seed) + 0.3 * Math.sin(t * 5.3 + seed * 2.7) + 0.2 * Math.sin(t * 11.7 + seed * 0.3);
+    const dip = Math.sin(t * 0.37 + seed * 5) > 0.985 ? 0.35 : 0;
+    return S9.clamp(1 - depth * (0.5 + 0.5 * n) - dip, 0.4, 1);
+  };
+
+  // pencere camı maskesi: arka planın o bölgedeki parlak, mavimsi pikselleri
+  function glassMask(R) {
+    if (R._glass) return R._glass;
+    const G = R.glass, d = R.layer.ctx.getImageData(G.x, G.y, G.w, G.h).data, m = new Uint8Array(G.w * G.h);
+    for (let i = 0; i < m.length; i++) {
+      const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+      m[i] = (r * 0.3 + g * 0.59 + b * 0.11) > 92 && b >= r ? 1 : 0;
+    }
+    return (R._glass = m);
+  }
+
+  const flakes = [];
+  for (let i = 0; i < 150; i++) flakes.push({ x: Math.random(), y: Math.random(), s: 0.35 + Math.random() * 0.9, ph: Math.random() * 6.28, big: Math.random() < 0.18 });
+
+  L.snow = function (g, R, t, ox, st) {
+    if (!R.glass || !R.layer) return;
+    const G = R.glass, m = glassMask(R), sp = st && st.reduced ? 0.4 : 1;
+    for (const f of flakes) {
+      const y = ((f.y + t * 0.09 * f.s * sp) % 1) * G.h;
+      const x = ((f.x + t * 0.03 * sp + Math.sin(t * 0.9 * f.s + f.ph) * 0.012) % 1 + 1) % 1 * G.w;
+      const ix = x | 0, iy = y | 0;
+      if (!m[iy * G.w + ix]) continue;
+      g.fillStyle = f.big ? 'rgba(240,246,255,0.9)' : 'rgba(225,234,248,0.6)';
+      g.fillRect(ox + G.x + ix, G.y + iy, f.big ? 2 : 1, 1);
+    }
+  };
+
+  const motes = [];
+  for (let i = 0; i < 18; i++) motes.push({ x: Math.random() * 2 - 1, y: Math.random(), ph: Math.random() * 6.28, s: 0.4 + Math.random() * 0.6 });
+  // lamba konisi içinde (tepe: cx,cy; aşağı doğru genişler)
+  L.dust = function (g, t, cx, cy, st) {
+    if (st && st.reduced) return;
+    for (const m of motes) {
+      const v = ((m.y + t * 0.012 * m.s) % 1), y = cy + 6 + v * 90;
+      const x = cx + m.x * (8 + v * 34) + Math.sin(t * 0.6 * m.s + m.ph) * 3;
+      const a = 0.35 * Math.sin(v * Math.PI) * (0.6 + 0.4 * Math.sin(t * 1.7 + m.ph));
+      if (a <= 0.02) continue;
+      g.fillStyle = 'rgba(255,214,150,' + a.toFixed(3) + ')';
+      g.fillRect(Math.round(x), Math.round(y), 1, 1);
+    }
+  };
+
+  // ıslak zemin: karakterleri ayak çizgisinden aşağı ters çevirip soluk çizer
+  L.reflections = function (g, W, actors, camX) {
+    const L0 = W.list[W.strip];
+    for (const R of L0) {
+      if (!R.wetFloor) continue;
+      const ox = R.x0 - camX;
+      if (ox > S9.W || ox + R.w < 0) continue;
+      g.save();
+      g.beginPath(); g.rect(Math.max(0, ox), R.wetFloor.y0, Math.min(S9.W, ox + R.w) - Math.max(0, ox), R.wetFloor.y1 - R.wetFloor.y0); g.clip();
+      g.globalAlpha = 0.2;
+      for (const a of actors) {
+        if (a.x < R.x0 - 40 || a.x > R.x0 + R.w + 40) continue;
+        a.drawMirrored(g, camX);
+      }
+      g.restore();
+    }
+  };
+
+  // kenar ışığı: odadaki en güçlü yakın ışığa göre (yalnızca görsel karakterlerde)
+  L.rims = function (g, W, actors, camX) {
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (const a of actors) {
+      if (!a.sprite || !a.sprite.drawRim) continue;
+      const R = W.roomAt(a.x, a.strip);
+      if (!R || !R.lights) continue;
+      let best = null, bw = 0;
+      const chest = a.y - 40;
+      for (const Lt of R.lights) {
+        const lx = R.x0 + Lt.x, d = Math.hypot(lx - a.x, (Lt.y - chest) * 0.6);
+        const w = (Lt.int || 1) * Math.max(0, 1 - d / (Lt.r * 0.9));
+        if (w > bw && Math.abs(lx - a.x) > 6) { bw = w; best = { x: lx, color: Lt.color }; }
+      }
+      if (!best || bw < 0.08) continue;
+      a.drawRim(g, camX, best.x > a.x ? 1 : -1, best.color, S9.clamp(bw * 0.7, 0, 0.42));
+    }
+    g.restore();
+  };
+})(window.S9);
+</script>
 <script>/* view/2d/world/world.js */
 // Dünya: kat şeritleri (A: laboratuvar katı, B: kazan katı), odalar, kapılar, asansör,
 // kamera ve katmanlı çizim sırası.
@@ -3142,13 +3321,23 @@ window.S9 = window.S9 || {};
     this.tasks = []; this.loop = null; this.busy = false; this.talking = false; this.visible = true;
     this.lookAt = null; this.label = id;
   }
-  Actor.prototype.draw = function (g, camX) {
+  Actor.prototype.fps = function () { return this.anim === 'walk' ? 10 : this.anim === 'work' ? 6 : this.anim === 'talk' ? 7 : 2.2; };
+  Actor.prototype.draw = function (g, camX, mirror) {
     if (!this.visible) return;
-    const fps = this.anim === 'walk' ? 10 : this.anim === 'work' ? 6 : this.anim === 'talk' ? 7 : 2.2;
     // derinlik: öne gelen karakter büyür, arkaya giden küçülür (perspektifle aynı oran)
     const s = S9.Depth.actorScale(S9.World.roomAt(this.x, this.strip), this.y);
+    g.save(); g.translate(this.x - camX, this.y); g.scale(s, mirror ? -s : s);
+    this.sprite.draw(g, this.anim, this.t, 0, 0, this.face < 0, this.fps());
+    g.restore();
+  };
+  // ıslak zemindeki yansıma: ayak çizgisinin altına ters çevrilmiş
+  Actor.prototype.drawMirrored = function (g, camX) { this.draw(g, camX, true); };
+  // kenar ışığı (yalnızca görsel karakterlerde): side +1 ışık sağda, -1 solda
+  Actor.prototype.drawRim = function (g, camX, side, color, alpha) {
+    if (!this.visible || !this.sprite.drawRim) return;
+    const s = S9.Depth.actorScale(S9.World.roomAt(this.x, this.strip), this.y);
     g.save(); g.translate(this.x - camX, this.y); g.scale(s, s);
-    this.sprite.draw(g, this.anim, this.t, 0, 0, this.face < 0, fps);
+    this.sprite.drawRim(g, this.anim, this.t, this.face < 0, this.fps(), side, color, alpha);
     g.restore();
   };
 
@@ -3806,15 +3995,16 @@ window.S9 = window.S9 || {};
     W.drawRoomsBack(g, vs);
     W.drawLighting(g, vs, 'bg');
     const camX = Math.round(W.camX);
+    const actors = V.npcs.filter(n => n.strip === W.strip && n.visible).concat([V.player]).sort((a, b) => a.y - b.y);
+    S9.Life.reflections(g, W, actors, camX);
     for (const wl of S9.Depth.walls(W)) {
       if (!S9.Depth.geom(wl, camX).onScreen) continue;
       const fr = S9.Depth.facingRoom(wl, W, camX);
       W.drawFrontLit(g, vs, (f) => S9.Depth.drawWall(f, wl, camX, vs, fr), fr);
     }
-    W.drawFrontLit(g, vs, (f) => {
-      V.npcs.filter(n => n.strip === W.strip && n.visible).concat([V.player]).sort((a, b) => a.y - b.y).forEach(e => e.draw(f, camX));
-    });
+    W.drawFrontLit(g, vs, (f) => actors.forEach(e => e.draw(f, camX)));
     W.drawLighting(g, vs, 'glow');
+    S9.Life.rims(g, W, actors, camX);
     if (V.focus) drawMarker(g, Math.round(V.focus.x - camX), V.focus.my, W.t);
     g.imageSmoothingEnabled = true; g.drawImage(V.vignette.c, 0, 0); g.imageSmoothingEnabled = false;
   };

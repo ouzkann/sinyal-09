@@ -40,6 +40,8 @@
       { x: 456, y: 92, r: 110, color: '#ffa84e', int: 1.1 },                                     // dinlenme köşesi feneri
       { x: 117, y: 143, r: 40, color: '#76d2ab', int: 0.5 },                                     // terminal ekranı
     ],
+    glass: { x: 0, y: 49, w: 196, h: 89 },        // pencere camı (kar yalnızca camın parlak kısmına düşer)
+    wetFloor: { y0: 208, y1: 237 },               // ıslak zemin: karakterlerin yansıması
     dyn(g, t, ox, st) {
       // arşiv terminali ekranı: yavaş akan satırlar
       const tx = ox + 678 - 573;
@@ -47,6 +49,15 @@
         const len = 6 + ((l * 7 + Math.floor(t * 0.8)) % 14);
         p.rect(g, tx + 2, 136 + l * 3, len, 1, l === 5 && (t % 1.2 < 0.6) ? '#a7f0c8' : '#3f9f78');
       }
+      S9.Life.snow(g, this, t, ox, st);
+      S9.Life.dust(g, t, ox + 228, 106, st);
+    },
+    dynLights(st, t) {
+      const lamp = S9.Life.flicker(t, 1.3, 0.1), fire = S9.Life.flicker(t * 2.4, 7.1, 0.22);
+      return [
+        { x: 228, y: 101, r: 46, color: '#ffc27a', int: 0.75, k: lamp, glow: 14, glowInt: 0.55 },     // masa lambası ampulü
+        { x: 456, y: 94, r: 34, color: '#ff9a3c', int: 0.8, k: fire, glow: 10, glowInt: 0.6 },        // dinlenme köşesi feneri
+      ];
     },
   };
 

@@ -11,13 +11,23 @@
     this.tasks = []; this.loop = null; this.busy = false; this.talking = false; this.visible = true;
     this.lookAt = null; this.label = id;
   }
-  Actor.prototype.draw = function (g, camX) {
+  Actor.prototype.fps = function () { return this.anim === 'walk' ? 10 : this.anim === 'work' ? 6 : this.anim === 'talk' ? 7 : 2.2; };
+  Actor.prototype.draw = function (g, camX, mirror) {
     if (!this.visible) return;
-    const fps = this.anim === 'walk' ? 10 : this.anim === 'work' ? 6 : this.anim === 'talk' ? 7 : 2.2;
     // derinlik: öne gelen karakter büyür, arkaya giden küçülür (perspektifle aynı oran)
     const s = S9.Depth.actorScale(S9.World.roomAt(this.x, this.strip), this.y);
+    g.save(); g.translate(this.x - camX, this.y); g.scale(s, mirror ? -s : s);
+    this.sprite.draw(g, this.anim, this.t, 0, 0, this.face < 0, this.fps());
+    g.restore();
+  };
+  // ıslak zemindeki yansıma: ayak çizgisinin altına ters çevrilmiş
+  Actor.prototype.drawMirrored = function (g, camX) { this.draw(g, camX, true); };
+  // kenar ışığı (yalnızca görsel karakterlerde): side +1 ışık sağda, -1 solda
+  Actor.prototype.drawRim = function (g, camX, side, color, alpha) {
+    if (!this.visible || !this.sprite.drawRim) return;
+    const s = S9.Depth.actorScale(S9.World.roomAt(this.x, this.strip), this.y);
     g.save(); g.translate(this.x - camX, this.y); g.scale(s, s);
-    this.sprite.draw(g, this.anim, this.t, 0, 0, this.face < 0, fps);
+    this.sprite.drawRim(g, this.anim, this.t, this.face < 0, this.fps(), side, color, alpha);
     g.restore();
   };
 

@@ -1,0 +1,99 @@
+// Canlılık katmanı: üretilmiş (durağan) arka planları yaşayan bir yere çevirir.
+//   - kar: yalnızca pencere camının parlak kısmına düşer (çerçeve ve kayıtlara değil)
+//   - toz: lamba ışığında yavaşça süzülen zerreler
+//   - titreme: lamba ve fener ışığında hafif, ara sıra belirgin dalgalanma
+//   - yansıma: ıslak zeminde karakterlerin soluk ters görüntüsü
+//   - kenar ışığı: güçlü bir ışığa yakın karakterin o ışığa bakan kenarı aydınlanır
+// "Görsel efektleri azalt" ayarı açıksa titreme ve toz durur, kar yavaşlar.
+(function (S9) {
+  'use strict';
+  const L = S9.Life = {};
+
+  // 0..1 arası pürüzsüz gürültü + ara sıra kısa düşüş
+  L.flicker = function (t, seed, depth) {
+    if (S9.View && S9.View.vs && S9.View.vs.reduced) return 0.92;
+    const n = 0.5 * Math.sin(t * 2.1 + seed) + 0.3 * Math.sin(t * 5.3 + seed * 2.7) + 0.2 * Math.sin(t * 11.7 + seed * 0.3);
+    const dip = Math.sin(t * 0.37 + seed * 5) > 0.985 ? 0.35 : 0;
+    return S9.clamp(1 - depth * (0.5 + 0.5 * n) - dip, 0.4, 1);
+  };
+
+  // pencere camı maskesi: arka planın o bölgedeki parlak, mavimsi pikselleri
+  function glassMask(R) {
+    if (R._glass) return R._glass;
+    const G = R.glass, d = R.layer.ctx.getImageData(G.x, G.y, G.w, G.h).data, m = new Uint8Array(G.w * G.h);
+    for (let i = 0; i < m.length; i++) {
+      const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+      m[i] = (r * 0.3 + g * 0.59 + b * 0.11) > 92 && b >= r ? 1 : 0;
+    }
+    return (R._glass = m);
+  }
+
+  const flakes = [];
+  for (let i = 0; i < 150; i++) flakes.push({ x: Math.random(), y: Math.random(), s: 0.35 + Math.random() * 0.9, ph: Math.random() * 6.28, big: Math.random() < 0.18 });
+
+  L.snow = function (g, R, t, ox, st) {
+    if (!R.glass || !R.layer) return;
+    const G = R.glass, m = glassMask(R), sp = st && st.reduced ? 0.4 : 1;
+    for (const f of flakes) {
+      const y = ((f.y + t * 0.09 * f.s * sp) % 1) * G.h;
+      const x = ((f.x + t * 0.03 * sp + Math.sin(t * 0.9 * f.s + f.ph) * 0.012) % 1 + 1) % 1 * G.w;
+      const ix = x | 0, iy = y | 0;
+      if (!m[iy * G.w + ix]) continue;
+      g.fillStyle = f.big ? 'rgba(240,246,255,0.9)' : 'rgba(225,234,248,0.6)';
+      g.fillRect(ox + G.x + ix, G.y + iy, f.big ? 2 : 1, 1);
+    }
+  };
+
+  const motes = [];
+  for (let i = 0; i < 18; i++) motes.push({ x: Math.random() * 2 - 1, y: Math.random(), ph: Math.random() * 6.28, s: 0.4 + Math.random() * 0.6 });
+  // lamba konisi içinde (tepe: cx,cy; aşağı doğru genişler)
+  L.dust = function (g, t, cx, cy, st) {
+    if (st && st.reduced) return;
+    for (const m of motes) {
+      const v = ((m.y + t * 0.012 * m.s) % 1), y = cy + 6 + v * 90;
+      const x = cx + m.x * (8 + v * 34) + Math.sin(t * 0.6 * m.s + m.ph) * 3;
+      const a = 0.35 * Math.sin(v * Math.PI) * (0.6 + 0.4 * Math.sin(t * 1.7 + m.ph));
+      if (a <= 0.02) continue;
+      g.fillStyle = 'rgba(255,214,150,' + a.toFixed(3) + ')';
+      g.fillRect(Math.round(x), Math.round(y), 1, 1);
+    }
+  };
+
+  // ıslak zemin: karakterleri ayak çizgisinden aşağı ters çevirip soluk çizer
+  L.reflections = function (g, W, actors, camX) {
+    const L0 = W.list[W.strip];
+    for (const R of L0) {
+      if (!R.wetFloor) continue;
+      const ox = R.x0 - camX;
+      if (ox > S9.W || ox + R.w < 0) continue;
+      g.save();
+      g.beginPath(); g.rect(Math.max(0, ox), R.wetFloor.y0, Math.min(S9.W, ox + R.w) - Math.max(0, ox), R.wetFloor.y1 - R.wetFloor.y0); g.clip();
+      g.globalAlpha = 0.2;
+      for (const a of actors) {
+        if (a.x < R.x0 - 40 || a.x > R.x0 + R.w + 40) continue;
+        a.drawMirrored(g, camX);
+      }
+      g.restore();
+    }
+  };
+
+  // kenar ışığı: odadaki en güçlü yakın ışığa göre (yalnızca görsel karakterlerde)
+  L.rims = function (g, W, actors, camX) {
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (const a of actors) {
+      if (!a.sprite || !a.sprite.drawRim) continue;
+      const R = W.roomAt(a.x, a.strip);
+      if (!R || !R.lights) continue;
+      let best = null, bw = 0;
+      const chest = a.y - 40;
+      for (const Lt of R.lights) {
+        const lx = R.x0 + Lt.x, d = Math.hypot(lx - a.x, (Lt.y - chest) * 0.6);
+        const w = (Lt.int || 1) * Math.max(0, 1 - d / (Lt.r * 0.9));
+        if (w > bw && Math.abs(lx - a.x) > 6) { bw = w; best = { x: lx, color: Lt.color }; }
+      }
+      if (!best || bw < 0.08) continue;
+      a.drawRim(g, camX, best.x > a.x ? 1 : -1, best.color, S9.clamp(bw * 0.7, 0, 0.42));
+    }
+    g.restore();
+  };
+})(window.S9);
