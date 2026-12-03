@@ -23,7 +23,11 @@
 
   // ---- Oyuncu ----
   // Girdiyi doğrudan okumaz: komut veri yolundan gelen moveDir / moveTo / stop komutlarını uygular.
-  S9.Player = function (x, y) { Actor.call(this, 'player', S9.CAST.player, x, y, 'A'); this.speed = 54; this.dir = { dx: 0, dy: 0 }; this.target = null; };
+  S9.Player = function (x, y) {
+    Actor.call(this, 'player', S9.CAST.player, x, y, 'A');
+    // üretilmiş karakter varsa onu kullan (assets/images.js); yoksa kodla çizilen
+    if (S9.IMG.player && S9.SPRITE_META && S9.SPRITE_META.player) this.sprite = new S9.ImageSprites(S9.IMG.player, S9.SPRITE_META.player, S9.SPRITE_META.player.heightU);
+    this.speed = 54; this.dir = { dx: 0, dy: 0 }; this.target = null; };
   S9.Player.prototype = Object.create(Actor.prototype);
   S9.Player.prototype.command = function (c) {
     if (c.type === 'moveDir') { this.dir = { dx: c.dx, dy: c.dy }; if (c.dx || c.dy) this.target = null; }

@@ -253,6 +253,25 @@
   };
   S9.CharSprites.FW = FW; S9.CharSprites.FH = FH;
 
+  // Üretilmiş görselden karakter (şerit hâlinde kareler). Aynı arayüz: draw(g, anim, t, x, y, faceLeft, fps).
+  // meta: { frames, w, h, pivotX, anims: { walk: [..], idle: [..] } }, heightU: ayaktan saça oyun birimi boyu.
+  S9.ImageSprites = function (img, meta, heightU) {
+    this.img = img; this.meta = meta; this.k = heightU / meta.h;
+    this.anims = meta.anims || { walk: [...Array(meta.frames).keys()], idle: [meta.idle == null ? 2 : meta.idle] };
+  };
+  S9.ImageSprites.prototype.draw = function (g, anim, t, x, y, faceLeft, fps) {
+    const A = this.anims[anim] || this.anims.idle;
+    const fi = A[Math.floor(t * (anim === 'walk' ? (this.meta.fps || 10) : (fps || 8))) % A.length];
+    const m = this.meta, k = this.k, w = m.w * k, h = m.h * k;
+    // yumuşak gölge
+    g.fillStyle = 'rgba(5,8,14,0.4)';
+    g.beginPath(); g.ellipse(x, y, w * 0.34, 1.6, 0, 0, Math.PI * 2); g.fill();
+    const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.save(); g.translate(x, y); if (faceLeft) g.scale(-1, 1);
+    g.drawImage(this.img, fi * m.w, 0, m.w, m.h, -m.pivotX * k, -h, w, h);
+    g.restore(); g.imageSmoothingEnabled = sm;
+  };
+
   // Kadro tarifleri (senaryodaki karakterler; görünüşleri bu demo için önerilmiştir).
   S9.CAST = {
     player: { skin: '#d9a47e', hair: '#4a2f22', hat: '#3d4b5a', jacket: '#c99a2e', sleeve: '#c99a2e', zip: true, pocket: true,
