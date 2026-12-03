@@ -15,7 +15,7 @@ body { display: flex; align-items: center; justify-content: center; }
 #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #8f9caf; letter-spacing: .1em; background: #05070b; }
 
 /* başlık */
-#title, #endcard { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(5,7,11,.35), rgba(5,7,11,.85)); }
+#title, #endcard, #slicecard { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(5,7,11,.35), rgba(5,7,11,.85)); }
 .t-card { background: var(--panel); border: 1px solid var(--line); box-shadow: 0 0 0 1px #000, 0 1.2em 3em rgba(0,0,0,.6); padding: 1.6em 2.2em; text-align: center; min-width: 22em; }
 .t-card h1 { margin: 0; font-size: 2.6em; letter-spacing: .32em; font-weight: 700; color: #eef3f8; text-indent: .32em; }
 .t-card h2 { margin: 0 0 .4em; font-size: 1.4em; }
@@ -159,6 +159,13 @@ body { display: flex; align-items: center; justify-content: center; }
   <div id="panel" class="panel hidden"></div>
   <div id="notebook" class="hidden"></div>
 
+  <div id="slicecard" class="hidden">
+    <div class="t-card">
+      <h2>Vardiya odası bölümü sonu</h2>
+      <p class="t-sub">Laboratuvar ve sonrası henüz eski görünümde.</p>
+      <div class="t-row"><button id="slice-restart">Baştan oyna</button> <button id="slice-continue">Eski görünümle devam et</button></div>
+    </div>
+  </div>
   <div id="endcard" class="hidden">
     <div class="t-card">
       <h2>Dikey kesit sonu</h2>

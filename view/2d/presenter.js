@@ -118,7 +118,7 @@
     S9.UI.onState(path, s);
   };
 
-  V.locked = () => !V.started || State.s.ui.locked || !!State.s.ui.dialog || !!State.s.ui.choice || !!State.s.ui.panel || !!V.cinematic;
+  V.locked = () => !V.started || V.sliceCard || State.s.ui.locked || !!State.s.ui.dialog || !!State.s.ui.choice || !!State.s.ui.panel || !!V.cinematic;
 
   // ---------------------------------------------------------------- döngü
   V.loop = function (now) {
@@ -140,6 +140,16 @@
     V.npcs.forEach(n => n.update(dt, pl));
     V.vs = V.viewState();
     W.updateDoors(dt, pl, V.vs);
+    // bölüm sonu: yenilenmiş görünüm şimdilik vardiya odasında; oyuncu laboratuvara ilk geçtiğinde kart çıkar
+    if (!V.sliceShown && W.roomAt(pl.x, W.strip) && W.roomAt(pl.x, W.strip).id === 'lab') {
+      V.sliceShown = V.sliceCard = true;
+      const c = document.getElementById('slicecard');
+      if (c) {
+        c.classList.remove('hidden');
+        document.getElementById('slice-restart').onclick = () => location.reload();
+        document.getElementById('slice-continue').onclick = () => { c.classList.add('hidden'); V.sliceCard = false; };
+      }
+    }
     W.updateCamera(dt, pl.x);
     // sessiz iz: mantık 0/1 der, görüntü yumuşak geçirir (yanıp sönme yok)
     const tr = s.world.silentTrace;

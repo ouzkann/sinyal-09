@@ -6,6 +6,9 @@
 
   function Actor(id, spec, x, y, strip) {
     this.id = id; this.sprite = new S9.CharSprites(spec);
+    // elle türetilmiş / üretilmiş görsel karakter varsa onu kullan (assets/images.js)
+    const M = S9.SPRITE_META && S9.SPRITE_META[id];
+    if (M && S9.IMG[id]) this.sprite = new S9.ImageSprites(S9.IMG[id], M, M.heightU);
     this.x = x; this.y = y; this.strip = strip;
     this.face = 1; this.anim = 'idle'; this.t = Math.random() * 3; this.speed = 44;
     this.tasks = []; this.loop = null; this.busy = false; this.talking = false; this.visible = true;
@@ -35,8 +38,6 @@
   // Girdiyi doğrudan okumaz: komut veri yolundan gelen moveDir / moveTo / stop komutlarını uygular.
   S9.Player = function (x, y) {
     Actor.call(this, 'player', S9.CAST.player, x, y, 'A');
-    // üretilmiş karakter varsa onu kullan (assets/images.js); yoksa kodla çizilen
-    if (S9.IMG.player && S9.SPRITE_META && S9.SPRITE_META.player) this.sprite = new S9.ImageSprites(S9.IMG.player, S9.SPRITE_META.player, S9.SPRITE_META.player.heightU);
     this.speed = 54; this.dir = { dx: 0, dy: 0 }; this.target = null; };
   S9.Player.prototype = Object.create(Actor.prototype);
   S9.Player.prototype.command = function (c) {

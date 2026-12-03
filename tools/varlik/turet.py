@@ -1,0 +1,143 @@
+"""Oyuncu karelerinden NPC türetir (bölge bölge yeniden boyama + parça düzenleme).
+Kullanım: python3 turet.py selin|burak"""
+import sys, json, colorsys
+import numpy as np
+from PIL import Image
+
+who = sys.argv[1]
+m = json.load(open('oyuncu_tum.json')); st = np.array(Image.open('oyuncu_tum.png'))
+C = np.load('kume_merkez.npy')
+Hh, Wf, N, PX = m['h'], m['w'], m['frames'], m['pivotX']
+
+REG = {6: 'sac', 7: 'sac', 17: 'sac', 4: 'atki', 8: 'atki', 9: 'ten', 12: 'canta', 10: 'canta', 14: 'ceket', 2: 'ceket',
+       1: 'koyu', 13: 'koyu', 0: 'pantolon', 16: 'pantolon', 15: 'pantolon', 5: 'bot', 11: 'bot', 3: 'bot'}
+
+def hx(c): return np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], float) / 255
+
+LOOK = {
+    'selin': {'sac': hx('#2a1a14'), 'atki': hx('#5f6873'), 'ceket': hx('#8e3f2a'), 'pantolon': hx('#55543f'),
+              'ten': hx('#c08a66'), 'bot': None, 'koyu': None, 'bun': True, 'headset': False, 'stubble': False},
+    'burak': {'sac': hx('#17120f'), 'atki': hx('#2c3a2f'), 'ceket': hx('#4f6150'), 'pantolon': hx('#2f343b'),
+              'ten': hx('#b07a5a'), 'bot': hx('#3e3129'), 'koyu': None, 'bun': False, 'headset': True, 'stubble': True},
+}[who]
+
+def recolor(rgb, target, ref):
+    """bölgenin ortalama rengi ref -> hedef renk; her pikselin ref'e göre açıklık/koyuluk farkı korunur,
+    koyu tonlar hafif maviye, açıklar sarıya kayar (hue shift)"""
+    out = np.empty_like(rgb)
+    th, ts, tv = colorsys.rgb_to_hsv(*target)
+    rv = max(colorsys.rgb_to_hsv(*ref)[2], 1e-3)
+    for i, c in enumerate(rgb):
+        h, s, v = colorsys.rgb_to_hsv(*c)
+        k = v / rv
+        nv = np.clip(tv * k, 0, 1)
+        shift = (k - 1) * 0.03                       # açıklarda sıcağa, koyularda soğuğa
+        nh = (th + shift) % 1
+        ns = np.clip(ts * (0.85 + 0.3 * min(k, 1.2)), 0, 1)
+        out[i] = colorsys.hsv_to_rgb(nh, ns, nv)
+    return out
+
+frames = []
+for fi in range(N):
+    f = st[:, fi * Wf:(fi + 1) * Wf].copy()
+    al = f[..., 3] > 0
+    ys, xs = np.nonzero(al); top, bot = ys.min(), ys.max()
+    rel = (np.arange(Hh)[:, None] - top) / (bot - top) * np.ones((1, Wf))
+    feat = np.dstack([f[..., :3] / 255, rel * 0.35])
+    d = ((feat[..., None, :] - C[None, None]) ** 2).sum(-1); cl = d.argmin(-1)
+    reg = np.full(al.shape, '', dtype=object)
+    for k, r in REG.items(): reg[(cl == k) & al] = r
+    front = fi == 14                                  # önden görünen pano karesi
+    # sırt çantası: kümesi 'canta' olanlar + çantanın koyu kenarları (gövdenin arkasında, sırt hizasında)
+    xr = np.arange(Wf)[None, :] - PX
+    bag = (reg == 'canta')
+    if not front:
+        bag |= al & (xr < -18) & (rel > 0.17) & (rel < 0.64) & np.isin(reg, ['koyu', 'sac', 'pantolon'])
+    bag &= rel > 0.15
+    # ceket bölgesi rengi (doldurma için)
+    jacket_rgb = f[..., :3][reg == 'ceket']
+    shade = np.percentile(jacket_rgb, 30, axis=0) if len(jacket_rgb) else np.array([120, 80, 30])
+    f[bag, 3] = 0; reg[bag] = ''
+    al = f[..., 3] > 0
+    # ana gövdeye bağlı olmayan çanta kırıntılarını at
+    import scipy.ndimage as ndi
+    labs, n = ndi.label(al)
+    if n > 1:
+        sizes = ndi.sum(al, labs, range(1, n + 1)); keep = 1 + int(np.argmax(sizes))
+        stray = al & (labs != keep); f[stray, 3] = 0; reg[stray] = ''; al = f[..., 3] > 0
+    if not front:
+        # açığa çıkan sırt: gövdenin arka çizgisi satırlar boyunca yumuşatılır, aradaki ince boşluk ceket gölgesiyle dolar
+        rows = [y for y in range(Hh) if 0.18 < rel[y, 0] < 0.62]
+        left = np.array([np.nonzero(al[y])[0].min() if al[y].any() else -1 for y in rows], float)
+        ok = left >= 0
+        if ok.sum() > 10:
+            lf = left.copy(); lf[~ok] = np.interp(np.nonzero(~ok)[0], np.nonzero(ok)[0], left[ok])
+            k = 31; pad = np.pad(lf, k // 2, mode='edge')
+            smooth = np.array([np.min(pad[i:i + k]) * 0.5 + np.mean(pad[i:i + k]) * 0.5 for i in range(len(lf))])
+            for j, y in enumerate(rows):
+                if not ok[j]: continue
+                e = int(round(smooth[j]))
+                for x in range(max(0, e), int(left[j])):
+                    f[y, x, :3] = shade * (0.9 + 0.1 * ((x // 2 + y // 3) % 2)); f[y, x, 3] = 255; reg[y, x] = 'ceket'
+        al = f[..., 3] > 0
+    # saç: topuzu kes (Burak)
+    if not LOOK['bun']:
+        skin = (reg == 'ten') & (rel < 0.3)
+        if skin.any():
+            sx = np.nonzero(skin)[1]
+            back = int(np.percentile(sx, 5)) - (30 if not front else 0)
+            cut = (reg == 'sac') & (rel < 0.2)
+            if front:
+                cut &= (rel < 0.05)                       # önden: tepedeki topuz
+            else:
+                cut &= (np.arange(Wf)[None, :] < back)
+            f[cut, 3] = 0; reg[cut] = ''
+    # yeniden boyama
+    rgb = f[..., :3].astype(float) / 255
+    for r in ('sac', 'atki', 'ceket', 'pantolon', 'ten', 'bot', 'koyu'):
+        tgt = LOOK.get(r)
+        sel = (reg == r) & (f[..., 3] > 0)
+        if r == 'ceket':  # yansıtıcı bant gri kalsın
+            mx = rgb.max(-1); mn = rgb.min(-1); sat = (mx - mn) / np.maximum(mx, 1e-3)
+            sel &= ~((sat < 0.3) & (mx > 0.55))
+        if tgt is None or not sel.any(): continue
+        ref = np.median(rgb[sel], axis=0)
+        rgb[sel] = recolor(rgb[sel], tgt, ref)
+    f[..., :3] = np.clip(rgb * 255, 0, 255).astype(np.uint8)
+    # sakal gölgesi
+    if LOOK['stubble']:
+        skin = (reg == 'ten') & (rel < 0.3)
+        if skin.any():
+            ys2 = np.nonzero(skin)[0]; jaw = np.percentile(ys2, 70)
+            sel = skin & (np.arange(Hh)[:, None] > jaw)
+            f[sel, :3] = (f[sel, :3] * np.array([0.72, 0.72, 0.8])).astype(np.uint8)
+    # kulaklık: başın üstünden geçen bant + kulak üstünde yastık
+    if LOOK['headset']:
+        hair = (reg == 'sac') | ((reg == 'ten') & (rel < 0.3))
+        hs = np.nonzero(hair)
+        if len(hs[0]):
+            hy0 = hs[0].min(); hx0, hx1 = np.percentile(hs[1], 10), np.percentile(hs[1], 90)
+            cx = int((hx0 + hx1) / 2) - (0 if front else 6)
+            band = np.array([40, 44, 50])
+            for t in range(-26, 27):
+                x = cx + t; y = int(hy0 + 3 + (t / 26) ** 2 * 20)
+                if 0 <= x < Wf: f[y:y + 5, x, :3] = band + (25 if t < 0 else 0); f[y:y + 5, x, 3] = 255
+            ex = cx - (0 if front else 4); ey = int(hy0 + 30)
+            for dy in range(-11, 12):
+                for dx in range(-9, 10):
+                    if dx * dx / 81 + dy * dy / 121 <= 1:
+                        c = np.array([30, 33, 38]) if dx * dx / 81 + dy * dy / 121 > 0.55 else np.array([58, 64, 72])
+                        f[ey + dy, ex + dx, :3] = c; f[ey + dy, ex + dx, 3] = 255
+            if front:
+                f[ey - 11:ey + 12, cx + 26 - 9:cx + 26 + 10, :3] = f[ey - 11:ey + 12, ex - 9:ex + 10, :3]
+    frames.append(f)
+
+out = np.concatenate(frames, axis=1)
+Image.fromarray(out, 'RGBA').save(f'{who}.png')
+meta = dict(m); meta['anims'] = dict(m['anims'])
+json.dump(meta, open(f'{who}.json', 'w'))
+prev = Image.new('RGBA', (Wf * 6, Hh), (40, 46, 58, 255))
+for i, fi in enumerate([0, 3, 8, 10, 12, 14]):
+    prev.alpha_composite(Image.fromarray(frames[fi], 'RGBA'), (i * Wf, 0))
+prev.convert('RGB').resize((Wf * 3, Hh // 2)).save(f'/home/claude/work/shots/{who}_onizleme.png')
+print(who, 'ok')

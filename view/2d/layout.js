@@ -25,8 +25,8 @@
     },
     // Etkileşim noktaları: mantıktaki nesne kimliği → çizimdeki yer ve işaret yüksekliği
     objects: {
-      terminal: { room: 'vardiya', x: 117, my: 118, range: 22 },
-      coffee: { room: 'vardiya', x: 157, my: 124, range: 16 },
+      terminal: { room: 'vardiya', x: 116, my: 128, range: 22 },
+      coffee: { room: 'vardiya', x: 160, my: 134, range: 16 },
       burak: { npc: 'burak', range: 22 },
       selin: { npc: 'selin', range: 22 },
       elif: { npc: 'elif', range: 22 },

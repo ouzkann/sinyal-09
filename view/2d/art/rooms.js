@@ -17,38 +17,23 @@
     camExtraL: 0, camExtraR: 100,                 // sol uçta pencere kesilmesin; sağda kapı görünsün
     actorBase: 1.9,                               // görseldeki kapı ve masaya göre insan boyu
     spots: { window: 100, radio: 300, alcove: 470, terminal: 117, coffee: 156, doorR: 500 },
-    props(g, r) { // geçici: hikâyede gereken iki nesne (oyun birimi ölçeğinde)
-      g.save(); g.translate(-573, 0);
-        // arşiv terminali
-        p.rect(g, 668, 168, 44, 4, P.steel5); p.rect(g, 668, 168, 44, 1, P.steel7);
-        p.rect(g, 672, 172, 4, 24, P.steel3); p.rect(g, 704, 172, 4, 24, P.steel3);
-        p.panel(g, r, 672, 128, 36, 36, { base: '#bdb6a2', rivets: false, grain: 0.05 });
-        p.rect(g, 676, 132, 28, 22, P.ink); p.rect(g, 678, 134, 24, 18, '#0d1f1a');
-        p.rect(g, 682, 164, 16, 4, '#a59e8a'); p.rect(g, 678, 158, 3, 2, P.green1);
-        p.rect(g, 676, 166, 30, 3, '#3a3a36'); // klavye
-        // bozuk kahve makinesi
-        p.rect(g, 712, 176, 34, 3, P.steel5); p.rect(g, 714, 179, 30, 17, P.steel3);
-        p.panel(g, r, 716, 140, 26, 36, { base: P.red1, rivets: false });
-        p.rect(g, 720, 146, 18, 6, P.ink); p.rect(g, 724, 158, 10, 10, P.steel2); p.rect(g, 726, 166, 6, 4, '#d8d2c4');
-        for (let i = 0; i < 26; i += 4) { p.rect(g, 716 + i, 150 + (i >> 1), 2, 3, P.warm3); p.rect(g, 718 + i, 151 + (i >> 1), 2, 3, P.ink); }
-        p.rect(g, 713, 130, 34, 9, '#e8e2d0'); p.text(g, 'ARIZALI', 717, 132, P.red2);
-      g.restore();
-    },
+    // arşiv terminali ve kahve makinesi: oyun ızgarasında elle çizildi (assets/kaynak/vardiya_esyalar.png)
+    props(g, r) { const im = S9.IMG.vardiya_esya; if (im) g.drawImage(im, 88, 128); },
     lights: [
       { x: 100, y: 96, r: 190, color: '#8aa0c4', int: 0.6, squash: 0.8 },                       // pencere
       { x: 228, y: 99, r: 150, color: '#ffbd68', int: 1.25, type: 'cone', spread: 1.2 },         // masa lambası
       { x: 456, y: 92, r: 110, color: '#ffa84e', int: 1.1 },                                     // dinlenme köşesi feneri
-      { x: 117, y: 143, r: 40, color: '#76d2ab', int: 0.5 },                                     // terminal ekranı
+      { x: 116, y: 151, r: 40, color: '#76d2ab', int: 0.5 },                                     // terminal ekranı
     ],
     glass: { x: 0, y: 49, w: 196, h: 89 },        // pencere camı (kar yalnızca camın parlak kısmına düşer)
     wetFloor: { y0: 208, y1: 237 },               // ıslak zemin: karakterlerin yansıması
     dyn(g, t, ox, st) {
-      // arşiv terminali ekranı: yavaş akan satırlar
-      const tx = ox + 678 - 573;
+      // arşiv terminali ekranı: yavaş akan satırlar ve yanıp sönen imleç
       for (let l = 0; l < 6; l++) {
-        const len = 6 + ((l * 7 + Math.floor(t * 0.8)) % 14);
-        p.rect(g, tx + 2, 136 + l * 3, len, 1, l === 5 && (t % 1.2 < 0.6) ? '#a7f0c8' : '#3f9f78');
+        const len = 4 + ((l * 7 + Math.floor(t * 0.8)) % 15);
+        p.rect(g, ox + 105, 145 + l * 2, len, 1, l === 5 ? '#7fd0a4' : '#3f8f68');
       }
+      if (t % 1.1 < 0.55) p.rect(g, ox + 105 + 4 + (Math.floor(t * 0.8) % 15), 155, 2, 1, '#bff5d6');
       S9.Life.snow(g, this, t, ox, st);
       S9.Life.dust(g, t, ox + 228, 106, st);
     },
