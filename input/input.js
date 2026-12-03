@@ -1,0 +1,72 @@
+// Girdi bağdaştırıcıları: cihaz olaylarını komutlara çevirir. Mantık hangi cihazdan geldiğini bilmez.
+//   klavye  → moveDir · interact(odaktaki nesne) · advance · choose · panel close
+//   işaretçi → moveTo (tıklayıp yürüme) · moveTo + then:interact (nesneye tıklama) · advance · choose
+// İzometrik sürümde işaretçi bağdaştırıcısı zemin ışın testiyle değişir; komutlar aynı kalır.
+(function (S9) {
+  'use strict';
+  const { Cmd, State } = S9;
+  const Input = {};
+
+  Input.keyboard = {
+    keys: {},
+    attach(view) {
+      const map = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' };
+      const sendDir = () => {
+        const k = this.keys;
+        Cmd.dispatch({ type: 'moveDir', dx: (k.right ? 1 : 0) - (k.left ? 1 : 0), dy: (k.down ? 1 : 0) - (k.up ? 1 : 0) });
+      };
+      const on = (e, down) => {
+        const tag = e.target && e.target.tagName;
+        if ((tag === 'TEXTAREA' || tag === 'INPUT') && e.code !== 'Escape') return;
+        const k = map[e.code];
+        if (k) {
+          e.preventDefault();
+          if (State.s.ui.choice && down && (k === 'up' || k === 'down')) { S9.UI.choiceKey(k); return; }
+          if (this.keys[k] !== down) { this.keys[k] = down; sendDir(); }
+          return;
+        }
+        if (!down) return;
+        if (e.code === 'F9') { view.toggleDev(); e.preventDefault(); return; }
+        if (State.s.ui.choice) {
+          if (/^Digit[1-9]$/.test(e.code)) S9.UI.choiceKey(+e.code.slice(5));
+          else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE') S9.UI.choiceKey('ok');
+          e.preventDefault(); return;
+        }
+        if (e.code === 'Escape') { if (!S9.UI.closeOverlay()) S9.UI.closePanel(); return; }
+        if (e.code === 'KeyN' && !State.s.ui.panel) { S9.UI.toggleNotebook(); return; }
+        if (e.code === 'KeyH' && !State.s.ui.panel) { S9.UI.toggleHistory(); return; }
+        if (e.code === 'Space' || e.code === 'KeyE' || e.code === 'Enter') {
+          e.preventDefault();
+          if (State.s.ui.panel) return;
+          if (State.s.ui.dialog) { S9.UI.advance(); return; }
+          if (view.focus) Cmd.dispatch({ type: 'interact', objectId: view.focus.id });
+        }
+      };
+      window.addEventListener('keydown', e => on(e, true));
+      window.addEventListener('keyup', e => on(e, false));
+      window.addEventListener('blur', () => { this.keys = {}; sendDir(); });
+    },
+  };
+
+  Input.pointer = {
+    attach(view) {
+      view.cv.addEventListener('pointerdown', (e) => {
+        if (State.s.ui.dialog && !State.s.ui.choice) { S9.UI.advance(); return; }
+        if (view.locked()) return;
+        const w = view.screenToWorld(e.clientX, e.clientY);
+        const obj = view.objectAt(w.x, w.y);
+        if (obj) {
+          const near = Math.abs(obj.x - view.player.x) < obj.range;
+          const act = { type: 'interact', objectId: obj.id };
+          if (near) Cmd.dispatch(act);
+          else Cmd.dispatch({ type: 'moveTo', x: obj.x + (view.player.x < obj.x ? -8 : 8), y: view.player.y, then: act });
+        } else if (w.y > 150) {
+          Cmd.dispatch({ type: 'moveTo', x: w.x, y: S9.clamp(w.y, S9.FLOOR_BACK, S9.FLOOR_FRONT) });
+        }
+      });
+    },
+  };
+
+  S9.Input = Input;
+})(window.S9);
+

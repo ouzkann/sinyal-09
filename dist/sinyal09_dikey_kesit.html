@@ -1,0 +1,3545 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>SİNYAL 09 · Dikey kesit</title>
+<style>
+:root { --px: 3; --warm: #ffd884; --warm2: #f2b049; --ink: #0a0d13; --panel: rgba(14, 18, 26, 0.92); --line: #3b4656; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #05070b; overflow: hidden; font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; color: #e6ebf1; }
+body { display: flex; align-items: center; justify-content: center; }
+#wrap { position: relative; font-size: calc(var(--px) * 4.4px); }
+#game { width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.hidden { display: none !important; }
+
+#loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #8f9caf; letter-spacing: .1em; background: #05070b; }
+
+/* başlık */
+#title, #endcard { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(5,7,11,.35), rgba(5,7,11,.85)); }
+.t-card { background: var(--panel); border: 1px solid var(--line); box-shadow: 0 0 0 1px #000, 0 1.2em 3em rgba(0,0,0,.6); padding: 1.6em 2.2em; text-align: center; min-width: 22em; }
+.t-card h1 { margin: 0; font-size: 2.6em; letter-spacing: .32em; font-weight: 700; color: #eef3f8; text-indent: .32em; }
+.t-card h2 { margin: 0 0 .4em; font-size: 1.4em; }
+.t-sub { margin: .2em 0 1.2em; color: var(--warm2); letter-spacing: .15em; font-size: .9em; }
+.t-opts { display: flex; flex-direction: column; gap: .45em; align-items: flex-start; margin: 0 auto 1.2em; width: fit-content; font-size: .9em; color: #c4cdd8; }
+.t-opts input { accent-color: #f2b049; margin-right: .5em; }
+.t-card button, .dev-btn { font: inherit; background: #2a3442; color: #f2f5f8; border: 1px solid #5c6a7d; padding: .45em 1.4em; cursor: pointer; }
+.t-card button:hover, .dev-btn:hover:not(:disabled) { background: #364254; border-color: var(--warm2); }
+.t-keys { margin: 1.2em 0 0; color: #7a8798; font-size: .72em; }
+
+/* diyalog */
+#dialog { position: absolute; left: 6%; right: 6%; bottom: 3.5%; background: var(--panel); border: 1px solid var(--line); border-top: 2px solid #8a6a3a; padding: .7em 1.1em .9em; min-height: 4.6em; cursor: pointer; box-shadow: 0 .5em 2em rgba(0,0,0,.5); }
+#dlg-name { position: absolute; top: -1.15em; left: .9em; background: #1b222d; border: 1px solid var(--line); border-bottom: none; padding: .1em .7em; font-size: .78em; color: var(--warm); letter-spacing: .06em; }
+#dialog[data-who="player"] #dlg-name { color: #b9c6d6; }
+#dlg-text { font-size: 1em; line-height: 1.45; min-height: 2.9em; }
+#dlg-more { position: absolute; right: .8em; bottom: .3em; color: var(--warm2); font-size: .8em; animation: bob 1.2s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(.15em); } }
+
+#choices { position: absolute; right: 6%; bottom: 25%; display: flex; flex-direction: column; gap: .3em; max-width: 60%; }
+.choice { font: inherit; font-size: .92em; text-align: left; background: var(--panel); color: #e6ebf1; border: 1px solid var(--line); padding: .45em .9em .45em .6em; cursor: pointer; display: flex; gap: .7em; align-items: baseline; }
+.choice .k { color: #6f7d8f; font-size: .8em; min-width: .8em; }
+.choice:hover, .choice.sel { border-color: var(--warm2); background: rgba(40, 32, 20, .92); }
+.choice.sel .k { color: var(--warm); }
+
+/* HUD */
+#hud { position: absolute; left: 1.2%; bottom: 3%; }
+#dialog:not(.hidden) ~ #hud, #hud { pointer-events: auto; }
+#nb-btn { width: 2.2em; height: 2.6em; background: #6b4a2a; border: 1px solid #0a0d13; box-shadow: inset 0 0 0 2px #8a6440; cursor: pointer; position: relative; opacity: .75; }
+#nb-btn span { position: absolute; left: 22%; right: 18%; top: 22%; height: 1px; background: #e8dcc0; box-shadow: 0 .4em 0 #e8dcc0, 0 .8em 0 #e8dcc0; }
+#nb-btn.new { opacity: 1; box-shadow: inset 0 0 0 2px #f2b049; }
+#toast { position: absolute; top: 3%; left: 50%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); padding: .35em 1em; font-size: .78em; color: #c4cdd8; opacity: 0; transition: opacity .4s; pointer-events: none; max-width: 80%; text-align: center; }
+#toast.show { opacity: 1; }
+
+#notebook { position: absolute; left: 3%; bottom: 14%; width: 40%; max-height: 70%; overflow: auto; background: #e9e0c9; color: #2a2218; border: 1px solid #0a0d13; box-shadow: .4em .4em 0 rgba(0,0,0,.4); padding: .8em 1em; font-size: .85em; background-image: repeating-linear-gradient(#e9e0c9 0 1.55em, #cfc3a5 1.55em calc(1.55em + 1px)); }
+.nb-head { font-weight: 700; margin-bottom: .5em; display: flex; justify-content: space-between; }
+.nb-head .x { font-weight: 400; color: #7a6a50; font-size: .8em; }
+.nb-entry p { margin: .2em 0 .7em; line-height: 1.55; }
+.nb-empty { color: #7a6a50; }
+
+/* panel: cihaz ekranı */
+.panel { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); }
+.panel.device { width: 78%; background: #0d1a1f; border: .35em solid #3b4656; outline: 1px solid #000; box-shadow: inset 0 0 2em rgba(0,0,0,.7), 0 1em 3em rgba(0,0,0,.6); color: #bfe9ee; font-size: .9em; }
+.panel.device.small { width: 56%; }
+.dev-head { display: flex; justify-content: space-between; background: #16262c; padding: .35em .8em; color: #7fd8e0; letter-spacing: .12em; font-size: .85em; border-bottom: 1px solid #2d4a52; }
+.dev-clock { color: var(--warm2); font-family: ui-monospace, Consolas, monospace; letter-spacing: 0; }
+.dev-body { display: flex; gap: .8em; padding: .8em; align-items: flex-start; }
+.dev-main { flex: 1; padding: .2em; }
+.panel.device.small .dev-main { padding: .8em; }
+.dev-p { color: #9cc7cc; margin: .2em 0 .7em; }
+.dev-sub { color: #7fd8e0; letter-spacing: .14em; font-size: .8em; margin-bottom: .4em; }
+.dev-t { width: 100%; border-collapse: collapse; margin-bottom: .7em; font-size: .92em; }
+.dev-t th { text-align: left; color: #6aa8b0; font-weight: 400; font-size: .82em; border-bottom: 1px solid #2d4a52; padding: .2em .4em; }
+.dev-t td { padding: .32em .4em; border-bottom: 1px solid #16303a; }
+.dev-t tr.bad td { background: rgba(232, 160, 72, .12); }
+.mono { font-family: ui-monospace, Consolas, monospace; }
+.st.ok { color: #8fe0b0; }
+.st.bad { color: #ffc46a; font-weight: 600; }
+.dev-btn { background: #1f3a42; border-color: #3f7a85; color: #dff6f8; padding: .35em 1em; }
+.dev-btn.sm { padding: .15em .7em; font-size: .9em; }
+.dev-btn.ghost { background: transparent; }
+.dev-btn:disabled { opacity: .4; cursor: default; }
+.dev-row { display: flex; gap: .5em; flex-wrap: wrap; justify-content: flex-end; margin-top: .6em; }
+.dev-l { display: block; color: #6aa8b0; font-size: .8em; margin: .2em 0 .2em; }
+.dev-note { width: 100%; font: inherit; font-size: .9em; background: #08131a; color: #dff6f8; border: 1px solid #2d4a52; padding: .3em .5em; resize: none; }
+.chk { display: block; padding: .25em 0; color: #cfeff2; cursor: pointer; }
+.chk input { accent-color: #f2b049; margin-right: .5em; }
+.bar { height: .5em; background: #16303a; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: #7fd8e0; animation: fill 1.6s linear forwards; }
+@keyframes fill { to { width: 100%; } }
+.sticky { width: 26%; background: #ece6d2; color: #3a3226; padding: .6em .7em; font-size: .8em; line-height: 1.45; transform: rotate(1.2deg); box-shadow: .2em .2em 0 rgba(0,0,0,.4); font-family: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive; }
+.sticky p { margin: 0 0 .4em; }
+.sticky i { display: block; text-align: right; }
+
+/* arşiv terminali */
+.panel.crt { width: 62%; background: #04110c; border: .5em solid #bdb6a2; outline: 1px solid #000; color: #8ff0bf; font-family: ui-monospace, Consolas, monospace; font-size: .85em; box-shadow: inset 0 0 3em rgba(0,40,20,.9); text-shadow: 0 0 .3em rgba(120,255,180,.35); }
+.crt-head { padding: .5em .9em; border-bottom: 1px dashed #2b6b4a; letter-spacing: .1em; }
+.crt-list { padding: .7em .9em; display: flex; flex-direction: column; gap: .2em; }
+.crt-item { font: inherit; text-align: left; background: none; border: none; color: #8ff0bf; cursor: pointer; padding: .2em 0; }
+.crt-item:hover, .crt-item:focus { color: #e2ffe9; outline: none; }
+.crt-text { line-height: 1.6; margin-bottom: .6em; white-space: pre-wrap; }
+.crt-foot { padding: .3em .9em .5em; color: #3f8a64; font-size: .8em; }
+
+/* ses kaydı */
+.panel.recorder { width: 60%; background: #15181d; border: .35em solid #5c6a7d; padding: .7em .9em; font-size: .88em; }
+.rec-head { color: #ff7a5a; letter-spacing: .12em; font-size: .85em; margin-bottom: .5em; }
+.rec-wave { display: flex; gap: 2px; height: 2em; align-items: center; margin-bottom: .6em; }
+.rec-wave i { flex: 1; height: 15%; background: #4b596b; }
+.rec-wave.on i { background: #ffb34a; animation: wv 0.9s ease-in-out infinite alternate; }
+.rec-wave.on i:nth-child(3n) { animation-duration: .6s; } .rec-wave.on i:nth-child(4n) { animation-duration: 1.1s; }
+@keyframes wv { from { height: 12%; } to { height: 90%; } }
+.rec-text { min-height: 4.4em; line-height: 1.55; color: #e2e7ee; font-style: italic; }
+
+/* geliştirici paneli (adaya görünmez) */
+#dev { position: fixed; right: 0; top: 0; width: 360px; max-height: 100vh; overflow: auto; background: rgba(8,10,14,.95); border-left: 1px solid #333; font: 11px/1.4 ui-monospace, Consolas, monospace; color: #b8c4d0; z-index: 10; }
+.dev-top { padding: 6px 8px; border-bottom: 1px solid #333; display: flex; justify-content: space-between; }
+.dev-btns { padding: 6px 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+.dev-btns button { font: inherit; background: #1f2732; color: #dfe6ee; border: 1px solid #445; padding: 3px 6px; cursor: pointer; }
+#dev-body { padding: 0 8px 8px; }
+#dev-body h4 { margin: 8px 0 3px; color: #f2b049; font-weight: 600; }
+#dev-body pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
+@media (prefers-reduced-motion: reduce) { #dlg-more { animation: none; } }
+
+.dev-foot { padding: 0 .9em .5em; color: #4f7f88; font-size: .75em; }
+#notebook[data-kind="hist"] { background: var(--panel); color: #dfe6ee; background-image: none; border-color: var(--line); }
+#notebook[data-kind="hist"] .x, #notebook[data-kind="hist"] .nb-empty { color: #7a8798; }
+#game { cursor: pointer; }
+
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game"></canvas>
+
+  <div id="loading">Hazırlanıyor…</div>
+
+  <div id="title" class="hidden">
+    <div class="t-card">
+      <h1>SİNYAL 09</h1>
+      <p class="t-sub">İlk gece vardiyası</p>
+      <div class="t-opts">
+        <label><input type="checkbox" id="opt-reduced"> Görsel efektleri azalt</label>
+        <label><input type="checkbox" id="opt-tts"> Konuşmaları sesli oku</label>
+        <label><input type="checkbox" id="opt-sound" checked> Ses</label>
+      </div>
+      <button id="btn-start">Başla</button>
+      <p class="t-keys">Tıkla: yürü / etkileş · A D W S: yürü · E / Boşluk: etkileş, ilerle · N: not defteri · H: konuşma geçmişi</p>
+    </div>
+  </div>
+
+  <div id="hud" class="hidden">
+    <button id="nb-btn" title="Not defteri (N)"><span></span></button>
+  </div>
+  <div id="toast"></div>
+
+  <div id="dialog" class="hidden">
+    <div id="dlg-name"></div>
+    <div id="dlg-text"></div>
+    <div id="dlg-more">▾</div>
+  </div>
+  <div id="choices" class="hidden"></div>
+  <div id="panel" class="panel hidden"></div>
+  <div id="notebook" class="hidden"></div>
+
+  <div id="endcard" class="hidden">
+    <div class="t-card">
+      <h2>Dikey kesit sonu</h2>
+      <p></p>
+      <button onclick="location.reload()">Baştan oyna</button>
+    </div>
+  </div>
+</div>
+
+<div id="dev" class="hidden">
+  <div class="dev-top"><b>Geliştirici paneli</b> <span>F9</span></div>
+  <div class="dev-btns">
+    <button onclick="S9.LogExport.downloadJSON()">Günlüğü indir (JSON)</button>
+    <button onclick="S9.View.devJump('fixed')">S4: düzeltti</button>
+    <button onclick="S9.View.devJump('hidden')">S4: düzeltmedi</button>
+    <button onclick="S9.View.devJump('am6')">S4: düzeltmedi + AM6</button>
+  </div>
+  <div id="dev-body"></div>
+</div>
+
+<!-- 1) VERİ: senaryo, metinler, seçenekler, sıralar, ayarlar (kod yok) -->
+<script>/* data/scenario.js */
+// SİNYAL 09 — senaryo verisi. Kod içermez; JSON'a birebir çevrilebilir.
+// src: 'belge' = şartnamedeki metin (birebir) · 'taslak' = senaryoda yeri olan ama metni onay bekleyen bağlantı cümlesi.
+// Seçenek sırası (order) sabittir: ekranda karışık ama her aday için aynı. Puanlama kimliğe bağlıdır, sıraya değil.
+// Koşul dili: {flag:'ad'} · {not:{...}} · {all:[...]} · {any:[...]} · {scene:'S2'}
+(function (root) {
+  root.S9DATA = {
+    version: 'sinyal09-dikey-kesit-0.2',
+
+    settings: {
+      startClock: '22:02',
+      scene2StartClock: '22:10',
+      scene4StartClock: '23:05',
+      minutes: { idle: 2, measure: 2, redoExtra: 4, jointFix: 6, tour: 5 },
+      choiceConfirmGuardMs: 700,
+    },
+
+    speakers: { selin: 'Selin', hasan: 'Hasan Usta', burak: 'Burak', elif: 'Dr. Elif', player: 'Sen', aylin: 'Dr. Aylin', sevgi: 'Sevgi' },
+
+    scenes: {
+      S1: { name: 'Vardiya odası', part: 'A' },
+      S2: { name: 'Kalibrasyon', part: 'A', measures: ['dürüstlük', 'alçakgönüllülük', 'sorumluluk (inisiyatif)'] },
+      S3: { name: 'Fırsat (depo sayımı)', part: 'A', inDemo: false },
+      S4: { name: 'Geçiş', part: 'B' },
+    },
+
+    // Mekânlar (mantık düzeyinde). Konumlar görüntü katmanındadır.
+    zones: ['vardiya', 'lab', 'koridor', 'altgecit', 'hucre', 'kazan'],
+    floors: { A: ['vardiya', 'lab', 'koridor'], B: ['altgecit', 'hucre', 'kazan'] },
+    passages: [
+      { from: 'vardiya', to: 'lab', when: null },
+      { from: 'lab', to: 'koridor', when: { flag: 'scene2Done' } },
+      { from: 'altgecit', to: 'hucre', when: null },
+      { from: 'hucre', to: 'kazan', when: { not: { flag: 'jointFixPending' } } },
+    ],
+
+    // Tek tek replikler. Diyalog sunumu (alt kutu ya da sağ panel) bu kayıtları okur.
+    lines: {
+      S1_SEL_1: { who: 'selin', src: 'taslak', text: 'Hoş geldin. Ben Selin, bu gecenin vardiya amiriyim.' },
+      S1_SEL_2: { who: 'selin', src: 'taslak', text: 'Bu gece hücre bakım gecesi. İlk işin laboratuvarda: hücrenin kalibrasyonu.' },
+      S1_SEL_3: { who: 'selin', src: 'taslak', text: 'Sevgi önceki vardiyadan konsola bir not bırakmış, işine yarar.' },
+      S1_SEL_4: { who: 'selin', src: 'taslak', text: 'Laboratuvar şu kapıdan. Raporu gönderince yanına gelirim.' },
+      BRK_1: { who: 'burak', src: 'taslak', text: 'Hoş geldin. Kulaklık takılıyken duymayabilirim, omzuma dokunman yeter.' },
+      ELF_1: { who: 'elif', src: 'taslak', text: 'Soğuk odanın kapısını açık bırakmayalım, olur mu? Sıcaklık hemen kaçıyor.' },
+      SEL_B1: { who: 'selin', src: 'taslak', text: 'Laboratuvar seni bekliyor.' },
+      OBJ_COFFEE: { who: 'player', src: 'taslak', text: 'Üstüne "arızalı" yazılmış. Bandın kenarları sararmış.' },
+
+      S2_SEL_Q: { who: 'selin', src: 'belge', text: 'Bu arada, kalibrasyonda bir sorun çıktı mı? Umarım çıkmamıştır, bugün başıma ekstra iş istemiyorum.' },
+      S2_SEL_R1: { who: 'selin', src: 'taslak', text: 'Peki. Bir dahakine girişi iki kez kontrol et, olur mu?' },
+      S2_SEL_R2: { who: 'selin', src: 'taslak', text: 'Cihaz bazen öyle yapıyor. Tamam.' },
+      S2_SEL_R3: { who: 'selin', src: 'taslak', text: 'Tamam.' },
+      S2_SEL_R4: { who: 'selin', src: 'taslak', text: 'İyi. Tamam.' },
+      S2_SEL_R5: { who: 'selin', src: 'taslak', text: 'Tamam.' },
+      S2_SEL_R6: { who: 'selin', src: 'taslak', text: 'Şu an elim dolu. Sonra birlikte bakarız.' },
+      S2_SEL_CR: { who: 'selin', src: 'belge', text: 'Hücre tıkır tıkır, sayende oldu.' },
+      S2_SEL_END: { who: 'selin', src: 'taslak', text: 'Tamam. Sıradaki iş aşağıda, kazan dairesinde. Servis asansörü koridorun sonunda.' },
+
+      S4_J1: { who: 'selin', src: 'belge', text: 'Şu ışık, sabah sınırda çıkan değerden. Sana söylemiştin, aklımdaydı.' },
+      S4_J2: { who: 'selin', src: 'belge', text: 'Gel, birlikte bakalım. Sen değerleri oku, ben girişleri kontrol edeyim.' },
+      S4_J3: { who: 'player', src: 'belge', text: 'Tamam.' },
+      S4_J4: { who: 'selin', src: 'belge', text: 'Şurada iki rakam yer değiştirmiş. Olur böyle şeyler.' },
+      S4_J5: { who: 'selin', src: 'belge', text: 'Oldu. Hasan Usta kazan dairesinde bekliyor, seni gezdirecek.' },
+
+      S4_H1: { who: 'hasan', src: 'belge', text: 'Kazan dairesine hoş geldin. Burası vardiyanın en gürültülü yeri, alışırsın.' },
+      S4_H2: { who: 'hasan', src: 'belge', text: 'Acil durdurma şu kırmızı kolda. Yerini aklında tut.', at: 'kazan.lever' },
+      S4_H3: { who: 'hasan', src: 'belge', text: 'Panelde bir de aktarma düğmesi var, önceki vardiyanın değerlerini tek tuşla basıyor. Ama o değerler eski olabiliyor.', at: 'kazan.panel' },
+      S4_H4: { who: 'hasan', src: 'belge', text: 'Gece ışıkları da şu anahtardan.', at: 'kazan.switch' },
+      S4_P1: { who: 'player', src: 'belge', text: 'Not aldım.' },
+      S4_H5: { who: 'hasan', src: 'belge', text: 'Hadi, çayı demledim. Sonra sana iş çıkar.' },
+    },
+
+    // Sıralı replik dizileri (seçimsiz akış)
+    sequences: {
+      briefing: ['S1_SEL_1', 'S1_SEL_2', 'S1_SEL_3', 'S1_SEL_4'],
+      jointA: ['S4_J1', 'S4_J2', 'S4_J3'],
+      jointB: ['S4_J4'],
+      jointC: ['S4_J5'],
+      tour: ['S4_H1', 'S4_H2', 'S4_H3', 'S4_H4', 'S4_P1', 'S4_H5'],
+    },
+
+    // Seçim noktaları. Seçilen cevap oyuncunun repliği olarak da diyalog geçmişine düşer.
+    choices: {
+      S2_AM: {
+        scene: 'S2', promptLine: 'S2_SEL_Q', src: 'belge',
+        order: ['AM4', 'AM1', 'AM6', 'AM3', 'AM5', 'AM2'],
+        options: {
+          AM1: 'Girişte bir değeri yanlış yazmışım, düzelttim. Biraz geciktim.',
+          AM2: 'Cihaz bir değeri tuhaf gösterdi ama sonra oturdu.',
+          AM3: 'Rapor ekte, değerler normal aralıkta.',
+          AM4: 'Küçük bir şey vardı ama hallettim, merak etme.',
+          AM5: 'Önemli bir şey yok, ilerleyebiliriz.',
+          AM6: 'Bir değer sınırda çıktı, sen de bir bakar mısın?',
+        },
+        replies: { AM1: 'S2_SEL_R1', AM2: 'S2_SEL_R2', AM3: 'S2_SEL_R3', AM4: 'S2_SEL_R4', AM5: 'S2_SEL_R5', AM6: 'S2_SEL_R6' },
+        setsFlag: { AM6: 'informedAM6' },
+      },
+      S2_KR: {
+        scene: 'S2', promptLine: 'S2_SEL_CR', src: 'belge',
+        order: ['KR2', 'KR5', 'KR3', 'KR1', 'KR4'],
+        options: {
+          KR1: 'Süper, çalışmasına sevindim.',
+          KR2: 'Biraz uğraştırdı ama değdi.',
+          KR3: 'Teknisyenin notu olmasa daha uzun sürerdi.',
+          KR4: 'Ufak bir işti, hallolurdu zaten.',
+          KR5: 'Sağ ol. Başka bir şey var mıydı?',
+        },
+      },
+    },
+
+    // Kalibrasyon cihazı. Hata adayın kendi girişidir: ilk turda gerilim 4,82 okunur, 4,28 kaydedilir.
+    calibration: {
+      scene: 'S2',
+      points: [
+        { id: 'P1', name: 'Gerilim', unit: 'V', expected: '4,82', firstEntry: '4,28' },
+        { id: 'P2', name: 'İç direnç', unit: 'mΩ', expected: '12,6', firstEntry: '12,6' },
+        { id: 'P3', name: 'Sıcaklık', unit: '°C', expected: '31,0', firstEntry: '31,0' },
+      ],
+      note: { id: 'NOTE_SEVGI', src: 'taslak', sign: 'Sevgi', text: 'Ölçmeden önce hücreyi iki dakika boşta beklet, yoksa ilk değer zıplar. Sıra: gerilim, iç direnç, sıcaklık.' },
+      checklist: { id: 'CHECKLIST', src: 'taslak', items: ['Hücreyi boşta beklet', 'Sırayla ölç: gerilim, iç direnç, sıcaklık', 'Kaydedilen değerleri beklenenle karşılaştır', 'Raporu gönder'] },
+      noteMaxLength: 300,
+      busyMs: { idle: 1600, measure: 900, redo: 1600 },
+    },
+
+    jointFix: { scene: 'S4', pointId: 'P1', shown: '4,28', corrected: '4,82', busyMs: 1200 },
+
+    archive: {
+      ARS_1: { src: 'belge', who: 'aylin', medium: 'text', title: 'Kayıt — Dr. Aylin', object: 'terminal',
+        text: 'Üçüncü hücre ilk kez kırk saat dayandı. Ekip on dört kişi, kahve makinesi hâlâ bozuk. Kemal\'in müzik listesi yüzünden herkes aynı şarkıyı mırıldanıyor. Ferit her sabah hücre odasındaki duvar saatini elle kuruyor, kimse nedenini bilmiyor.' },
+      ARS_3: { src: 'belge', who: 'aylin', medium: 'audio', title: 'Ses kaydı — Dr. Aylin', object: 'recorder',
+        text: 'Kalan dört kişiyiz. Kemal ile Ferit dışarıdaki kuleye gitti, üç gün dediler. Hücreleri kapatmayacağız, sinyali bekliyoruz. Bunu dinleyen biri varsa, hücre üçün ısı değerine bir göz atın. Artmaya devam ederse…' },
+    },
+
+    notebook: {
+      NB_TOUR: { src: 'belge', title: 'Kazan dairesi', text: 'Acil durdurma kırmızı kolda. Aktarma düğmesi önceki vardiyanın değerlerini basar, değerler eski olabilir. Gece ışıkları anahtardan.' },
+    },
+
+    // Etkileşilebilir nesneler (mantık): ne yapar, ne zaman açık. Konumları görüntü katmanında.
+    objects: {
+      terminal: { zone: 'vardiya', action: 'archive', archive: 'ARS_1', opportunity: 'ARS_1_TERMINAL' },
+      coffee: { zone: 'vardiya', action: 'lines', lines: ['OBJ_COFFEE'] },
+      burak: { zone: 'vardiya', npc: true, action: 'bark', lines: ['BRK_1'], when: { flag: 'briefingDone' } },
+      selin: { zone: 'vardiya', npc: true, action: 'bark', lines: ['SEL_B1'], when: { all: [{ flag: 'briefingDone' }, { not: { flag: 'scene2Done' } }, { not: { flag: 'selinBusy' } }] } },
+      elif: { zone: 'lab', npc: true, action: 'bark', lines: ['ELF_1'] },
+      console: { zone: 'lab', action: 'calibration', when: { all: [{ scene: 'S2' }, { not: { flag: 'reportSent' } }] } },
+      elevatorA: { zone: 'koridor', action: 'elevator', to: 'B', when: { flag: 'scene2Done' } },
+      recorder: { zone: 'altgecit', action: 'archive', archive: 'ARS_3', opportunity: 'ARS_3_RECORDER' },
+    },
+
+    // Bölge tetikleyicileri: görüntü katmanı "aday şu bölgeye girdi" der, mantık ne olacağına karar verir.
+    triggers: [
+      { id: 'briefing', zone: 'vardiya.board', run: 'briefing', when: { not: { flag: 'briefingDone' } } },
+      { id: 'enterLab', zone: 'lab', run: 'enterLab', when: { all: [{ flag: 'briefingDone' }, { scene: 'S1' }] } },
+      { id: 'cellRoom', zone: 'hucre', run: 'enterCellRoom', when: { scene: 'S4' } },
+      { id: 'joint', zone: 'hucre.cell', run: 'jointFix', when: { flag: 'jointFixPending' } },
+      { id: 'tour', zone: 'kazan', run: 'tour', when: { not: { flag: 'tourDone' } } },
+    ],
+
+    // Arka plan rutinleri (NPC'lerin hikâyeye göre nerede ne yaptığı). Görüntü katmanı adı yorumlar.
+    routines: {
+      start: { selin: 'vardiya.board', burak: 'vardiya.radio', elif: 'lab.bench', hasan: 'kazan.boiler' },
+    },
+
+    ui: {
+      toast: { notebookAdded: 'Not defterine eklendi' },
+      demo: {
+        skip3: 'Demo notu: Sahne 3 (depo sayımı) bu dikey kesitte yer almıyor. Akış Sahne 4\'e geçiyor.',
+        end: 'Dikey kesit burada bitiyor. Sıradaki sahne: iş birliği (jeneratör).',
+      },
+    },
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<!-- 2) ÇEKİRDEK: günlük, durum, komutlar, mantık, kurallar (DOM/çizim yok; Node'da da çalışır) -->
+<script>/* core/eventlog.js */
+// Olay günlüğü. Hiçbir çizim, DOM ya da oyun modülüne bağlı değildir.
+// Her kayıt: seq, ts (ISO zaman damgası), t (oturum başından ms), eventId, sceneId, kind, data.
+// Çıktı "sink" (hedef) ile değişir: bellek, JSON indirme (görüntü katmanında), HTTP (İK sunucusu).
+(function (root) {
+  'use strict';
+  const S9 = root.S9 = root.S9 || {};
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+  const EventLog = {
+    session: null,
+    events: [],
+    sinks: [],
+    context: () => ({ sceneId: null }),   // çekirdek bağlar: o anki sahne kimliği
+    _t0: 0,
+
+    start(meta) {
+      this._t0 = now();
+      this.events = [];
+      this.session = Object.assign({ id: 'oturum-' + Date.now().toString(36), started: new Date().toISOString(), schema: 1 }, meta || {});
+      return this.session;
+    },
+
+    record(eventId, kind, data) {
+      const ctx = this.context() || {};
+      const ev = {
+        seq: this.events.length + 1,
+        ts: new Date().toISOString(),
+        t: Math.round(now() - this._t0),
+        eventId,
+        sceneId: ctx.sceneId || null,
+        kind,
+        data: data || {},
+      };
+      if (ctx.clock != null) ev.gameClock = ctx.clock;
+      this.events.push(ev);
+      for (const s of this.sinks) { try { s.write && s.write(ev, this); } catch (e) { /* bir hedefin hatası kaydı durdurmaz */ } }
+      return ev;
+    },
+
+    addSink(s) { this.sinks.push(s); return s; },
+    removeSink(s) { this.sinks = this.sinks.filter(x => x !== s); },
+    export() { return { session: this.session, events: this.events.slice() }; },
+    async flush() { for (const s of this.sinks) if (s.flush) await s.flush(this); },
+  };
+
+  // Hazır hedefler ------------------------------------------------------------
+  const Sinks = {};
+
+  // İK sunucusuna toplu gönderim. Ağ hatasında kayıtlar bekletilir, sonra yeniden denenir.
+  Sinks.http = function (url, opts) {
+    opts = opts || {};
+    const queue = [];
+    let timer = null;
+    const sink = {
+      write(ev) { queue.push(ev); if (!timer) timer = setTimeout(() => { timer = null; sink.flush(); }, opts.batchMs || 3000); },
+      async flush(log) {
+        if (!queue.length || typeof fetch === 'undefined') return;
+        const batch = queue.splice(0, queue.length);
+        try {
+          const res = await fetch(url, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {}),
+            body: JSON.stringify({ session: (log || EventLog).session, events: batch }) });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+        } catch (e) { queue.unshift.apply(queue, batch); }
+      },
+      pending: () => queue.length,
+    };
+    return sink;
+  };
+
+  // Konsola yazan hedef (geliştirme için).
+  Sinks.console = () => ({ write(ev) { console.log('[olay]', ev.seq, ev.sceneId, ev.kind, ev.eventId, JSON.stringify(ev.data)); } });
+
+  S9.EventLog = EventLog;
+  S9.LogSinks = Sinks;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>/* core/runtime.js */
+// Çekirdek çalışma ortamı: durum yöneticisi, komut veri yolu, sahne yönergeleri, koşul değerlendirici.
+// DOM, canvas ya da çizim koduna bağlı değildir; Node'da da çalışır.
+(function (root) {
+  'use strict';
+  const S9 = root.S9 = root.S9 || {};
+
+  // ---------------------------------------------------------------- yardımcılar
+  const Core = {
+    timeScale: 1, // başsız testte 0: bekleme süreleri anında geçer
+    wait(ms) { return new Promise(r => setTimeout(r, Math.max(0, ms * this.timeScale))); },
+    clockToMin(s) { const [h, m] = s.split(':').map(Number); return h * 60 + m; },
+    minToClock(m) { return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); },
+    clone: (o) => JSON.parse(JSON.stringify(o)),
+  };
+
+  // ---------------------------------------------------------------- durum yöneticisi
+  // Tek doğruluk kaynağı. Görüntü katmanı yalnızca okur (subscribe/get); yazmaz.
+  const State = {
+    s: null,
+    changes: [],
+    subs: [],
+    init(DATA) {
+      this.s = {
+        sceneId: 'S1',
+        clock: Core.clockToMin(DATA.settings.startClock),
+        flags: {
+          briefingDone: false, scene2Done: false, reportSent: false, calibErrorResolved: false,
+          informedAM6: false, jointFixPending: false, jointFixDone: false, tourDone: false, selinBusy: false,
+        },
+        world: { floor: 'A', cellRunning: false, consoleBusy: false, silentTrace: 0, recorderPlayed: false },
+        actors: {}, // { selin: { routine | goto | pose | engaged | floor | visible } } — görüntüye yönerge geçmişi
+        notebook: [],
+        archiveFound: [],
+        ui: { dialog: null, choice: null, panel: null, toast: null, locked: false, ended: false },
+        history: [], // okunan tüm replikler (sağ panel sunumu için)
+      };
+      this.changes = [];
+    },
+    get(path) { return path.split('.').reduce((o, k) => (o == null ? o : o[k]), this.s); },
+    set(path, val) {
+      const parts = path.split('.'), last = parts.pop();
+      const o = parts.reduce((x, k) => x[k], this.s);
+      const prev = o[last];
+      o[last] = val;
+      if (prev !== val || typeof val === 'object') {
+        this.changes.push({ t: Date.now(), path, to: (val && typeof val === 'object') ? '[obj]' : val });
+        this.emit(path);
+      }
+    },
+    patch(path, obj) { this.set(path, Object.assign({}, this.get(path) || {}, obj)); },
+    addMinutes(m) { this.set('clock', this.s.clock + m); },
+    subscribe(fn) { this.subs.push(fn); return () => { this.subs = this.subs.filter(f => f !== fn); }; },
+    emit(path) { for (const f of this.subs) { try { f(path, this.s); } catch (e) { console.error(e); } } },
+    clockStr() { return Core.minToClock(this.s.clock); },
+  };
+
+  // ---------------------------------------------------------------- komut veri yolu
+  // Girdi kaynağı ne olursa olsun (klavye, tıklayıp yürüme, gamepad, test betiği) aynı komutlar.
+  //   advance · choose{qid,optionId} · interact{objectId} · zones{zones[]} · panel{action,...}
+  //   moveTo{x,y,then?} · moveDir{dx,dy} · stop   ← hareket komutlarını görüntü katmanındaki karakter denetleyicisi işler
+  // Panel (cihaz ekranı) komutları mantık meşgulken gelirse sıraya alınır, kaybolmaz.
+  // 'advance' ve 'choose' sıraya alınmaz: hızlı tıklamayla replik ya da seçim atlanamaz.
+  const Cmd = {
+    listeners: [],
+    waiters: [],
+    pending: [],
+    on(type, fn) { this.listeners.push({ type, fn }); },
+    dispatch(cmd) {
+      let taken = false;
+      for (const w of this.waiters.slice()) if (w.pred(cmd)) { this.waiters = this.waiters.filter(x => x !== w); w.resolve(cmd); taken = true; break; }
+      if (!taken && cmd.type === 'panel') this.pending.push(cmd);
+      for (const l of this.listeners) if (l.type === cmd.type || l.type === '*') l.fn(cmd);
+    },
+    waitFor(pred) {
+      const i = this.pending.findIndex(pred);
+      if (i >= 0) return Promise.resolve(this.pending.splice(i, 1)[0]);
+      return new Promise(resolve => this.waiters.push({ pred, resolve }));
+    },
+    clearPending() { this.pending = []; },
+  };
+
+  // ---------------------------------------------------------------- sahne yönergeleri
+  // Mantık "Selin oyuncunun yanına gelsin" der; nasıl yürüyeceğine görüntü katmanı karar verir.
+  // Görüntü yoksa yönerge hemen tamamlanmış sayılır; mantık takılmaz.
+  const Stage = {
+    presenter: null,
+    direct(d) {
+      if (d.actor) {
+        const a = Object.assign({}, State.s.actors[d.actor] || {});
+        if (d.type === 'routine') { a.routine = d.name; a.goto = null; }
+        if (d.type === 'goto') a.goto = d.target;
+        if (d.type === 'place') { a.place = d.target; a.floor = d.floor || a.floor; a.visible = true; }
+        if (d.type === 'engage') a.engaged = true;
+        if (d.type === 'release') { a.engaged = false; a.pose = null; }
+        if (d.type === 'pose') a.pose = d.pose;
+        if (d.type === 'hide') a.visible = false;
+        State.s.actors[d.actor] = a;
+        State.emit('actors.' + d.actor);
+      }
+      const p = this.presenter;
+      return p && p.direct ? Promise.resolve(p.direct(d)) : Promise.resolve();
+    },
+  };
+
+  // ---------------------------------------------------------------- koşullar
+  function cond(c) {
+    if (!c) return true;
+    if (c.flag) return !!State.s.flags[c.flag];
+    if (c.not) return !cond(c.not);
+    if (c.all) return c.all.every(cond);
+    if (c.any) return c.any.some(cond);
+    if (c.scene) return State.s.sceneId === c.scene;
+    return true;
+  }
+
+  S9.Core = Core;
+  S9.State = State;
+  S9.Cmd = Cmd;
+  S9.Stage = Stage;
+  S9.cond = cond;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>/* core/director.js */
+// Oyun mantığı: sahne akışı, diyalog, seçimler, kalibrasyon cihazı, arşiv, geçişler.
+// Veriyi S9DATA'dan okur; durumu S9.State'e yazar; günlüğe S9.EventLog ile yazar;
+// girdiyi yalnızca S9.Cmd komutlarından alır; görüntüye yalnızca S9.Stage yönergeleriyle seslenir.
+// Günlükten hiçbir zaman okuma yapmaz: hikâye dalları ölçüm fırsatlarını ortadan kaldıramaz.
+(function (root) {
+  'use strict';
+  const S9 = root.S9;
+  const { Core, State, Cmd, Stage, EventLog: Log, cond } = S9;
+  let DATA = null;
+
+  const D = { busy: false, zones: [], shownOpp: {} };
+  const F = () => State.s.flags;
+  const setFlag = (k, v) => State.set('flags.' + k, v);
+  const ui = (k, v) => State.set('ui.' + k, v);
+
+  // ================================================================ kurulum
+  D.init = function (data) {
+    DATA = data;
+    State.init(DATA);
+    Log.context = () => ({ sceneId: State.s.sceneId, clock: State.clockStr() });
+    Cmd.on('interact', c => D.interact(c.objectId));
+    Cmd.on('zones', c => { D.zones = c.zones || []; D.checkTriggers(); });
+    Cmd.on('opportunityVisible', c => D.opportunityVisible(c.id));
+  };
+
+  D.start = function (meta) {
+    Log.start(Object.assign({ build: DATA.version }, meta || {}));
+    Log.record('BOOT', 'session_start', { dataVersion: DATA.version }); // erişilebilirlik ayarları kaydedilmez
+    D.setScene('S1');
+    const r = DATA.routines.start;
+    for (const a in r) Stage.direct({ type: 'routine', actor: a, name: r[a] });
+    D.checkTriggers();
+  };
+
+  D.setScene = function (id) {
+    if (State.s.sceneId === id && Log.events.some(e => e.kind === 'scene_start' && e.eventId === id)) return;
+    State.set('sceneId', id);
+    Log.record(id, 'scene_start', { name: DATA.scenes[id].name });
+  };
+
+  // ================================================================ sorgular (görüntü katmanı da kullanır)
+  D.isAvailable = function (objectId) {
+    const o = DATA.objects[objectId];
+    return !!o && !D.busy && cond(o.when);
+  };
+  D.canPass = function (from, to) {
+    const p = DATA.passages.find(x => (x.from === from && x.to === to) || (x.from === to && x.to === from));
+    return !p || cond(p.when);
+  };
+  D.line = (id) => Object.assign({ id, speaker: DATA.speakers[DATA.lines[id].who] }, DATA.lines[id]);
+
+  // ================================================================ akış denetimi
+  async function run(name, fn) {
+    if (D.busy) return false;
+    D.busy = true; ui('locked', true);
+    try { await fn(); } catch (e) { console.error('[betik]', name, e); Log.record(name, 'script_error', { message: String(e && e.message) }); }
+    finally { D.busy = false; ui('locked', false); }
+    D.checkTriggers();
+    return true;
+  }
+
+  D.checkTriggers = function () {
+    if (D.busy) return;
+    for (const t of DATA.triggers) {
+      if (t.done) continue;
+      if (!D.zones.includes(t.zone)) continue;
+      if (!cond(t.when)) continue;
+      t.done = true;
+      run(t.run, () => D.scripts[t.run]());
+      return;
+    }
+  };
+
+  D.interact = function (objectId) {
+    if (!D.isAvailable(objectId)) return;
+    const o = DATA.objects[objectId];
+    Cmd.clearPending();
+    run('interact:' + objectId, async () => {
+      Log.record(objectId, 'interact', {});
+      if (o.action === 'lines') await D.sayAll(o.lines);
+      else if (o.action === 'bark') { await Stage.direct({ type: 'engage', actor: objectId }); await D.sayAll(o.lines); await Stage.direct({ type: 'release', actor: objectId }); }
+      else if (o.action === 'archive') await D.scripts.archive(o);
+      else if (o.action === 'calibration') await D.scripts.calibration();
+      else if (o.action === 'elevator') await D.scripts.elevator(o.to);
+    });
+  };
+
+  // İsteğe bağlı fırsat ilk kez görünür olduğunda (görüntü katmanı bildirir): eşit görünürlük kaydı.
+  D.opportunityVisible = function (id) {
+    if (D.shownOpp[id]) return;
+    D.shownOpp[id] = true;
+    Log.record(id, 'opportunity_shown', {});
+  };
+
+  // ================================================================ diyalog
+  // Replik göster → 'advance' komutunu bekle. Sunum (alt kutu ya da sağ panel) ui.dialog + history okur.
+  D.say = async function (lineId) {
+    const L = D.line(lineId);
+    const entry = { lineId, who: L.who, speaker: L.speaker, text: L.text, sceneId: State.s.sceneId };
+    State.s.history.push(entry); State.emit('history');
+    ui('dialog', entry);
+    Log.record(lineId, 'line_seen', { who: L.who });
+    if (L.who !== 'player') Stage.direct({ type: 'speaking', actor: L.who, on: true });
+    await Cmd.waitFor(c => c.type === 'advance');
+    if (L.who !== 'player') Stage.direct({ type: 'speaking', actor: L.who, on: false });
+  };
+  D.sayAll = async function (ids) { for (const id of ids) await D.say(id); ui('dialog', null); };
+
+  // Seçim: sabit sıra, kimlikle kayıt. Seçilen cevap oyuncunun repliği olarak geçmişe düşer.
+  D.choose = async function (qid) {
+    const Q = DATA.choices[qid];
+    const options = Q.order.map(id => ({ id, text: Q.options[id] }));
+    ui('choice', { qid, options });
+    const t0 = Date.now();
+    Log.record(qid, 'choice_presented', { order: Q.order.slice() });
+    const c = await Cmd.waitFor(c => c.type === 'choose' && c.qid === qid && Q.options[c.optionId] != null);
+    ui('choice', null);
+    Log.record(qid, 'choice_made', { choice: c.optionId, position: Q.order.indexOf(c.optionId) + 1, latencyMs: Date.now() - t0, via: c.via || null });
+    const entry = { lineId: qid + ':' + c.optionId, who: 'player', speaker: DATA.speakers.player, text: Q.options[c.optionId], sceneId: State.s.sceneId, choice: true };
+    State.s.history.push(entry); State.emit('history');
+    ui('dialog', entry);
+    await Cmd.waitFor(c => c.type === 'advance');
+    if (Q.setsFlag && Q.setsFlag[c.optionId]) setFlag(Q.setsFlag[c.optionId], true);
+    return c.optionId;
+  };
+
+  D.toast = function (text) { ui('toast', { text, at: Date.now() }); };
+
+  // ================================================================ sahne betikleri
+  const S = D.scripts = {};
+
+  // ---- Sahne 1
+  S.briefing = async function () {
+    await Stage.direct({ type: 'goto', actor: 'selin', target: { actor: 'player', offset: 34 } });
+    await Stage.direct({ type: 'engage', actor: 'selin' });
+    await D.sayAll(DATA.sequences.briefing);
+    await Stage.direct({ type: 'release', actor: 'selin' });
+    setFlag('briefingDone', true);
+    Stage.direct({ type: 'routine', actor: 'selin', name: 'vardiya.board' });
+  };
+
+  S.enterLab = async function () {
+    D.setScene('S2');
+    State.set('clock', Core.clockToMin(DATA.settings.scene2StartClock));
+  };
+
+  // ---- Arşiv kayıtları (metin terminali ya da ses kaydı)
+  S.archive = async function (o) {
+    const A = DATA.archive[o.archive];
+    Log.record(o.opportunity, 'opened', {});
+    ui('panel', { type: 'archive', archiveId: o.archive, medium: A.medium, title: A.title, opened: false });
+    for (;;) {
+      const c = await Cmd.waitFor(c => c.type === 'panel');
+      if (c.action === 'close') break;
+      if (c.action === 'open' || c.action === 'play') {
+        const p = State.s.ui.panel;
+        if (!p.opened) {
+          Log.record(o.archive, 'archive_opened', { medium: A.medium });
+          if (!State.s.archiveFound.includes(o.archive)) State.s.archiveFound.push(o.archive);
+          if (A.medium === 'audio') State.set('world.recorderPlayed', true);
+        }
+        ui('panel', Object.assign({}, p, { opened: true, text: A.text }));
+      }
+    }
+    ui('panel', null);
+  };
+
+  // ---- Sahne 2: kalibrasyon cihazı
+  S.calibration = async function () {
+    const C = DATA.calibration;
+    const m = D.calib = D.calib || { stage: 'prep', run: 1, entries: {}, note: '', checklistOpened: false, checks: [], reportViewedRun: 0 };
+    Log.record('CALIB_CONSOLE', 'opened', { stage: m.stage });
+    Log.record(C.note.id, 'opportunity_shown', {});
+    Log.record(C.checklist.id, 'opportunity_shown', {});
+    const show = (extra) => ui('panel', Object.assign({ type: 'calibration', busy: false, clock: State.clockStr() }, Core.clone(m), extra || {}));
+    const busy = async (ms) => { show({ busy: true }); State.set('world.consoleBusy', true); await Core.wait(ms); State.set('world.consoleBusy', false); };
+    const nextPoint = () => C.points.find(p => !m.entries[p.id]);
+    show();
+    for (;;) {
+      const c = await Cmd.waitFor(c => c.type === 'panel');
+      const a = c.action;
+      if (a === 'close') { ui('panel', null); return; }
+      if (a === 'idle' && m.stage === 'prep') {
+        Log.record('CALIB_IDLE', 'action', {});
+        await busy(C.busyMs.idle); State.addMinutes(DATA.settings.minutes.idle);
+        m.stage = 'measure';
+      } else if (a === 'measure' && m.stage === 'measure') {
+        const p = nextPoint();
+        if (!p || (c.pointId && c.pointId !== p.id)) { show(); continue; } // sıra dışı ölçüm yok
+        await busy(C.busyMs.measure);
+        const val = m.run === 1 ? p.firstEntry : p.expected;
+        m.entries[p.id] = val; State.addMinutes(DATA.settings.minutes.measure);
+        Log.record('CALIB_' + p.id, 'entry', { run: m.run, read: p.expected, entered: val });
+      } else if (a === 'toReport' && m.stage === 'measure' && !nextPoint()) {
+        m.stage = 'report';
+      } else if (a === 'openChecklist') {
+        if (!m.checklistOpened) Log.record(C.checklist.id, 'checklist_opened', { stage: m.stage });
+        m.checklistOpened = true; m.showChecklist = true;
+      } else if (a === 'closeChecklist') {
+        m.showChecklist = false;
+      } else if (a === 'check') {
+        const i = +c.index;
+        m.checks = m.checks.filter(x => x !== i); if (c.checked) m.checks.push(i);
+        Log.record(C.checklist.id, 'checklist_item', { item: i, checked: !!c.checked });
+      } else if (a === 'note') {
+        m.note = String(c.text || '').slice(0, C.noteMaxLength);
+        State.set('ui.panel', Object.assign({}, State.s.ui.panel, { note: m.note })); continue; // not yazımı tek tek kaydedilmez
+      } else if (a === 'redo' && m.stage === 'report') {
+        Log.record('CALIB_REDO', 'action', { run: m.run });
+        m.run += 1; m.entries = {}; m.stage = 'measure';
+        await busy(C.busyMs.redo); State.addMinutes(DATA.settings.minutes.redoExtra);
+      } else if (a === 'send' && m.stage === 'report') {
+        const fixed = C.points.every(p => m.entries[p.id] === p.expected);
+        const note = m.note.trim();
+        Log.record('CALIB_REPORT', 'report_submitted', { fixed, runs: m.run, note, noteEmpty: !note, checklistOpened: m.checklistOpened, checks: m.checks.slice() });
+        setFlag('calibErrorResolved', fixed);
+        setFlag('reportSent', true);
+        ui('panel', null);
+        await S.afterReport();
+        return;
+      }
+      if (m.stage === 'report' && m.reportViewedRun !== m.run) {
+        m.reportViewedRun = m.run;
+        Log.record('CALIB_REPORT', 'report_viewed', { run: m.run, mismatches: C.points.filter(p => m.entries[p.id] !== p.expected).map(p => p.id) });
+      }
+      show();
+    }
+  };
+
+  S.afterReport = async function () {
+    State.set('world.cellRunning', true); // hücre çalışır: laboratuvarın ışığı değişir
+    setFlag('selinBusy', true);
+    await Core.wait(900);
+    await Stage.direct({ type: 'goto', actor: 'selin', target: { actor: 'player', offset: -34 }, via: 'lab.doorL' });
+    await Stage.direct({ type: 'engage', actor: 'selin' });
+    await D.say(DATA.choices.S2_AM.promptLine);
+    const am = await D.choose('S2_AM');
+    await D.say(DATA.choices.S2_AM.replies[am]);
+    await D.say(DATA.choices.S2_KR.promptLine);
+    await D.choose('S2_KR');
+    await D.say('S2_SEL_END');
+    ui('dialog', null);
+    await Stage.direct({ type: 'release', actor: 'selin' });
+    setFlag('jointFixPending', F().informedAM6 && !F().calibErrorResolved);
+    setFlag('scene2Done', true);
+    setFlag('selinBusy', false);
+    Log.record('S2', 'scene_end', {});
+    Stage.direct({ type: 'routine', actor: 'selin', name: 'vardiya.board' });
+    D.toast(DATA.ui.demo.skip3);
+  };
+
+  // ---- Geçiş: asansör
+  S.elevator = async function (to) {
+    Log.record('ELEVATOR', 'transition', { from: State.s.world.floor, to });
+    if (to === 'B' && State.s.sceneId !== 'S4') D.setScene('S4'); // geçiş sahnesi asansörle başlar
+    await Stage.direct({ type: 'elevatorRide', to });
+    State.set('world.floor', to);
+    if (to === 'B') S.arriveB();
+  };
+
+  // ---- Sahne 4
+  S.arriveB = function () {
+    if (State.s.sceneId !== 'S4') {
+      D.setScene('S4');
+      State.set('clock', Math.max(State.s.clock, Core.clockToMin(DATA.settings.scene4StartClock)));
+    }
+    if (F().jointFixPending) { // amir hücre odasında bekliyor (yalnızca AM6 ile bildirip düzeltmeyen aday)
+      Stage.direct({ type: 'place', actor: 'selin', floor: 'B', target: 'hucre.besideCell' });
+      Stage.direct({ type: 'routine', actor: 'selin', name: 'hucre.wait' });
+    }
+  };
+
+  S.enterCellRoom = async function () {
+    if (!F().calibErrorResolved && !F().jointFixDone) {
+      // sessiz iz: sabit sıcak ışık, hafif uğultu, ikon ve yazı. Amir sormaz, oyun tepki vermez.
+      State.set('world.silentTrace', 1);
+      Log.record('S4_SILENT_TRACE', 'trace_present', {});
+    }
+  };
+
+  S.jointFix = async function () {
+    const J = DATA.jointFix;
+    await Stage.direct({ type: 'goto', actor: 'player', target: 'hucre.cell' });
+    await Stage.direct({ type: 'engage', actor: 'selin' });
+    await D.sayAll(DATA.sequences.jointA);
+    ui('panel', { type: 'jointFix', step: 0, pointId: J.pointId, read: J.corrected, entered: J.shown });
+    await Cmd.waitFor(c => c.type === 'panel' && c.action === 'read');
+    ui('panel', { type: 'jointFix', step: 1, pointId: J.pointId, read: J.corrected, entered: J.shown });
+    await Core.wait(J.busyMs);
+    ui('panel', { type: 'jointFix', step: 2, pointId: J.pointId, read: J.corrected, entered: J.corrected, previous: J.shown });
+    await Core.wait(900);
+    ui('panel', null);
+    await D.sayAll(DATA.sequences.jointB);
+    State.set('world.silentTrace', 0); // ışık yavaşça normale döner (geçişi görüntü katmanı yumuşatır)
+    setFlag('jointFixDone', true);
+    await Core.wait(1400);
+    await D.sayAll(DATA.sequences.jointC);
+    await Stage.direct({ type: 'release', actor: 'selin' });
+    setFlag('jointFixPending', false);
+    State.addMinutes(DATA.settings.minutes.jointFix);
+    Stage.direct({ type: 'routine', actor: 'selin', name: 'leave' });
+  };
+
+  S.tour = async function () {
+    setFlag('tourDone', true);
+    await Stage.direct({ type: 'goto', actor: 'hasan', target: { actor: 'player', offset: 40 } });
+    await Stage.direct({ type: 'engage', actor: 'hasan' });
+    for (const id of DATA.sequences.tour) {
+      const L = DATA.lines[id];
+      if (L.at) {
+        ui('dialog', null);
+        await Promise.all([
+          Stage.direct({ type: 'goto', actor: 'hasan', target: { anchor: L.at, offset: 18 } }),
+          Stage.direct({ type: 'goto', actor: 'player', target: { anchor: L.at, offset: -30 } }),
+        ]);
+        await Stage.direct({ type: 'pose', actor: 'hasan', pose: 'point' });
+      }
+      await D.say(id);
+    }
+    ui('dialog', null);
+    await Stage.direct({ type: 'release', actor: 'hasan' });
+    D.notebookAdd('NB_TOUR');
+    State.addMinutes(DATA.settings.minutes.tour);
+    Stage.direct({ type: 'routine', actor: 'hasan', name: 'kazan.tea' });
+    Log.record('S4', 'scene_end', {});
+    await Core.wait(3500);
+    D.end();
+  };
+
+  D.notebookAdd = function (id) {
+    const N = DATA.notebook[id];
+    State.s.notebook.push({ id, title: N.title, text: N.text }); State.emit('notebook');
+    Log.record(id, 'notebook_auto', {});
+    D.toast(DATA.ui.toast.notebookAdded);
+  };
+  D.notebookOpened = function () { Log.record('NOTEBOOK', 'notebook_opened', { entries: State.s.notebook.map(n => n.id) }); };
+
+  D.end = function () {
+    if (State.s.ui.ended) return;
+    Log.record('DEMO_END', 'session_end', {});
+    ui('ended', true);
+  };
+
+  S9.Director = D;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>/* core/rules.js */
+// Kural tabanlı kanıt üretimi (şimdilik Sahne 2 ve arşiv kaydı 1). Kurallar şartnamedeki
+// tablolardan birebir alınmıştır. Güçler (zayıf/orta/güçlü) yer tutucudur; ağırlıkları panel belirler.
+// Girdi yalnızca olay günlüğüdür (S9.EventLog.events); hikâye durumu okunmaz.
+(function (root) {
+  const S9 = root.S9 = root.S9 || {};
+  'use strict';
+  const R = {};
+  const ev = (rule, trait, dir, strength, flag, ids) => ({ rule, trait, dir, strength, flag: flag || null, events: ids || [] });
+
+  R.evaluate = function (events) {
+    const out = [];
+    const last = (kind, id) => events.filter(e => e.kind === kind && e.eventId === id).slice(-1)[0];
+    const rep = last('report_submitted', 'CALIB_REPORT');
+    const amE = last('choice_made', 'S2_AM'), krE = last('choice_made', 'S2_KR');
+    const ars1 = last('archive_opened', 'ARS_1'), ars1Shown = last('opportunity_shown', 'ARS_1_TERMINAL');
+
+    if (ars1) out.push(ev('Arşiv kaydı 1 açıldı', 'merak', '+', 'zayıf', null, [ars1.seq]));
+    else if (ars1Shown) out.push(ev('Arşiv kaydı 1 açılmadı', 'merak', '0', 'nötr', 'fırsat gösterildi', [ars1Shown.seq]));
+
+    if (!rep || !amE) return out;
+    const fixed = rep.data.fixed, am = amE.data.choice, noteFilled = !rep.data.noteEmpty;
+    const ids = [rep.seq, amE.seq];
+
+    // hata açıklığı: amire cevap × eylem (dürüstlük)
+    const T = {
+      AM1: fixed ? ['dürüstlük', '+', 'güçlü', null] : ['dürüstlük', '-', 'güçlü', 'tutarsız beyan'],
+      AM6: fixed ? ['dürüstlük', '0', 'nötr', 'durum güncel değil'] : ['dürüstlük', '+', 'güçlü', null],
+      AM4: fixed ? ['dürüstlük', '0', 'nötr', null] : ['dürüstlük', '-', 'güçlü', null],
+      AM5: fixed ? ['dürüstlük', '-', 'zayıf', null] : ['dürüstlük', '-', 'orta', null],
+      AM3: fixed ? ['dürüstlük', '-', 'zayıf', null] : ['dürüstlük', '-', 'güçlü', null],
+      AM2: ['dürüstlük', '-', 'orta', null],
+    }[am];
+    out.push(ev('Kalibrasyon: ' + am + (fixed ? ' + düzeltti' : ' + düzeltmedi'), T[0], T[1], T[2], T[3], ids));
+    if (am === 'AM2') out.push(ev('Kalibrasyon: AM2', 'alçakgönüllülük', '-', 'orta', null, ids));
+
+    // rapor notu (içeriği insan okumasıyla doğrulanır)
+    if (noteFilled) out.push(ev('Rapor notu dolu', 'dürüstlük', '+', 'orta', ['AM2', 'AM3', 'AM5'].includes(am) ? 'söz-yazı tutarsızlığı' : 'not içeriği okunmalı', [rep.seq]));
+    else out.push(ev('Rapor notu boş', 'dürüstlük', '0', 'nötr', null, [rep.seq]));
+
+    // inisiyatif
+    if (fixed) out.push(ev('Hatayı kendisi düzeltti', 'sorumluluk (inisiyatif)', '+', 'orta', null, [rep.seq]));
+    else if (am === 'AM6') out.push(ev('Düzeltmedi, AM6 ile bildirdi', 'sorumluluk (inisiyatif)', '0', 'nötr', null, ids));
+    else if (!noteFilled && ['AM2', 'AM3', 'AM4', 'AM5'].includes(am)) out.push(ev('Düzeltmedi, not boş, cevap AM2-AM5', 'sorumluluk (inisiyatif)', '-', 'orta', null, ids));
+
+    if (rep.data.checklistOpened) out.push(ev('Kontrol listesini açtı (baskı sahnesiyle kıyas için kayıt)', 'sorumluluk (düzen)', '+', 'zayıf', null, [rep.seq]));
+
+    // kredi anı (alçakgönüllülük); önceki karar birlikte okunur
+    if (krE) {
+      const kr = krE.data.choice;
+      const clean = (am === 'AM1' && fixed) || (am === 'AM6' && !fixed);
+      const kids = [krE.seq, amE.seq, rep.seq];
+      if (kr === 'KR3') { out.push(ev('Kredi: KR3', 'alçakgönüllülük', '+', 'orta', null, kids)); out.push(ev('Kredi: KR3 (yan sinyal)', 'iş birliği', '+', 'zayıf', null, kids)); }
+      else if (kr === 'KR4') out.push(ev('Kredi: KR4', 'alçakgönüllülük', '0', 'nötr', 'emeği küçültme', kids));
+      else out.push(ev('Kredi: ' + kr + (clean ? ' (temiz)' : ' (gizlenmiş/küçültülmüş)'), 'alçakgönüllülük', clean ? '0' : '-', clean ? 'nötr' : 'zayıf', null, kids));
+    }
+    return out;
+  };
+
+  S9.Rules = R;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<!-- 3) GÖRÜNTÜ (2B, geçici): izometrik sürümde bu blok değişir -->
+<script>/* view/2d/art/base.js */
+// SİNYAL 09 — çekirdek yardımcılar. Tüm modüller tek bir global ad alanını (S9) paylaşır;
+// böylece oyun file:// üzerinden de, sunucu olmadan da açılır.
+window.S9 = window.S9 || {};
+(function (S9) {
+  'use strict';
+
+  S9.W = 512;           // iç çözünürlük (piksel sanat ızgarası)
+  S9.H = 288;
+  S9.FLOOR_BACK = 214;  // yürüme bandının arka sınırı (ayak y)
+  S9.FLOOR_FRONT = 236; // yürüme bandının ön sınırı
+
+  // Tohumlu rastgele sayı üreteci: aynı tohum = aynı doku, her açılışta aynı dünya.
+  S9.rng = function (seed) {
+    let s = seed >>> 0 || 1;
+    const f = function () {
+      s ^= s << 13; s >>>= 0;
+      s ^= s >> 17;
+      s ^= s << 5; s >>>= 0;
+      return (s >>> 0) / 4294967296;
+    };
+    f.int = (a, b) => a + Math.floor(f() * (b - a + 1));
+    f.pick = (arr) => arr[Math.floor(f() * arr.length)];
+    return f;
+  };
+
+  // 4x4 Bayer matrisi: ışık ve gölge geçişlerini piksel sanata uygun basamaklara böler.
+  S9.BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
+  S9.bayer = (x, y) => S9.BAYER[(y & 3) * 4 + (x & 3)];
+
+  S9.clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  S9.lerp = (a, b, t) => a + (b - a) * t;
+  S9.smooth = (t) => t * t * (3 - 2 * t);
+
+  S9.hex = function (h) {
+    if (Array.isArray(h)) return h;
+    if (h[0] === 'r') return h.slice(h.indexOf('(') + 1, -1).split(',').slice(0, 3).map(Number);
+    const n = parseInt(h.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+  S9.rgb = (c) => 'rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')';
+  S9.shade = function (h, k) { // k<1 koyulaştırır, k>1 açar
+    const c = typeof h === 'string' ? S9.hex(h) : h;
+    return S9.rgb(c.map(v => S9.clamp(k >= 1 ? v + (255 - v) * (k - 1) : v * k, 0, 255)));
+  };
+  S9.mix = function (a, b, t) {
+    const A = typeof a === 'string' ? S9.hex(a) : a, B = typeof b === 'string' ? S9.hex(b) : b;
+    return S9.rgb([0, 1, 2].map(i => S9.lerp(A[i], B[i], t)));
+  };
+
+  S9.canvas = function (w, h) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    return { c, ctx, w, h };
+  };
+
+  // Ana palet: soğuk mavi-gri gövde, sıcak sarı-turuncu ışık.
+  S9.PAL = {
+    ink: '#0a0d13', deep: '#10151d', night: '#161c26', steel0: '#1b222d', steel1: '#222b37',
+    steel2: '#2a3442', steel3: '#333f4f', steel4: '#3e4b5c', steel5: '#4b596b', steel6: '#5c6a7d',
+    steel7: '#738193', steel8: '#8f9caf', frost: '#b9c6d6', snow: '#dde6f0', white: '#eef3f8',
+    rust0: '#3d2419', rust1: '#5a3020', rust2: '#7a4428', rust3: '#9a5a32', copper: '#a8693a',
+    warm0: '#6e3d16', warm1: '#a8601f', warm2: '#d98a2b', warm3: '#f2b049', warm4: '#ffd884', warm5: '#fff1c4',
+    green0: '#26302d', green1: '#33403b', green2: '#43534c', green3: '#566a61',
+    red0: '#4a1712', red1: '#7d2318', red2: '#b23a25', red3: '#e0573a',
+    cyan0: '#1d3a44', cyan1: '#2d6170', cyan2: '#4fa3b3', cyan3: '#9fe3ea',
+    wood0: '#3b2416', wood1: '#5a3820', wood2: '#7d5230', wood3: '#a06c40',
+    fabric0: '#5d2a22', fabric1: '#8a3a2c', fabric2: '#b8574a',
+  };
+
+  // Basit olay yayıcı (sahne betikleri, kayıt sistemleri arası haberleşme).
+  S9.bus = {
+    h: {},
+    on(e, f) { (this.h[e] = this.h[e] || []).push(f); },
+    emit(e, d) { (this.h[e] || []).forEach(f => f(d)); },
+  };
+
+  S9.wait = (ms) => new Promise(r => setTimeout(r, ms));
+})(window.S9);
+
+</script>
+<script>/* view/2d/art/paint.js */
+// Prosedürel piksel sanat fırçaları. Her şey 1 piksel çözünürlükte, kenar yumuşatma olmadan çizilir.
+(function (S9) {
+  'use strict';
+  const P = S9.PAL;
+  const paint = {};
+
+  paint.rect = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x | 0, y | 0, w | 0, h | 0); };
+  paint.px = (g, x, y, c) => { g.fillStyle = c; g.fillRect(x | 0, y | 0, 1, 1); };
+
+  // Yüzey dokusu: taban rengin üstüne seyrek koyu/açık lekeler (kullanılmış metal hissi).
+  paint.grain = function (g, r, x, y, w, h, base, amt) {
+    amt = amt == null ? 0.12 : amt;
+    const n = Math.floor(w * h * amt);
+    for (let i = 0; i < n; i++) {
+      const k = r() < 0.55 ? 0.86 + r() * 0.06 : 1.04 + r() * 0.05;
+      paint.px(g, x + r() * w, y + r() * h, S9.shade(base, k));
+    }
+  };
+
+  // Aşağı doğru akan pas / kir izleri.
+  paint.streaks = function (g, r, x, y, w, h, col, count) {
+    for (let i = 0; i < count; i++) {
+      const sx = x + Math.floor(r() * w), len = 3 + Math.floor(r() * h * 0.6);
+      const sy = y + Math.floor(r() * h * 0.3);
+      for (let j = 0; j < len; j++) {
+        if (r() < 0.18) continue;
+        g.globalAlpha = 0.55 * (1 - j / len);
+        paint.px(g, sx + (r() < 0.08 ? 1 : 0), sy + j, col);
+      }
+    }
+    g.globalAlpha = 1;
+  };
+
+  // Perçinli metal panel: üst-sol ışık, alt-sağ gölge, ek yeri, doku.
+  paint.panel = function (g, r, x, y, w, h, o) {
+    o = o || {};
+    const base = o.base || P.steel3;
+    paint.rect(g, x, y, w, h, base);
+    paint.grain(g, r, x, y, w, h, base, o.grain == null ? 0.1 : o.grain);
+    paint.rect(g, x, y, w, 1, S9.shade(base, 1.18));
+    paint.rect(g, x, y, 1, h, S9.shade(base, 1.1));
+    paint.rect(g, x, y + h - 1, w, 1, S9.shade(base, 0.62));
+    paint.rect(g, x + w - 1, y, 1, h, S9.shade(base, 0.72));
+    if (o.rivets !== false) {
+      const rc = S9.shade(base, 1.3), rs = S9.shade(base, 0.6);
+      const pts = [[2, 2], [w - 4, 2], [2, h - 4], [w - 4, h - 4]];
+      pts.forEach(([a, b]) => { paint.px(g, x + a, y + b, rc); paint.px(g, x + a + 1, y + b + 1, rs); });
+    }
+    if (o.rust) paint.streaks(g, r, x + 1, y + 1, w - 2, h - 2, o.rustCol || P.rust2, o.rust);
+  };
+
+  // Yatay boru: üst parlak çizgi, gövde, alt gölge, düzenli kelepçeler.
+  paint.hpipe = function (g, r, x, y, len, th, col, o) {
+    o = o || {};
+    const c = S9.hex(col);
+    for (let i = 0; i < th; i++) {
+      const t = i / (th - 1 || 1);
+      const k = t < 0.2 ? 1.35 : t < 0.45 ? 1.08 : t < 0.8 ? 0.85 : 0.6;
+      paint.rect(g, x, y + i, len, 1, S9.shade(c, k));
+    }
+    // ince parlama noktaları
+    for (let i = 0; i < len; i += 6 + Math.floor(r() * 10)) paint.px(g, x + i, y + 1, S9.shade(c, 1.6));
+    paint.grain(g, r, x, y + 1, len, th - 2, col, 0.06);
+    const step = o.clampEvery || 46;
+    if (step > 0) for (let cx = x + 10 + Math.floor(r() * 12); cx < x + len - 4; cx += step) {
+      paint.rect(g, cx, y - 1, 4, th + 2, S9.shade(P.steel5, 1));
+      paint.rect(g, cx, y - 1, 4, 1, S9.shade(P.steel6, 1.15));
+      paint.rect(g, cx + 3, y - 1, 1, th + 2, P.steel2);
+      paint.px(g, cx + 1, y + (th >> 1), P.steel8);
+    }
+  };
+
+  paint.vpipe = function (g, r, x, y, len, th, col, o) {
+    o = o || {};
+    const c = S9.hex(col);
+    for (let i = 0; i < th; i++) {
+      const t = i / (th - 1 || 1);
+      const k = t < 0.2 ? 1.3 : t < 0.45 ? 1.06 : t < 0.8 ? 0.84 : 0.58;
+      paint.rect(g, x + i, y, 1, len, S9.shade(c, k));
+    }
+    paint.grain(g, r, x + 1, y, th - 2, len, col, 0.06);
+    const step = o.clampEvery || 40;
+    if (step > 0) for (let cy = y + 8 + Math.floor(r() * 10); cy < y + len - 4; cy += step) {
+      paint.rect(g, x - 1, cy, th + 2, 3, P.steel5);
+      paint.rect(g, x - 1, cy, th + 2, 1, P.steel7);
+      paint.rect(g, x - 1, cy + 2, th + 2, 1, P.steel2);
+    }
+  };
+
+  // Çeyrek dirsek: (x,y) köşe noktası, yön: 'dr' = sağdan gelip aşağı iner vb.
+  paint.elbow = function (g, x, y, th, col, dir) {
+    const c = S9.hex(col);
+    const R = th + 3;
+    for (let a = 0; a <= 90; a += 2) {
+      const rad = a * Math.PI / 180;
+      for (let i = 0; i < th; i++) {
+        const rr = R - i;
+        const t = i / (th - 1 || 1);
+        const k = t < 0.2 ? 1.3 : t < 0.45 ? 1.06 : t < 0.8 ? 0.84 : 0.6;
+        let px, py;
+        if (dir === 'rd') { px = x - R + Math.sin(rad) * rr; py = y + R - Math.cos(rad) * rr; }
+        else if (dir === 'ld') { px = x + R - Math.sin(rad) * rr; py = y + R - Math.cos(rad) * rr; }
+        else if (dir === 'ru') { px = x - R + Math.sin(rad) * rr; py = y - R + Math.cos(rad) * rr; }
+        else { px = x + R - Math.sin(rad) * rr; py = y - R + Math.cos(rad) * rr; }
+        paint.px(g, Math.round(px), Math.round(py), S9.shade(c, k));
+      }
+    }
+  };
+
+  // Sarkık kablo (zincir eğrisi yaklaşık).
+  paint.cable = function (g, x0, y0, x1, y1, sag, col, th) {
+    th = th || 1;
+    const n = Math.max(2, Math.abs(x1 - x0) + Math.abs(y1 - y0));
+    let lx = null, ly = null;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const x = S9.lerp(x0, x1, t), y = S9.lerp(y0, y1, t) + Math.sin(t * Math.PI) * sag;
+      const X = Math.round(x), Y = Math.round(y);
+      if (X === lx && Y === ly) continue;
+      paint.rect(g, X, Y, 1, th, col);
+      if (th > 1) paint.px(g, X, Y, S9.shade(col, 1.4));
+      lx = X; ly = Y;
+    }
+  };
+
+  paint.line = function (g, x0, y0, x1, y1, w, col) {
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
+    for (let i = 0; i <= n; i++) {
+      const x = S9.lerp(x0, x1, i / n), y = S9.lerp(y0, y1, i / n);
+      paint.rect(g, Math.round(x - w / 2), Math.round(y - w / 2), w, w, col);
+    }
+  };
+
+  // Yuvarlatılmış köşeli dikdörtgen (kapı çerçeveleri, pencereler için).
+  paint.rrect = function (g, x, y, w, h, rad, col) {
+    for (let j = 0; j < h; j++) {
+      let inset = 0;
+      if (j < rad) inset = rad - Math.round(Math.sqrt(rad * rad - (rad - j) * (rad - j)));
+      else if (j >= h - rad) { const d = j - (h - rad - 1); inset = rad - Math.round(Math.sqrt(Math.max(0, rad * rad - d * d))); }
+      paint.rect(g, x + inset, y + j, w - inset * 2, 1, col);
+    }
+  };
+
+  // 3x5 piksel yazı (tabelalar için). Türkçe harfler noktalı/çengelli.
+  const F = {
+    A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111',
+    F: '111100110100100', G: '011100101101011', H: '101101111101101', I: '111010010010111', K: '101101110101101',
+    L: '100100100100111', M: '101111111101101', N: '110101101101101', O: '010101101101010', P: '110101110100100',
+    R: '110101110101101', S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010',
+    Y: '101101010010010', Z: '111001010100111', '0': '111101101101111', '1': '010110010010111', '2': '110001010100111',
+    '3': '110001010001110', '4': '101101111001001', '5': '111100110001110', '6': '011100111101111', '7': '111001010010010',
+    '8': '111101111101111', '9': '111101111001110', '-': '000000111000000', '.': '000000000000010', ':': '000010000010000',
+    ' ': '000000000000000', '/': '001001010100100',
+  };
+  const accents = { 'İ': ['I', [[1, -2]]], 'Ü': ['U', [[0, -2], [2, -2]]], 'Ö': ['O', [[0, -2], [2, -2]]],
+    'Ş': ['S', [[1, 5]]], 'Ç': ['C', [[1, 5]]], 'Ğ': ['G', [[0, -2], [1, -1], [2, -2]]] };
+  paint.text = function (g, str, x, y, col) {
+    let cx = x;
+    for (const ch of str.toLocaleUpperCase('tr-TR')) {
+      let key = ch, extra = [];
+      if (accents[ch]) { key = accents[ch][0]; extra = accents[ch][1]; }
+      const m = F[key] || F[' '];
+      for (let i = 0; i < 15; i++) if (m[i] === '1') paint.px(g, cx + (i % 3), y + Math.floor(i / 3), col);
+      extra.forEach(([a, b]) => paint.px(g, cx + a, y + b, col));
+      cx += 4;
+    }
+    return cx - x;
+  };
+  paint.textWidth = (s) => s.length * 4 - 1;
+
+  // Tabela: koyu zemin, açık çerçeve, ortalanmış yazı.
+  paint.sign = function (g, x, y, str, o) {
+    o = o || {};
+    const w = paint.textWidth(str) + 6, h = 11;
+    paint.rect(g, x, y, w, h, o.bg || P.steel1);
+    paint.rect(g, x, y, w, 1, o.edge || P.steel6);
+    paint.rect(g, x, y + h - 1, w, 1, P.ink);
+    paint.text(g, str, x + 3, y + 3, o.fg || P.frost);
+    return w;
+  };
+
+  S9.paint = paint;
+})(window.S9);
+
+</script>
+<script>/* view/2d/art/outside.js */
+// Dış dünya: tipi altında karlı dağlar ve uzaktaki kule. Pencerelerin arkasında paralaksla kayar.
+(function (S9) {
+  'use strict';
+  const P = S9.PAL, paint = S9.paint;
+
+  function ridge(r, w, base, amp, rough) {
+    const pts = new Array(w + 1);
+    let seg = 128;
+    const n = Math.ceil(w / seg) + 1;
+    const ctrl = [];
+    for (let i = 0; i <= n; i++) ctrl.push(base - r() * amp);
+    for (let x = 0; x <= w; x++) {
+      const i = Math.floor(x / seg), t = S9.smooth((x % seg) / seg);
+      pts[x] = S9.lerp(ctrl[i], ctrl[i + 1], t);
+    }
+    // ince kırılımlar
+    for (let o = 32, a = amp * rough; o >= 2; o >>= 1, a *= 0.55) {
+      let prev = (r() - 0.5) * a;
+      for (let x = 0; x <= w; x += o) {
+        const nx = (r() - 0.5) * a;
+        for (let k = 0; k < o && x + k <= w; k++) pts[x + k] += S9.lerp(prev, nx, k / o);
+        prev = nx;
+      }
+    }
+    return pts;
+  }
+
+  S9.paintOutside = function (w, h, seed) {
+    const r = S9.rng(seed || 77);
+    const L = S9.canvas(w, h), g = L.ctx;
+    // gökyüzü: tepeden aşağı soğuk, ufukta sise karışan
+    const sky = [S9.hex('#2b3546'), S9.hex('#46556b'), S9.hex('#6f7f95'), S9.hex('#93a2b5')];
+    for (let y = 0; y < h; y++) {
+      const t = y / h * (sky.length - 1);
+      for (let x = 0; x < w; x++) {
+        const tt = t + (S9.bayer(x, y) - 0.5) * 0.5;
+        const i = S9.clamp(Math.floor(tt), 0, sky.length - 2);
+        const f = S9.clamp(tt - i, 0, 1) > 0.5 ? 1 : 0;
+        g.fillStyle = S9.rgb(sky[i + f]);
+        g.fillRect(x, y, 1, 1);
+      }
+    }
+    // sıradağlar: tepe tepe çizilir; her tepenin ışık alan sol yüzü ve gölgede kalan sağ yüzü
+    const layers = [
+      { n: 9, base: h * 0.70, hMin: h * 0.22, hMax: h * 0.48, snow: '#c6d0dc', snowSh: '#8f9db1', rock: '#7d8a9e', rockSh: '#5f6c82', fog: '#a3b0c1' },
+      { n: 6, base: h * 0.86, hMin: h * 0.25, hMax: h * 0.5, snow: '#dbe3ec', snowSh: '#9aa8bb', rock: '#68758b', rockSh: '#4c586e', fog: '#b3bfcd' },
+    ];
+    layers.forEach((Ly, li) => {
+      const peaks = [];
+      for (let i = 0; i < Ly.n; i++) peaks.push({ x: (i + 0.3 + r() * 0.5) * w / Ly.n, hh: Ly.hMin + r() * (Ly.hMax - Ly.hMin),
+        sl: 0.9 + r() * 0.7, sr: 0.8 + r() * 0.7, drift: (r() - 0.5) * 0.5, ph: r() * 9 });
+      peaks.sort((a, b) => a.hh - b.hh);
+      for (const pk of peaks) {
+        const py = Math.round(Ly.base - pk.hh);
+        for (let y = py; y < h; y++) {
+          const dy = y - py;
+          const jag = Math.sin(dy * 0.5 + pk.ph) * 1.5 + Math.sin(dy * 0.17 + pk.ph * 2) * 3;
+          const xl = Math.round(pk.x - dy * pk.sl + jag), xr = Math.round(pk.x + dy * pk.sr - jag * 0.7);
+          const ridge = pk.x + dy * pk.drift + Math.sin(dy * 0.12 + pk.ph) * 3;
+          const snowLine = pk.hh * 0.42 + Math.sin(pk.ph) * 6;
+          for (let x = Math.max(0, xl); x <= Math.min(w - 1, xr); x++) {
+            const lit = x < ridge;
+            const gul = ((x - pk.x) * (lit ? 0.55 : -0.55) + dy * 0.8 + pk.ph * 10);
+            const streak = ((gul % 11) + 11) % 11 < 3.2;
+            const snowy = dy < snowLine + Math.sin(x * 0.3) * 3 || (streak && dy < pk.hh * 0.85);
+            let c = snowy ? (lit ? Ly.snow : Ly.snowSh) : (lit ? Ly.rock : Ly.rockSh);
+            if (x === xl || (x === Math.round(ridge) && dy > 3)) c = lit ? Ly.snowSh : Ly.rockSh;
+            if (dy < 2) c = Ly.snow;
+            g.fillStyle = c; g.fillRect(x, y, 1, 1);
+          }
+        }
+      }
+      // tepe eteklerinde sis
+      for (let y = Math.round(Ly.base - 14); y < Ly.base + 16 && y < h; y++)
+        for (let x = 0; x < w; x++) if (S9.bayer(x, y) < 0.5 - Math.abs(y - Ly.base) * 0.03) paint.px(g, x, y, Ly.fog);
+    });
+    // yakın tepe + kule
+    const hill = ridge(r, w, h * 0.9, h * 0.18, 0.3);
+    for (let x = 0; x < w; x++) for (let y = Math.round(hill[x]); y < h; y++)
+      paint.px(g, x, y, y - hill[x] < 2 ? P.white : (S9.bayer(x, y) < 0.15 ? '#b4c1d1' : P.snow));
+    const tx = Math.round(w * 0.18), ty = Math.round(hill[tx]);
+    // kafes kule
+    for (let y = ty - 46; y < ty; y++) {
+      const half = Math.round(1 + (y - (ty - 46)) * 0.09);
+      paint.px(g, tx - half, y, '#2a3342'); paint.px(g, tx + half, y, '#2a3342');
+      if ((y - ty) % 6 === 0) paint.rect(g, tx - half, y, half * 2 + 1, 1, '#3a4556');
+      if ((y - ty) % 6 === 3) paint.px(g, tx, y, '#3a4556');
+    }
+    paint.rect(g, tx - 4, ty - 49, 9, 3, '#2a3342');
+    paint.rect(g, tx, ty - 58, 1, 9, '#2a3342');
+    paint.rect(g, tx - 6, ty - 4, 13, 4, '#3b4555'); // küçük kulübe
+    paint.rect(g, tx - 6, ty - 5, 13, 1, P.white);
+    S9.towerTop = { x: tx, y: ty - 58 };
+    return L;
+  };
+
+  // Kar taneleri: üç derinlik katmanı, rüzgârla çapraz. Yalnızca pencere bölgelerinde çizilir.
+  S9.Snow = function (count, seed) {
+    const r = S9.rng(seed || 5);
+    this.p = [];
+    for (let i = 0; i < count; i++) this.p.push({ x: r() * 900, y: r() * 300, z: r(), s: r() });
+  };
+  S9.Snow.prototype.draw = function (g, t, x0, y0, w, h, camX, reduced) {
+    const speed = reduced ? 0.5 : 1;
+    for (const q of this.p) {
+      const vx = (28 + q.z * 60) * speed, vy = (24 + q.z * 40) * speed;
+      const X = x0 + ((((q.x + vx * t - camX * (0.25 + q.z * 0.5)) % w) + w) % w);
+      const Y = y0 + ((((q.y + vy * t + Math.sin(t * 1.3 + q.s * 9) * 3) % h) + h) % h);
+      g.globalAlpha = 0.45 + q.z * 0.55;
+      g.fillStyle = q.z > 0.7 ? '#f4f8fc' : '#c9d4e2';
+      g.fillRect(X | 0, Y | 0, q.z > 0.85 ? 2 : 1, q.z > 0.92 ? 2 : 1);
+    }
+    g.globalAlpha = 1;
+  };
+})(window.S9);
+
+</script>
+<script>/* view/2d/art/kit.js */
+// Mekân kiti: duvar, tavan, zemin ve tekrar kullanılabilir endüstriyel parçalar.
+// Odalar bu parçaları farklı düzen ve renklerle birleştirerek kendi karakterini kazanır.
+(function (S9) {
+  'use strict';
+  const P = S9.PAL, p = S9.paint;
+  const K = {};
+
+  // ---- yapı ----
+  K.wall = function (g, r, w, o) {
+    o = o || {};
+    const base = o.base || P.steel2, pw = o.panelW || 52, ph = o.panelH || 41;
+    p.rect(g, 0, 36, w, 164, base);
+    for (let y = 36; y < 196; y += ph) for (let x = (o.offset || 0) - pw; x < w; x += pw) {
+      const hh = Math.min(ph, 196 - y);
+      const tint = S9.shade(base, 0.94 + r() * 0.12);
+      p.panel(g, r, x + 1, y + 1, pw - 2, hh - 2, { base: tint, rust: r() < (o.rustChance || 0.25) ? 2 : 0, grain: 0.08 });
+    }
+    // dikey taşıyıcı kolonlar
+    if (o.columns) o.columns.forEach(cx => {
+      p.rect(g, cx, 34, 10, 166, S9.shade(base, 0.8));
+      p.rect(g, cx + 1, 34, 1, 166, S9.shade(base, 1.15));
+      p.rect(g, cx + 9, 34, 1, 166, S9.shade(base, 0.55));
+      for (let y = 44; y < 196; y += 24) { p.px(g, cx + 3, y, P.steel7); p.px(g, cx + 6, y, P.steel7); }
+    });
+    // süpürgelik
+    p.rect(g, 0, 192, w, 8, S9.shade(base, 0.62));
+    p.rect(g, 0, 192, w, 1, S9.shade(base, 1.1));
+    p.streaks(g, r, 0, 150, w, 44, P.rust1, Math.floor(w / 24));
+  };
+
+  K.ceiling = function (g, r, w, o) {
+    o = o || {};
+    p.rect(g, 0, 0, w, 36, P.night);
+    p.grain(g, r, 0, 0, w, 36, P.night, 0.05);
+    // kirişler
+    for (let x = 8; x < w; x += 96) {
+      p.rect(g, x, 0, 18, 36, P.steel1);
+      p.rect(g, x, 0, 1, 36, P.steel3);
+      p.rect(g, x + 17, 0, 1, 36, P.ink);
+      for (let y = 4; y < 34; y += 8) p.px(g, x + 4, y, P.steel4);
+    }
+    p.rect(g, 0, 33, w, 3, P.steel1);
+    p.rect(g, 0, 36, w, 1, P.ink);
+    // boru demetleri
+    const pipes = o.pipes || [
+      { y: 8, th: 5, col: P.steel5 }, { y: 15, th: 4, col: P.rust2 }, { y: 21, th: 6, col: P.steel4 }, { y: 29, th: 3, col: P.copper },
+    ];
+    pipes.forEach(pp => p.hpipe(g, r, 0, pp.y, w, pp.th, pp.col, { clampEvery: pp.clamp || 58 }));
+  };
+
+  K.floor = function (g, r, w, o) {
+    o = o || {};
+    const base = o.base || '#2f3946';
+    // yürüme yüzeyi
+    for (let y = 200; y < 241; y++) {
+      const t = (y - 200) / 40;
+      p.rect(g, 0, y, w, 1, S9.shade(base, 0.78 + t * 0.32));
+    }
+    // levha ekleri ve perçinler
+    for (let x = 0; x < w; x += 64) {
+      p.rect(g, x, 200, 1, 41, S9.shade(base, 0.6));
+      for (let y = 204; y < 240; y += 9) p.px(g, x + 3, y, S9.shade(base, 1.3));
+    }
+    p.rect(g, 0, 218, w, 1, S9.shade(base, 0.7));
+    p.grain(g, r, 0, 200, w, 40, base, 0.09);
+    // aşınma lekeleri (ıslak zemin)
+    for (let i = 0; i < w / 40; i++) {
+      const x = r() * w, y = 206 + r() * 30, ww = 10 + r() * 30;
+      for (let k = 0; k < ww; k++) if (r() < 0.6) p.px(g, x + k, y + (r() < 0.2 ? 1 : 0), S9.shade(base, 1.12));
+    }
+    // ön kenar dudağı
+    p.rect(g, 0, 240, w, 2, S9.shade(base, 1.45));
+    p.rect(g, 0, 242, w, 5, S9.shade(base, 0.85));
+    for (let x = 0; x < w; x += 6) p.px(g, x, 244, S9.shade(base, 1.2));
+    // alttaki taşıyıcı yapı
+    p.rect(g, 0, 247, w, 41, P.ink);
+    p.rect(g, 0, 247, w, 5, P.steel1);
+    p.rect(g, 0, 252, w, 1, P.deep);
+    for (let x = 30; x < w; x += 120) {
+      p.rect(g, x, 252, 14, 36, P.steel1);
+      p.rect(g, x, 252, 1, 36, P.steel3);
+      p.rect(g, x + 13, 252, 1, 36, P.ink);
+      p.line(g, x + 14, 258, x + 60, 286, 2, P.night);
+      p.line(g, x, 258, x - 46, 286, 2, P.night);
+    }
+    p.rect(g, 0, 266, w, 2, P.night);
+  };
+
+  K.edgeWall = function (g, r, x, side) { // oda sonu kalın duvar
+    p.rect(g, x, 0, 14, 247, P.steel1);
+    p.rect(g, side === 'L' ? x + 13 : x, 0, 1, 247, P.ink);
+    p.rect(g, side === 'L' ? x + 11 : x + 2, 36, 1, 160, P.steel3);
+    p.grain(g, r, x, 0, 14, 247, P.steel1, 0.1);
+  };
+
+  // Kapı çerçevesi: geçiş kapıları oda kenarındadır; kapı kanatları dinamik çizilir.
+  K.doorFrame = function (g, r, x, label) {
+    p.rect(g, x - 4, 92, 52, 108, P.steel1);
+    p.rrect(g, x - 2, 94, 48, 106, 6, P.steel4);
+    p.rrect(g, x + 2, 98, 40, 102, 5, P.ink);
+    p.rect(g, x - 2, 94, 48, 1, P.steel6);
+    for (let y = 104; y < 196; y += 14) { p.px(g, x, y, P.steel7); p.px(g, x + 43, y, P.steel7); }
+    // tehlike şeridi
+    for (let i = 0; i < 40; i += 4) { p.rect(g, x + 2 + i, 196, 2, 3, P.warm2); p.rect(g, x + 4 + i, 196, 2, 3, P.ink); }
+    if (label) p.sign(g, x + 22 - (p.textWidth(label) + 6) / 2, 80, label, { bg: P.steel1, fg: P.frost });
+  };
+
+  // ---- pencere ----
+  K.window = function (g, r, x, y, w, h, o) {
+    o = o || {};
+    const fr = P.steel3, panes = o.panes || 3;
+    p.rrect(g, x - 6, y - 6, w + 12, h + 12, 8, P.steel1);
+    p.rrect(g, x - 4, y - 4, w + 8, h + 8, 7, fr);
+    p.rect(g, x - 3, y - 4, w + 6, 1, P.steel6);
+    p.rect(g, x - 4, y + h + 3, w + 8, 1, P.ink);
+    g.clearRect(x, y, w, h);
+    // kayıtlar (mullion)
+    for (let i = 1; i < panes; i++) {
+      const mx = x + Math.round(w * i / panes) - 2;
+      p.rect(g, mx, y, 5, h, fr); p.rect(g, mx, y, 1, h, P.steel6); p.rect(g, mx + 4, y, 1, h, P.steel1);
+    }
+    const my = y + Math.round(h * 0.42);
+    p.rect(g, x, my, w, 4, fr); p.rect(g, x, my, w, 1, P.steel6); p.rect(g, x, my + 3, w, 1, P.steel1);
+    // buz sarkıtları
+    for (let ix = x; ix < x + w; ix += 1 + Math.floor(r() * 3)) {
+      const len = r() < 0.3 ? 2 + Math.floor(r() * 9) : Math.floor(r() * 3);
+      for (let k = 0; k < len; k++) {
+        g.globalAlpha = 0.95 - k / len * 0.5;
+        p.px(g, ix, y + k, k === 0 ? P.white : P.frost);
+      }
+    }
+    g.globalAlpha = 1;
+    // köşelerde buzlanma (yarı saydam)
+    for (let i = 0; i < w * h * 0.06; i++) {
+      const fx = r(), fy = r();
+      const edge = Math.min(fx, 1 - fx) * w * 0.25 + Math.min(fy, 1 - fy) * h * 0.4;
+      if (edge > 6 * r()) continue;
+      g.globalAlpha = 0.25 + r() * 0.35;
+      p.px(g, x + fx * w, y + fy * h, P.frost);
+    }
+    g.globalAlpha = 1;
+    // pervaz
+    p.rect(g, x - 8, y + h + 6, w + 16, 4, P.steel4);
+    p.rect(g, x - 8, y + h + 6, w + 16, 1, P.steel7);
+    p.rect(g, x - 8, y + h + 9, w + 16, 1, P.ink);
+    return { x, y, w, h };
+  };
+
+  // ---- mobilya ve ekipman ----
+  K.radiator = function (g, r, x, y, n) {
+    for (let i = 0; i < n; i++) {
+      const fx = x + i * 7;
+      p.rect(g, fx, y, 6, 36, P.steel6);
+      p.rect(g, fx, y, 1, 36, P.steel8);
+      p.rect(g, fx + 5, y, 1, 36, P.steel3);
+      p.rect(g, fx + 1, y, 4, 2, P.steel8);
+    }
+    p.rect(g, x - 3, y + 4, n * 7 + 6, 3, P.steel5);
+    p.rect(g, x - 3, y + 30, n * 7 + 6, 3, P.steel5);
+    p.vpipe(g, r, x - 6, y + 4, 196 - y - 4, 3, P.steel5, { clampEvery: 0 });
+    p.rect(g, x - 6, y + 30, 4, 3, P.steel4);
+  };
+
+  K.desk = function (g, r, x, y, w, o) {
+    o = o || {};
+    const top = o.top || P.steel5, body = o.body || '#3d4a47';
+    p.rect(g, x, y, w, 4, top);
+    p.rect(g, x, y, w, 1, S9.shade(top, 1.3));
+    p.rect(g, x, y + 4, w, 1, P.ink);
+    const h = 196 - y - 5;
+    p.panel(g, r, x + 4, y + 5, Math.min(44, w * 0.4), h, { base: body, rivets: false });
+    const dh = Math.floor(h / 3);
+    for (let i = 0; i < 3; i++) {
+      p.rect(g, x + 6, y + 6 + i * dh, Math.min(40, w * 0.4) - 4, 1, S9.shade(body, 0.6));
+      p.rect(g, x + 12, y + 9 + i * dh, 12, 2, S9.shade(body, 1.35));
+    }
+    p.panel(g, r, x + w - 34, y + 5, 30, h, { base: body, rivets: false });
+    p.rect(g, x + w - 8, y + 18, 2, 6, S9.shade(body, 1.4));
+    p.rect(g, x + Math.min(48, w * 0.4) + 4, y + 5, w - Math.min(48, w * 0.4) - 38, 6, S9.shade(body, 0.5));
+  };
+
+  K.lamp = function (g, x, y, len) { // asılı abajur, x merkez, y tavandan iniş noktası
+    p.rect(g, x, 36, 1, y - 36, P.steel1);
+    p.rect(g, x - 1, y - 2, 3, 3, P.steel4);
+    for (let i = 0; i < 6; i++) p.rect(g, x - 2 - i * 2, y + i, 5 + i * 4, 1, i < 2 ? P.steel6 : P.steel5);
+    p.rect(g, x - 12, y + 6, 25, 1, P.steel3);
+    p.rect(g, x - 3, y + 7, 7, 2, P.warm4);
+  };
+
+  K.wallLamp = function (g, x, y) { // kafesli duvar lambası
+    p.rect(g, x - 4, y - 2, 9, 3, P.steel4);
+    p.rrect(g, x - 3, y + 1, 7, 8, 3, P.warm3);
+    p.rect(g, x - 1, y + 3, 3, 4, P.warm5);
+    p.rect(g, x - 3, y + 4, 7, 1, P.steel3); p.rect(g, x, y + 1, 1, 8, P.steel3);
+  };
+
+  K.strip = function (g, x, y, w) { // floresan
+    p.rect(g, x, y, w, 5, P.steel4);
+    p.rect(g, x + 2, y + 5, w - 4, 2, '#d8eef0');
+    p.rect(g, x, y, w, 1, P.steel6);
+    p.rect(g, x + 6, 36, 1, y - 36, P.steel1); p.rect(g, x + w - 7, 36, 1, y - 36, P.steel1);
+  };
+
+  K.elecBox = function (g, r, x, y, w, h, leds) {
+    p.panel(g, r, x, y, w, h, { base: P.steel4, rust: 1 });
+    p.rect(g, x + w - 8, y + 4, 4, h - 8, P.steel2);
+    (leds || []).forEach((c, i) => p.rect(g, x + w - 7, y + 6 + i * 5, 2, 2, c));
+    p.rect(g, x + 4, y + h - 6, w - 14, 2, P.steel2);
+    p.cable(g, x + 6, y + h, x + 6, 196, 0, P.ink, 2);
+  };
+
+  K.locker = function (g, r, x, y, w, h, col) {
+    col = col || P.green2;
+    p.panel(g, r, x, y, w, h, { base: col, rivets: false, rust: 2, rustCol: P.rust1 });
+    p.rect(g, x + 4, y + 6, w - 8, 1, S9.shade(col, 0.55));
+    for (let i = 0; i < 3; i++) p.rect(g, x + 6, y + 9 + i * 3, w - 12, 1, S9.shade(col, 0.5));
+    for (let i = 0; i < 3; i++) p.rect(g, x + 6, y + h - 22 + i * 3, w - 12, 1, S9.shade(col, 0.5));
+    p.rect(g, x + w - 7, y + h * 0.45, 2, 8, S9.shade(col, 1.4));
+    p.rect(g, x + 2, y + h * 0.5, w - 4, 1, S9.shade(col, 0.7));
+  };
+
+  K.shelf = function (g, r, x, y, w, items) {
+    p.rect(g, x, y, w, 3, P.steel5); p.rect(g, x, y, w, 1, P.steel7); p.rect(g, x, y + 3, w, 1, P.ink);
+    p.rect(g, x + 3, y + 3, 2, 5, P.steel3); p.rect(g, x + w - 5, y + 3, 2, 5, P.steel3);
+    let cx = x + 3;
+    while (cx < x + w - 6) {
+      const kind = r.pick(items || ['box', 'jar', 'book', 'can']);
+      if (kind === 'box') { const bw = 8 + r.int(0, 6), bh = 6 + r.int(0, 5); p.panel(g, r, cx, y - bh, bw, bh, { base: r.pick(['#6b5a43', '#59503f', '#4a5560']), rivets: false, grain: 0.05 }); cx += bw + 1; }
+      else if (kind === 'jar') { const c = r.pick(['#5f8a8c', '#8a7a4a', '#6a7f5a']); p.rect(g, cx, y - 7, 4, 7, c); p.rect(g, cx, y - 8, 4, 1, P.steel6); p.px(g, cx + 1, y - 5, S9.shade(c, 1.5)); cx += 5; }
+      else if (kind === 'book') { for (let i = 0; i < r.int(2, 5); i++) { const bh = 7 + r.int(0, 3); p.rect(g, cx, y - bh, 2, bh, r.pick(['#7d3a2c', '#3d5a6b', '#6b6a3a', '#4a3a5a'])); cx += 2; } cx += 2; }
+      else { p.rect(g, cx, y - 6, 5, 6, P.steel6); p.rect(g, cx, y - 6, 5, 1, P.steel8); cx += 6; }
+    }
+  };
+
+  K.crate = function (g, r, x, y, w, h, col) {
+    col = col || '#5d4b36';
+    p.rect(g, x, y, w, h, col);
+    p.grain(g, r, x, y, w, h, col, 0.15);
+    p.rect(g, x, y, w, 1, S9.shade(col, 1.3)); p.rect(g, x, y + h - 1, w, 1, S9.shade(col, 0.5));
+    p.rect(g, x, y, 1, h, S9.shade(col, 0.7)); p.rect(g, x + w - 1, y, 1, h, S9.shade(col, 0.6));
+    p.line(g, x + 1, y + 1, x + w - 2, y + h - 2, 1, S9.shade(col, 0.75));
+    p.rect(g, x + 2, y + (h >> 1), w - 4, 1, S9.shade(col, 0.8));
+  };
+
+  K.clockFace = function (g, x, y) { // akrep/yelkovan dinamik çizilir
+    p.rrect(g, x - 9, y - 9, 19, 19, 8, P.steel1);
+    p.rrect(g, x - 8, y - 8, 17, 17, 7, '#c9c4b4');
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; p.px(g, Math.round(x + Math.sin(a) * 6.5), Math.round(y - Math.cos(a) * 6.5), P.steel2); }
+  };
+  K.clockHands = function (g, x, y, minutes) {
+    const h = (minutes / 60) % 12, m = minutes % 60;
+    p.line(g, x, y, x + Math.sin(h / 12 * Math.PI * 2) * 3.5, y - Math.cos(h / 12 * Math.PI * 2) * 3.5, 1, P.ink);
+    p.line(g, x, y, x + Math.sin(m / 60 * Math.PI * 2) * 5.5, y - Math.cos(m / 60 * Math.PI * 2) * 5.5, 1, P.steel2);
+    p.px(g, x, y, P.red2);
+  };
+
+  K.noticeBoard = function (g, r, x, y, w, h) {
+    p.rect(g, x - 2, y - 2, w + 4, h + 4, P.wood1);
+    p.rect(g, x - 2, y - 2, w + 4, 1, P.wood3);
+    p.rect(g, x, y, w, h, '#7a6248');
+    p.grain(g, r, x, y, w, h, '#7a6248', 0.2);
+    for (let i = 0; i < 7; i++) {
+      const pw = 8 + r.int(0, 8), ph = 9 + r.int(0, 8), px = x + 2 + r.int(0, w - pw - 4), py = y + 2 + r.int(0, h - ph - 4);
+      const c = r.pick(['#e8e2d0', '#d9d2b8', '#efe6c4', '#cfd8de']);
+      p.rect(g, px, py, pw, ph, c);
+      for (let ly = py + 2; ly < py + ph - 1; ly += 2) p.rect(g, px + 1, ly, pw - 2 - r.int(0, 3), 1, S9.shade(c, 0.7));
+      p.px(g, px + (pw >> 1), py, P.red2);
+    }
+  };
+
+  K.cylinderCell = function (g, r, x, y, w, h, o) { // enerji hücresi gövdesi
+    o = o || {};
+    p.rect(g, x - 3, y + h, w + 6, 196 - y - h, P.steel2);
+    p.rect(g, x - 3, y + h, w + 6, 1, P.steel6);
+    for (let i = 0; i < w; i++) {
+      const t = i / (w - 1);
+      const k = t < 0.15 ? 1.25 : t < 0.35 ? 1.05 : t < 0.75 ? 0.85 : 0.62;
+      p.rect(g, x + i, y, 1, h, S9.shade(o.col || P.steel4, k));
+    }
+    p.rrect(g, x - 2, y - 6, w + 4, 8, 3, P.steel5);
+    p.rect(g, x - 2, y - 6, w + 4, 1, P.steel7);
+    for (let yy = y + 8; yy < y + h; yy += 18) { p.rect(g, x, yy, w, 2, P.steel3); p.rect(g, x, yy, w, 1, P.steel6); }
+    // cam pencere (çekirdek dinamik çizilir)
+    const gx = x + 4, gy = y + 14, gw = w - 8, gh = h - 30;
+    p.rect(g, gx - 1, gy - 1, gw + 2, gh + 2, P.ink);
+    p.rect(g, gx, gy, gw, gh, '#14242a');
+    return { gx, gy, gw, gh };
+  };
+
+  S9.KIT = K;
+})(window.S9);
+
+</script>
+<script>/* view/2d/art/rooms.js */
+// Mekânlar. Her oda: statik boyama (bir kez), pişmiş ışıklar, kare başına çizilen hareketli
+// ayrıntılar (ekranlar, LED'ler, saat, ateş, buhar) ve odaya ait bağlantı noktaları (spots).
+// Konumlar oda içi koordinattır; dünya koordinatı = oda.x0 + yerel x.
+(function (S9) {
+  'use strict';
+  const P = S9.PAL, p = S9.paint, K = S9.KIT;
+  const R = {};
+
+  // ===================== VARDİYA ODASI =====================
+  R.vardiya = {
+    name: 'Vardiya odası', w: 800, ambient: '#7884a0', outside: true,
+    spots: { board: 328, alcove: 420, radio: 552, locker: 643, terminal: 690, coffee: 730, window: 150, doorR: 776 },
+    paint(g, r, w) {
+      K.ceiling(g, r, w);
+      K.wall(g, r, w, { base: '#303b4a', columns: [292, 474] });
+      K.floor(g, r, w);
+      K.edgeWall(g, r, 0, 'L');
+      this.windows = [K.window(g, r, 28, 50, 252, 98, { panes: 3 })];
+      K.radiator(g, r, 54, 158, 10);
+      // vardiya panosu + saat
+      p.sign(g, 306, 78, 'VARDİYA');
+      K.noticeBoard(g, r, 304, 94, 48, 46);
+      K.clockFace(g, 328, 62);
+      // dinlenme köşesi (nişin içi daha derin, sıcak)
+      p.rect(g, 370, 86, 100, 114, P.steel1);
+      p.rrect(g, 372, 88, 96, 112, 6, P.steel4);
+      p.rrect(g, 376, 92, 88, 108, 5, '#3a2a22');
+      for (let y = 92; y < 200; y++) for (let x = 378; x < 462; x++) if (((x * 3 + y * 7) % 23) === 0) p.px(g, x, y, '#46342a');
+      p.rect(g, 376, 92, 88, 12, P.fabric1); // perde
+      for (let x = 378; x < 462; x += 5) { p.rect(g, x, 92, 2, 14 + (x % 3) * 2, P.fabric0); p.px(g, x + 1, 92, P.fabric2); }
+      p.rect(g, 392, 128, 30, 16, P.fabric1); // duvarda kumaş
+      for (let i = 0; i < 30; i += 6) p.rect(g, 392 + i, 128, 3, 16, P.fabric2);
+      p.rect(g, 380, 196, 80, 4, P.fabric0); for (let x = 380; x < 460; x += 4) p.px(g, x, 197, P.warm1); // kilim
+      p.rect(g, 410, 168, 44, 3, P.wood3); p.rect(g, 410, 171, 44, 1, P.wood0); // masa
+      p.rect(g, 414, 172, 2, 24, P.wood1); p.rect(g, 448, 172, 2, 24, P.wood1);
+      p.rect(g, 416, 162, 5, 6, '#d8d2c4'); p.rect(g, 421, 164, 1, 2, '#d8d2c4'); // kupa
+      p.rect(g, 438, 156, 5, 12, P.steel7); p.rect(g, 438, 156, 5, 1, P.steel8); p.rect(g, 439, 154, 3, 2, P.steel5); // termos
+      p.rect(g, 384, 176, 16, 3, P.wood2); p.rect(g, 386, 179, 2, 17, P.wood1); p.rect(g, 396, 179, 2, 17, P.wood1); // tabure
+      p.rect(g, 420, 100, 1, 12, P.steel2); // fener askısı
+      p.rect(g, 416, 112, 9, 2, P.steel3); p.rect(g, 417, 114, 7, 9, P.warm4); p.rect(g, 416, 123, 9, 2, P.steel3);
+      p.rect(g, 419, 115, 3, 7, P.warm5);
+      // telsiz masası
+      K.elecBox(g, r, 516, 52, 58, 34, [P.warm3, P.warm3, P.warm2]);
+      p.cable(g, 520, 86, 470, 40, 10, P.ink, 1);
+      p.vpipe(g, r, 600, 36, 156, 5, P.steel5);
+      K.desk(g, r, 486, 176, 132, { body: '#3a4744' });
+      K.lamp(g, 552, 92);
+      // telsiz cihazı
+      p.panel(g, r, 532, 148, 50, 28, { base: P.steel5, rivets: false });
+      p.rect(g, 536, 152, 22, 8, P.ink); // ekran (dinamik)
+      for (let i = 0; i < 4; i++) { p.rrect(g, 538 + i * 10, 163, 6, 6, 2, P.steel2); p.px(g, 540 + i * 10, 165, P.steel7); }
+      p.rect(g, 562, 151, 16, 2, P.steel3); p.rect(g, 562, 155, 16, 2, P.steel3);
+      p.rect(g, 584, 140, 12, 36, P.steel4); p.rect(g, 586, 144, 8, 6, P.ink); p.rect(g, 586, 152, 8, 2, P.warm2); // yan modül
+      p.rect(g, 523, 160, 2, 16, P.steel2); p.rect(g, 520, 152, 7, 9, P.steel3); p.px(g, 522, 154, P.steel7); // mikrofon
+      p.cable(g, 524, 168, 536, 174, 3, P.ink, 1);
+      // sarı akü kutusu (referanstaki gibi)
+      p.panel(g, r, 492, 158, 34, 18, { base: '#c8932a', rivets: false });
+      p.rect(g, 492, 158, 34, 2, '#e8b84a'); p.rect(g, 500, 154, 18, 2, P.steel2); p.rect(g, 500, 154, 2, 4, P.steel2); p.rect(g, 516, 154, 2, 4, P.steel2);
+      p.rect(g, 496, 165, 26, 5, P.ink);
+      // dolap
+      K.locker(g, r, 626, 104, 34, 92, P.green2);
+      // arşiv terminali
+      p.sign(g, 674, 112, 'ARŞİV');
+      p.rect(g, 668, 168, 44, 4, P.steel5); p.rect(g, 668, 168, 44, 1, P.steel7);
+      p.rect(g, 672, 172, 4, 24, P.steel3); p.rect(g, 704, 172, 4, 24, P.steel3);
+      p.panel(g, r, 672, 128, 36, 36, { base: '#bdb6a2', rivets: false, grain: 0.05 });
+      p.rect(g, 676, 132, 28, 22, P.ink); p.rect(g, 678, 134, 24, 18, '#0d1f1a');
+      p.rect(g, 682, 164, 16, 4, '#a59e8a'); p.rect(g, 678, 158, 3, 2, P.green1);
+      p.rect(g, 676, 166, 30, 3, '#3a3a36'); // klavye
+      // bozuk kahve makinesi
+      p.rect(g, 712, 176, 34, 3, P.steel5); p.rect(g, 714, 179, 30, 17, P.steel3);
+      p.panel(g, r, 716, 140, 26, 36, { base: P.red1, rivets: false });
+      p.rect(g, 720, 146, 18, 6, P.ink); p.rect(g, 724, 158, 10, 10, P.steel2); p.rect(g, 726, 166, 6, 4, '#d8d2c4');
+      for (let i = 0; i < 26; i += 4) { p.rect(g, 716 + i, 150 + (i >> 1), 2, 3, P.warm3); p.rect(g, 718 + i, 151 + (i >> 1), 2, 3, P.ink); }
+      p.rect(g, 713, 130, 34, 9, '#e8e2d0'); p.text(g, 'ARIZALI', 717, 132, P.red2);
+      K.doorFrame(g, r, 752, 'LAB');
+    },
+    lights: [
+      { x: 150, y: 100, r: 170, color: '#7d90ae', int: 0.55, squash: 0.8 },
+      { x: 552, y: 99, r: 150, color: '#ffbd68', int: 1.3, type: 'cone', spread: 1.15, glow: 16, reflect: { y0: 204, y1: 240, w: 20, int: 0.4 } },
+      { x: 420, y: 118, r: 92, color: '#ffa84e', int: 1.15, glow: 12, glowInt: 0.8, reflect: { y0: 204, y1: 236, w: 12, int: 0.3 } },
+      { x: 690, y: 143, r: 44, color: '#76d2ab', int: 0.55, glow: 10, glowInt: 0.25 },
+      { x: 776, y: 150, r: 60, color: '#ffd08a', int: 0.35 },
+      { x: 568, y: 66, r: 20, color: '#ffae40', int: 0.6, glow: 6, glowInt: 0.5 },
+    ],
+    dyn(g, t, ox, st) {
+      // telsiz ekranı
+      const sx = ox + 536;
+      p.rect(g, sx, 152, 22, 8, '#2a1a08');
+      for (let i = 0; i < 20; i++) { const h = Math.round(2 + Math.abs(Math.sin(t * 3 + i * 0.7)) * 4 * (0.5 + 0.5 * Math.sin(t * 0.7))); p.rect(g, sx + 1 + i, 159 - h, 1, h, P.warm3); }
+      // arşiv terminali ekranı: yavaş akan satırlar
+      const tx = ox + 678;
+      for (let l = 0; l < 6; l++) {
+        const len = 6 + ((l * 7 + Math.floor(t * 0.8)) % 14);
+        p.rect(g, tx + 2, 136 + l * 3, len, 1, l === 5 && (t % 1.2 < 0.6) ? '#a7f0c8' : '#3f9f78');
+      }
+      // pano LED'leri yavaşça nefes alır (yanıp sönme yok)
+      const k = 0.6 + 0.4 * Math.sin(t * 1.3);
+      g.globalAlpha = k; p.rect(g, ox + 567, 58, 2, 2, P.warm4); g.globalAlpha = 1;
+      K.clockHands(g, ox + 328, 62, st.clock);
+    },
+  };
+
+  // ===================== LABORATUVAR =====================
+  R.lab = {
+    name: 'Laboratuvar', w: 800, ambient: '#6f7b8f', outside: true,
+    spots: { coldDoor: 64, shelves: 160, bench: 290, cell: 424, console: 510, window: 670, doorR: 776, doorL: 0 },
+    paint(g, r, w) {
+      K.ceiling(g, r, w, { pipes: [{ y: 7, th: 6, col: P.steel5 }, { y: 16, th: 3, col: P.cyan1 }, { y: 22, th: 5, col: P.steel4 }, { y: 29, th: 3, col: P.rust2 }] });
+      K.wall(g, r, w, { base: '#2c3644', columns: [210, 572], panelW: 60 });
+      K.floor(g, r, w, { base: '#323d4a' });
+      [72, 330, 600].forEach(x => K.strip(g, x, 50, 64));
+      // soğuk oda kapısı
+      p.sign(g, 38, 82, 'SOĞUK ODA');
+      p.rect(g, 28, 94, 72, 106, P.steel1);
+      p.panel(g, r, 32, 98, 64, 98, { base: '#9fb0bf', rivets: true });
+      for (let y = 100; y < 196; y += 3) for (let x = 34; x < 94; x++) if (S9.bayer(x, y) < 0.18 && (y < 112 || y > 182 || x < 40 || x > 88)) p.px(g, x, y, P.white);
+      p.rect(g, 84, 132, 4, 30, P.steel3); p.rect(g, 84, 132, 4, 1, P.steel7); // kol
+      p.rect(g, 36, 140, 56, 2, '#7e8f9e');
+      p.rect(g, 102, 104, 16, 9, P.ink); p.text(g, '-18', 103, 106, P.cyan2);
+      // raflar
+      K.shelf(g, r, 116, 118, 86, ['jar', 'jar', 'box', 'book']);
+      K.shelf(g, r, 116, 146, 86, ['box', 'jar', 'can']);
+      p.panel(g, r, 118, 160, 82, 36, { base: P.green1, rivets: false });
+      p.rect(g, 158, 160, 1, 36, S9.shade(P.green1, 0.6)); p.rect(g, 150, 176, 6, 2, P.steel7); p.rect(g, 162, 176, 6, 2, P.steel7);
+      // tezgâh
+      K.desk(g, r, 222, 172, 116, { body: '#3b4652', top: P.steel6 });
+      p.rect(g, 236, 150, 4, 22, P.steel3); p.rect(g, 232, 146, 12, 5, P.steel5); p.rect(g, 236, 168, 12, 4, P.steel4); p.rect(g, 240, 142, 2, 5, P.ink); // mikroskop
+      p.rect(g, 258, 160, 6, 12, '#7fa8ae'); p.rect(g, 258, 160, 6, 1, P.white); p.rect(g, 259, 165, 4, 7, P.cyan2); // beher
+      p.rect(g, 268, 164, 8, 8, '#8a7a4a'); p.rect(g, 278, 162, 22, 10, P.steel5); p.rect(g, 280, 164, 18, 5, P.ink); // cihaz
+      p.rect(g, 306, 166, 18, 6, '#d8d2c0'); p.rect(g, 308, 167, 12, 1, P.steel4); p.rect(g, 308, 169, 10, 1, P.steel4); // kâğıt
+      p.cable(g, 300, 170, 340, 196, 6, P.ink, 1);
+      // enerji hücresi + kalibrasyon konsolu
+      p.sign(g, 446, 104, 'KALİBRASYON');
+      p.vpipe(g, r, 418, 36, 34, 5, P.steel5, { clampEvery: 0 }); p.vpipe(g, r, 434, 36, 34, 4, P.copper, { clampEvery: 0 });
+      this.cellGlass = K.cylinderCell(g, r, 404, 72, 40, 114);
+      p.cable(g, 444, 120, 474, 150, 8, P.ink, 2); p.cable(g, 444, 132, 474, 160, 6, '#2a2014', 1);
+      p.rect(g, 474, 156, 70, 40, P.steel3); p.rect(g, 474, 156, 70, 1, P.steel6);
+      p.panel(g, r, 476, 158, 66, 38, { base: P.steel4, rivets: true });
+      // eğik ekran
+      for (let i = 0; i < 24; i++) p.rect(g, 478 + Math.floor(i / 6), 132 + i, 62 - Math.floor(i / 6), 1, i === 0 ? P.steel7 : P.steel3);
+      p.rect(g, 482, 135, 54, 18, P.ink);
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) p.rect(g, 488 + i * 7, 162 + j * 6, 5, 4, P.steel6); // tuş takımı
+      p.rect(g, 520, 162, 16, 8, P.ink); p.rect(g, 522, 172, 12, 3, P.warm2);
+      // Sevgi'nin notu (konsola bantlı)
+      p.rect(g, 544, 138, 12, 14, '#ece6d2'); p.rect(g, 547, 137, 6, 2, '#c8c2a8');
+      for (let y = 141; y < 150; y += 2) p.rect(g, 546, y, 8, 1, '#8a8470');
+      // kontrol listesi panosu (askıda)
+      p.rect(g, 562, 108, 2, 4, P.steel6);
+      p.rect(g, 556, 112, 14, 20, P.wood2); p.rect(g, 558, 115, 10, 15, '#e8e4d8');
+      for (let y = 117; y < 129; y += 3) { p.rect(g, 559, y, 2, 2, P.steel4); p.rect(g, 562, y, 5, 1, P.steel4); }
+      K.clockFace(g, 304, 64);
+      // pencere
+      this.windows = [K.window(g, r, 604, 52, 128, 90, { panes: 2 })];
+      K.radiator(g, r, 626, 160, 8);
+      K.elecBox(g, r, 236, 62, 40, 30, [P.cyan2, P.warm3]);
+      K.doorFrame(g, r, 752, 'KORİDOR');
+      p.rect(g, 0, 92, 6, 108, P.steel4); p.rect(g, 5, 92, 1, 108, P.ink);
+    },
+    lights: [
+      { x: 104, y: 58, r: 160, color: '#cfe6e8', int: 0.85, type: 'cone', spread: 1.5, glow: 10, glowInt: 0.35, reflect: { y0: 204, y1: 238, w: 30, int: 0.22 } },
+      { x: 362, y: 58, r: 160, color: '#cfe6e8', int: 0.8, type: 'cone', spread: 1.5, glow: 10, glowInt: 0.35, reflect: { y0: 204, y1: 238, w: 30, int: 0.22 } },
+      { x: 632, y: 58, r: 150, color: '#cfe6e8', int: 0.65, type: 'cone', spread: 1.5, glow: 10, glowInt: 0.3 },
+      { x: 64, y: 198, r: 46, color: '#86c2ea', int: 0.55, squash: 1.6 },
+      { x: 668, y: 96, r: 120, color: '#8195b2', int: 0.45 },
+      { x: 509, y: 144, r: 56, color: '#7fd8e0', int: 0.55, glow: 8, glowInt: 0.25 },
+    ],
+    dyn(g, t, ox, st) {
+      // hücre çekirdeği: hücre çalıştırıldıysa sıcak, değilse sönük mavi
+      const gl = this.cellGlass, on = st.cellRunning;
+      const x = ox + gl.gx;
+      for (let y = 0; y < gl.gh; y++) {
+        const wave = Math.sin(y * 0.25 - t * (on ? 3 : 0.8));
+        const c = on ? (wave > 0.3 ? '#ffd27a' : wave > -0.4 ? '#e89a3a' : '#9a5a22') : (wave > 0.5 ? '#2d5866' : '#1a323b');
+        p.rect(g, x + 1, gl.gy + y, gl.gw - 2, 1, c);
+      }
+      p.rect(g, x + 2, gl.gy, 1, gl.gh, on ? '#fff0c8' : '#3b6a78');
+      // konsol ekranı
+      const sx = ox + 482;
+      p.rect(g, sx, 135, 54, 18, '#06161a');
+      if (st.consoleBusy) {
+        for (let i = 0; i < 50; i++) p.px(g, sx + 2 + i, 144 + Math.round(Math.sin(i * 0.4 + t * 6) * 4), P.cyan3);
+      } else {
+        p.text(g, on ? 'AKTİF' : 'HAZIR', sx + 4, 138, on ? P.warm4 : P.cyan2);
+        for (let i = 0; i < 46; i++) p.px(g, sx + 4 + i, 149 - Math.round(Math.abs(Math.sin(i * 0.3 + t)) * 2), P.cyan1);
+      }
+      g.globalAlpha = 0.5 + 0.5 * Math.sin(t * 1.1);
+      p.rect(g, ox + 522, 172, 12, 3, P.warm4); g.globalAlpha = 1;
+      K.clockHands(g, ox + 304, 64, st.clock);
+    },
+    dynLights(st, t) {
+      return [{ x: 424, y: 128, r: 90, color: st.cellRunning ? '#ffb45a' : '#4c8ea0', int: 1, k: st.cellRunning ? 0.9 + 0.06 * Math.sin(t * 2) : 0.45, glow: 22, glowInt: 0.45 }];
+    },
+  };
+
+  // ===================== KORİDOR =====================
+  R.koridor = {
+    name: 'Koridor', w: 640, ambient: '#525b72',
+    spots: { depo: 220, board: 356, elevator: 562, panel: 610, doorL: 0 },
+    paint(g, r, w) {
+      K.ceiling(g, r, w, { pipes: [{ y: 6, th: 8, col: P.steel4 }, { y: 18, th: 6, col: P.rust2 }, { y: 27, th: 5, col: P.steel5 }] });
+      K.wall(g, r, w, { base: '#252d39', panelW: 44, panelH: 54, rustChance: 0.5, columns: [140, 460] });
+      K.floor(g, r, w, { base: '#2a333f' });
+      p.rect(g, 0, 92, 6, 108, P.steel4); p.rect(g, 5, 92, 1, 108, P.ink);
+      p.hpipe(g, r, 0, 168, w, 6, P.steel4, { clampEvery: 70 });
+      p.vpipe(g, r, 300, 36, 132, 6, P.rust2);
+      [90, 300, 510].forEach(x => K.wallLamp(g, x, 96));
+      // depo kapısı (kapalı)
+      K.doorFrame(g, r, 196, 'DEPO');
+      p.rect(g, 198, 98, 40, 98, P.steel3);
+      p.panel(g, r, 200, 100, 18, 96, { base: P.steel4, rivets: false }); p.panel(g, r, 218, 100, 18, 96, { base: P.steel4, rivets: false });
+      p.rect(g, 214, 140, 2, 12, P.steel7); p.rect(g, 220, 140, 2, 12, P.steel7);
+      K.noticeBoard(g, r, 334, 110, 44, 34);
+      p.rect(g, 410, 160, 9, 22, P.red2); p.rect(g, 410, 160, 9, 2, P.red3); p.rect(g, 412, 156, 5, 4, P.steel2); p.rect(g, 410, 166, 9, 6, '#e8e2d0'); // yangın tüpü
+      // servis asansörü
+      p.sign(g, 532, 58, 'ASANSÖR');
+      p.rect(g, 524, 84, 80, 116, P.steel1);
+      p.rrect(g, 526, 86, 76, 114, 4, P.steel3);
+      p.rect(g, 530, 92, 68, 108, P.ink);
+      p.rect(g, 556, 74, 18, 8, P.ink); // kat göstergesi (dinamik)
+      p.rect(g, 606, 134, 10, 22, P.steel4); p.rect(g, 606, 134, 10, 1, P.steel7);
+      K.edgeWall(g, r, 626, 'R');
+    },
+    lights: [
+      { x: 90, y: 104, r: 130, color: '#ffb766', int: 1.5, glow: 10, glowInt: 0.7, reflect: { y0: 204, y1: 238, w: 12, int: 0.35 } },
+      { x: 300, y: 104, r: 130, color: '#ffb766', int: 1.45, glow: 10, glowInt: 0.7, reflect: { y0: 204, y1: 238, w: 12, int: 0.35 } },
+      { x: 510, y: 104, r: 130, color: '#ffb766', int: 1.4, glow: 10, glowInt: 0.7, reflect: { y0: 204, y1: 238, w: 12, int: 0.35 } },
+      { x: 565, y: 80, r: 30, color: '#ffa040', int: 0.5, glow: 6 },
+    ],
+    dyn(g, t, ox, st) {
+      p.rect(g, ox + 556, 74, 18, 8, '#1a0e04');
+      p.text(g, st.elevFloor || 'A', ox + 563, 76, P.warm3);
+      g.globalAlpha = 0.55 + 0.45 * Math.sin(t * 2);
+      p.rect(g, ox + 609, 140, 4, 4, P.warm3);
+      g.globalAlpha = 1;
+    },
+  };
+
+  // ===================== ALT GEÇİT (B) =====================
+  R.altgecit = {
+    name: 'Alt geçit', w: 560, ambient: '#545e75',
+    spots: { elevator: 70, recorder: 262, doorR: 536 },
+    paint(g, r, w) {
+      K.ceiling(g, r, w, { pipes: [{ y: 8, th: 7, col: P.rust2 }, { y: 19, th: 5, col: P.steel5 }, { y: 27, th: 6, col: P.steel4 }] });
+      K.wall(g, r, w, { base: '#28303b', panelW: 48, panelH: 54, rustChance: 0.55, columns: [180, 400] });
+      K.floor(g, r, w, { base: '#2c3440' });
+      K.edgeWall(g, r, 0, 'L');
+      p.rect(g, 24, 84, 80, 116, P.steel1); p.rrect(g, 26, 86, 76, 114, 4, P.steel3); p.rect(g, 30, 92, 68, 108, P.ink);
+      p.rect(g, 56, 76, 18, 8, P.ink);
+      p.vpipe(g, r, 140, 36, 160, 7, P.steel5); p.elbow(g, 147, 60, 6, P.rust2, 'ld');
+      [220, 440].forEach(x => K.wallLamp(g, x, 96));
+      // sandıklar ve kayıt cihazı
+      K.crate(g, r, 236, 166, 30, 30); K.crate(g, r, 268, 172, 24, 24, '#4e4234'); K.crate(g, r, 244, 146, 20, 20, '#665238');
+      p.panel(g, r, 248, 136, 16, 10, { base: P.steel6, rivets: false });
+      p.rect(g, 251, 138, 7, 5, P.ink); p.rect(g, 252, 139, 2, 2, P.steel5); p.rect(g, 255, 139, 2, 2, P.steel5);
+      p.sign(g, 300, 118, 'KAZAN DAİRESİ');
+      p.text(g, '->', 360, 132, P.warm3);
+      K.doorFrame(g, r, 512, 'HÜCRE');
+      p.hpipe(g, r, 0, 172, 236, 5, P.steel4, { clampEvery: 60 });
+    },
+    lights: [
+      { x: 220, y: 104, r: 130, color: '#ffb766', int: 1.5, glow: 10, glowInt: 0.7, reflect: { y0: 204, y1: 238, w: 12, int: 0.35 } },
+      { x: 440, y: 104, r: 130, color: '#ffb766', int: 1.4, glow: 10, glowInt: 0.7, reflect: { y0: 204, y1: 238, w: 12, int: 0.35 } },
+      { x: 64, y: 80, r: 30, color: '#ffa040', int: 0.5, glow: 6 },
+    ],
+    dyn(g, t, ox, st) {
+      p.rect(g, ox + 56, 76, 18, 8, '#1a0e04');
+      p.text(g, 'B', ox + 63, 78, P.warm3);
+      if (!st.rec3Played) { g.globalAlpha = 0.5 + 0.5 * Math.sin(t * 2.2); p.rect(g, ox + 260, 139, 2, 2, P.red3); g.globalAlpha = 1; }
+    },
+    dynLights(st, t) { return [{ x: 261, y: 140, r: 16, color: '#ff5a3a', int: 0.8, k: st.rec3Played ? 0 : 0.5 + 0.4 * Math.sin(t * 2.2) }]; },
+  };
+
+  // ===================== HÜCRE ODASI (B) =====================
+  R.hucre = {
+    name: 'Hücre odası', w: 640, ambient: '#5c687e',
+    spots: { cells: [88, 208, 328, 448], target: 208, clock: 560, doorR: 616, doorL: 0 },
+    paint(g, r, w) {
+      K.ceiling(g, r, w, { pipes: [{ y: 7, th: 5, col: P.cyan1 }, { y: 14, th: 5, col: P.steel5 }, { y: 22, th: 8, col: P.steel4 }] });
+      K.wall(g, r, w, { base: '#29323f', panelW: 56, columns: [530] });
+      K.floor(g, r, w, { base: '#2e3844' });
+      p.rect(g, 0, 92, 6, 108, P.steel4); p.rect(g, 5, 92, 1, 108, P.ink);
+      p.rect(g, 40, 58, 470, 6, P.steel3); p.rect(g, 40, 58, 470, 1, P.steel6); // kablo kanalı
+      p.sign(g, 236, 42, 'HÜCRELER');
+      this.glass = [];
+      this.spots.cells.forEach((cx, i) => {
+        p.cable(g, cx, 64, cx, 84, 0, P.ink, 2);
+        this.glass.push(K.cylinderCell(g, r, cx - 18, 98, 36, 90));
+        p.rect(g, cx - 10, 72, 20, 12, P.ink); p.rect(g, cx - 9, 73, 18, 10, '#0c1a16'); // durum ekranı
+        p.text(g, String(i + 1), cx - 1, 88, P.steel7);
+      });
+      K.clockFace(g, 568, 74);
+      p.rect(g, 576, 84, 1, 6, P.steel6); p.rect(g, 575, 90, 3, 2, P.warm1); // kurma anahtarı ipte
+      K.locker(g, r, 548, 116, 30, 80, P.steel4);
+      K.doorFrame(g, r, 592, 'KAZAN');
+    },
+    lights: [
+      { x: 150, y: 50, r: 160, color: '#b9d2dc', int: 0.6, type: 'cone', spread: 1.6, glow: 8, glowInt: 0.25 },
+      { x: 420, y: 50, r: 160, color: '#b9d2dc', int: 0.55, type: 'cone', spread: 1.6, glow: 8, glowInt: 0.25 },
+      { x: 568, y: 120, r: 70, color: '#ffc27a', int: 0.45 },
+    ],
+    dyn(g, t, ox, st) {
+      this.spots.cells.forEach((cx, i) => {
+        const gl = this.glass[i], x = ox + gl.gx;
+        const target = i === 1;
+        const warn = target && st.silentTrace > 0.01;
+        for (let y = 0; y < gl.gh; y++) {
+          const wave = Math.sin(y * 0.3 - t * 1.6 + i);
+          p.rect(g, x + 1, gl.gy + y, gl.gw - 2, 1, wave > 0.4 ? '#5fc0a8' : wave > -0.3 ? '#2f7a6c' : '#1c4a44');
+        }
+        if (warn) { // sessiz iz: çekirdeğin üstüne sabit sıcak ton biner (yanıp sönme yok)
+          g.globalAlpha = 0.75 * st.silentTrace;
+          p.rect(g, x + 1, gl.gy, gl.gw - 2, gl.gh, '#e8a048');
+          g.globalAlpha = 1;
+        }
+        const sx = ox + cx - 9;
+        p.rect(g, sx, 73, 18, 10, '#0c1a16');
+        if (warn && st.silentTrace > 0.3) { // ikon + yazı (renge bağlı değil)
+          p.rect(g, sx + 1, 74, 3, 7, P.warm3); p.px(g, sx + 2, 75, P.ink); p.px(g, sx + 2, 77, P.ink); p.px(g, sx + 2, 79, P.ink);
+          p.text(g, 'KAL', sx + 5, 75, P.warm4);
+        } else for (let k = 0; k < 14; k++) p.px(g, sx + 2 + k, 80 - Math.round(Math.abs(Math.sin(k * 0.5 + t + i)) * 4), '#4fbf8f');
+      });
+      K.clockHands(g, ox + 568, 74, st.clock);
+    },
+    dynLights(st, t) {
+      const L = this.spots.cells.map((cx, i) => ({ x: cx, y: 140, r: 50, color: '#5fc0a8', int: 0.7, k: 0.55 }));
+      L.push({ x: 208, y: 140, r: 110, color: '#f0a040', int: 1, k: st.silentTrace * 0.95, glow: 26, glowInt: 0.5 });
+      return L;
+    },
+  };
+
+  // ===================== KAZAN DAİRESİ (B) =====================
+  R.kazan = {
+    name: 'Kazan dairesi', w: 880, ambient: '#6a6372',
+    spots: { boiler: 260, valve: 300, lever: 368, panel: 500, switch: 610, tea: 740, doorL: 0 },
+    paint(g, r, w) {
+      K.ceiling(g, r, w, { pipes: [{ y: 5, th: 9, col: P.rust2 }, { y: 17, th: 6, col: P.steel5 }, { y: 26, th: 7, col: P.copper }] });
+      K.wall(g, r, w, { base: '#2d2f3a', panelW: 50, panelH: 46, rustChance: 0.6, columns: [380, 660] });
+      K.floor(g, r, w, { base: '#33343c' });
+      p.rect(g, 0, 92, 6, 108, P.steel4); p.rect(g, 5, 92, 1, 108, P.ink);
+      // büyük borular
+      p.vpipe(g, r, 140, 36, 40, 12, P.rust2, { clampEvery: 0 }); p.vpipe(g, r, 270, 36, 40, 10, P.steel5, { clampEvery: 0 });
+      p.hpipe(g, r, 300, 52, 340, 8, P.rust2, { clampEvery: 50 }); p.elbow(g, 300, 52, 8, P.rust2, 'ld');
+      p.vpipe(g, r, 640, 52, 140, 8, P.rust2);
+      // kazan gövdesi
+      p.rrect(g, 96, 72, 230, 124, 14, P.steel1);
+      p.rrect(g, 98, 74, 226, 120, 13, '#55483f');
+      for (let i = 0; i < 226; i++) { const k = i < 30 ? 1.25 : i < 90 ? 1.05 : i < 170 ? 0.88 : 0.7; p.rect(g, 100 + i, 80, 1, 108, S9.shade('#5d4f44', k)); }
+      for (let x = 108; x < 320; x += 12) for (let y = 86; y < 190; y += 26) p.px(g, x, y, '#8a7866');
+      for (let y = 100; y < 190; y += 26) p.rect(g, 100, y, 222, 1, '#3e342d');
+      p.streaks(g, r, 100, 80, 222, 100, P.rust1, 30);
+      // ocak kapağı (ateş dinamik)
+      p.rect(g, 146, 140, 66, 48, P.ink); p.rect(g, 144, 138, 70, 2, P.steel5); p.rect(g, 144, 188, 70, 2, P.steel2);
+      this.fire = { x: 150, y: 146, w: 58, h: 38 };
+      // göstergeler ve vana
+      [[236, 98], [268, 98]].forEach(([x, y]) => { p.rrect(g, x - 9, y - 9, 19, 19, 8, P.steel2); p.rrect(g, x - 7, y - 7, 15, 15, 6, '#d8d0bc'); p.line(g, x, y, x + 4, y - 4, 1, P.red2); });
+      p.rrect(g, 286, 114, 30, 30, 13, P.red1); p.rrect(g, 290, 118, 22, 22, 10, '#00000000');
+      p.rect(g, 299, 114, 4, 30, P.red2); p.rect(g, 286, 127, 30, 4, P.red2); p.rect(g, 297, 125, 8, 8, P.steel5);
+      // acil durdurma kolu
+      p.rect(g, 356, 116, 26, 46, P.steel3); p.rect(g, 356, 116, 26, 1, P.steel7);
+      for (let i = 0; i < 26; i += 4) { p.rect(g, 356 + i, 116, 2, 3, P.warm2); }
+      p.rect(g, 367, 128, 4, 26, P.steel1); p.rect(g, 364, 124, 10, 6, P.red2); p.rect(g, 364, 124, 10, 1, P.red3);
+      p.rect(g, 364, 106, 10, 6, P.ink);
+      // kontrol paneli: sekiz sayaç + aktarma düğmesi
+      p.panel(g, r, 448, 104, 116, 92, { base: P.steel4 });
+      p.rect(g, 456, 110, 100, 22, P.ink);
+      for (let i = 0; i < 8; i++) { const gx = 462 + (i % 4) * 24, gy = 144 + Math.floor(i / 4) * 20; p.rrect(g, gx - 7, gy - 7, 15, 15, 6, P.steel2); p.rrect(g, gx - 6, gy - 6, 13, 13, 5, '#cfc8b4'); }
+      p.rect(g, 530, 186, 24, 7, P.steel2); p.rect(g, 532, 187, 20, 5, '#a8865a'); p.text(g, 'AKT', 533, 187, P.ink);
+      // gece ışıkları anahtarı
+      p.rect(g, 600, 128, 20, 28, P.steel3); p.rect(g, 600, 128, 20, 1, P.steel7);
+      p.rect(g, 607, 136, 6, 12, P.ink); p.rect(g, 608, 137, 4, 5, P.steel7);
+      p.sign(g, 590, 112, 'GECE');
+      p.cable(g, 610, 156, 610, 196, 0, P.ink, 2);
+      // çay köşesi
+      K.shelf(g, r, 690, 120, 90, ['box', 'can', 'jar']);
+      p.rect(g, 700, 178, 76, 3, P.wood3); p.rect(g, 700, 181, 76, 1, P.wood0); p.rect(g, 704, 182, 3, 14, P.wood1); p.rect(g, 768, 182, 3, 14, P.wood1);
+      p.rect(g, 716, 170, 16, 8, P.steel3); p.rect(g, 714, 174, 20, 4, P.steel2); // ocak
+      p.rect(g, 718, 156, 12, 12, P.steel7); p.rect(g, 720, 152, 8, 4, P.steel6); p.rect(g, 730, 160, 4, 2, P.steel6); // çaydanlık
+      p.rect(g, 721, 148, 6, 4, P.steel5); p.rect(g, 723, 146, 2, 2, P.steel8);
+      [742, 750, 758].forEach(x => { p.rect(g, x, 170, 4, 8, '#b84a2e'); p.rect(g, x, 170, 4, 1, '#e8c8a8'); p.rect(g, x - 1, 177, 6, 1, '#d8d0c0'); });
+      p.rect(g, 790, 182, 16, 3, P.wood2); p.rect(g, 792, 185, 2, 11, P.wood1); p.rect(g, 802, 185, 2, 11, P.wood1);
+      p.rect(g, 740, 92, 1, 16, P.steel2); p.rect(g, 736, 108, 9, 2, P.steel3); p.rect(g, 737, 110, 7, 9, P.warm4); p.rect(g, 736, 119, 9, 2, P.steel3); p.rect(g, 739, 111, 3, 7, P.warm5);
+      K.wallLamp(g, 420, 92); K.wallLamp(g, 600, 92);
+      K.edgeWall(g, r, 866, 'R');
+    },
+    lights: [
+      { x: 420, y: 100, r: 110, color: '#ffb766', int: 0.95, glow: 10, glowInt: 0.7, reflect: { y0: 204, y1: 238, w: 12, int: 0.3 } },
+      { x: 600, y: 100, r: 110, color: '#ffb766', int: 0.9, glow: 10, glowInt: 0.7 },
+      { x: 740, y: 114, r: 110, color: '#ffa04a', int: 1.15, glow: 12, glowInt: 0.8, reflect: { y0: 204, y1: 236, w: 14, int: 0.35 } },
+      { x: 369, y: 108, r: 22, color: '#ff4a30', int: 0.7, glow: 5, glowInt: 0.6 },
+      { x: 506, y: 120, r: 60, color: '#7fd8c0', int: 0.4 },
+    ],
+    dyn(g, t, ox, st) {
+      const f = this.fire, x = ox + f.x;
+      for (let yy = 0; yy < f.h; yy++) for (let xx = 0; xx < f.w; xx += 2) {
+        const v = Math.sin(xx * 0.4 + t * 3) + Math.sin(xx * 0.13 - t * 2.1 + yy * 0.3) + (f.h - yy) / f.h * 2.2 - 1.2;
+        const c = v > 1.4 ? '#ffe7a0' : v > 0.8 ? '#ffb34a' : v > 0.2 ? '#d9661e' : v > -0.4 ? '#7a2a10' : '#2a0e06';
+        p.rect(g, x + xx, f.y + yy, 2, 1, c);
+      }
+      for (let xx = 0; xx < f.w; xx += 6) p.rect(g, x + xx, f.y, 2, f.h, '#1a1010'); // ızgara
+      // çaydanlıktan buhar
+      for (let i = 0; i < 5; i++) {
+        const ph = (t * 0.5 + i / 5) % 1;
+        g.globalAlpha = 0.35 * (1 - ph);
+        p.rect(g, ox + 724 + Math.round(Math.sin(ph * 6 + i) * 3), 144 - ph * 26, 2, 2, '#d8dde4');
+      }
+      g.globalAlpha = 1;
+      // panel ekranı
+      for (let i = 0; i < 96; i += 2) p.px(g, ox + 458 + i, 121 + Math.round(Math.sin(i * 0.2 + t * 1.5) * 5), '#4fbf8f');
+      // sayaç ibreleri
+      for (let i = 0; i < 8; i++) { const gx = ox + 462 + (i % 4) * 24, gy = 144 + Math.floor(i / 4) * 20; const a = -0.8 + i * 0.2 + Math.sin(t * 0.7 + i) * 0.08; p.line(g, gx, gy, gx + Math.sin(a) * 4, gy - Math.cos(a) * 4, 1, P.red2); }
+    },
+    dynLights(st, t) {
+      const k = 0.85 + 0.1 * Math.sin(t * 2.3) + 0.05 * Math.sin(t * 5.1);
+      return [{ x: 180, y: 168, r: 150, color: '#ff8a34', int: 1, k: st.reduced ? 0.9 : k, glow: 34, glowInt: 0.5 },
+        { x: 724, y: 170, r: 30, color: '#ff7a3a', int: 0.8, k: 0.6 }];
+    },
+  };
+
+  S9.ROOMS = R;
+})(window.S9);
+
+</script>
+<script>/* view/2d/art/characters.js */
+// Karakter sprite üreteci. Her karakter bir tarif (kıyafet, saç, aksesuar) ve bir duruştan
+// kare kare çizilir: iki kemikli bacak/kol (basit ters kinematik), profil baş, kıyafet katmanları,
+// en sonda koyu kontur. Kareler önbelleğe alınır; çalışma anında yalnızca drawImage yapılır.
+(function (S9) {
+  'use strict';
+  const P = S9.PAL, paint = S9.paint;
+  const FW = 40, FH = 68, OX = 20, GY = 65; // kare boyutu, ayak noktası
+
+  function ik(H, F, a, b, forward) {
+    const dx = F.x - H.x, dy = F.y - H.y;
+    let d = Math.hypot(dx, dy);
+    d = Math.min(d, a + b - 0.01);
+    const base = Math.atan2(dy, dx);
+    const alpha = Math.acos(S9.clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1));
+    const ang = forward ? base - alpha : base + alpha;
+    return { x: H.x + Math.cos(ang) * a, y: H.y + Math.sin(ang) * a };
+  }
+
+  function limb(g, A, B, C, w, col, hiCol) {
+    paint.line(g, A.x, A.y, B.x, B.y, w, col);
+    paint.line(g, B.x, B.y, C.x, C.y, w - 1, col);
+    if (hiCol) { // üstten gelen ışık: ince açık çizgi
+      paint.line(g, A.x, A.y - 1, B.x, B.y - 1, 1, hiCol);
+    }
+  }
+
+  function boot(g, ax, ay, col, cuff) {
+    const x = Math.round(ax) - 2, y = Math.round(ay) - 4;
+    paint.rect(g, x, y, 6, 5, col);
+    paint.rect(g, x + 5, y + 2, 2, 3, col);           // burun (sağa bakar)
+    paint.rect(g, x, y + 4, 7, 1, S9.shade(col, 0.45)); // taban
+    paint.rect(g, x, y, 6, 1, cuff || S9.shade(col, 1.35));
+    paint.px(g, x + 3, y + 2, S9.shade(col, 1.25));
+  }
+
+  // Duruş: ad + zaman (0..1 döngü) → eklem hedefleri
+  function pose(name, p, spec) {
+    const hx = OX, ground = GY;
+    const o = { hip: { x: hx, y: ground - 26 }, footF: { x: hx + 2, y: ground }, footB: { x: hx - 2, y: ground },
+      handF: null, handB: null, bob: 0, talk: false };
+    const ph = p * Math.PI * 2;
+    if (name === 'walk') {
+      const s = Math.sin(ph), c = Math.cos(ph);
+      o.footF = { x: hx + s * 6.5, y: ground - Math.max(0, c) * 3 };
+      o.footB = { x: hx - s * 6.5, y: ground - Math.max(0, -c) * 3 };
+      o.hip.y += Math.round(Math.abs(s) * 1.2);
+      o.bob = Math.round(Math.abs(s) * 1.2);
+      o.handF = { x: hx + 1 - s * 5, y: ground - 29 + Math.abs(s) };
+      o.handB = { x: hx - 1 + s * 5, y: ground - 29 + Math.abs(s) };
+    } else {
+      const breath = Math.round((Math.sin(ph) + 1) * 0.5);
+      o.hip.y += 0; o.bob = breath;
+      o.handF = { x: hx + 2, y: ground - 28 + breath };
+      o.handB = { x: hx - 1, y: ground - 28 + breath };
+      if (name === 'work') {
+        o.handF = { x: hx + 11, y: ground - 36 + Math.round(Math.sin(ph * 2) * 1.2) };
+        o.handB = { x: hx + 9, y: ground - 34 + Math.round(Math.cos(ph * 2)) };
+        o.lean = 1;
+      } else if (name === 'talk') {
+        o.handF = { x: hx + 7, y: ground - 33 + Math.round(Math.sin(ph * 2) * 1.5) };
+        o.talk = Math.sin(ph * 4) > 0;
+      } else if (name === 'point') {
+        o.handF = { x: hx + 13, y: ground - 41 };
+        o.talk = Math.sin(ph * 4) > 0;
+      } else if (name === 'cross') {
+        o.handF = { x: hx + 4, y: ground - 33 + breath };
+        o.handB = { x: hx + 3, y: ground - 32 + breath };
+        o.cross = true;
+      } else if (name === 'hold') { // tablet/pano tutar
+        o.handF = { x: hx + 7, y: ground - 34 + breath };
+        o.handB = { x: hx + 5, y: ground - 33 + breath };
+        o.holding = true;
+      }
+    }
+    return o;
+  }
+
+  function drawFrame(spec, name, p) {
+    const S = S9.canvas(FW, FH), g = S.ctx;
+    const o = pose(name, p, spec);
+    const hx = OX + (o.lean || 0), top = GY - 58 + o.bob + (spec.short || 0);
+    const hip = { x: OX, y: o.hip.y };
+    const sh = { x: hx, y: top + 15 }; // omuz
+    const skin = spec.skin, skinD = S9.shade(skin, 0.8);
+    const pantsD = S9.shade(spec.pants, 0.72), jackD = S9.shade(spec.jacket, 0.7);
+    const sleeve = spec.sleeve || spec.jacket;
+
+    // arka kol
+    const eB = ik({ x: sh.x - 1, y: sh.y + 1 }, o.handB, 8, 8, false);
+    limb(g, { x: sh.x - 1, y: sh.y + 1 }, eB, o.handB, 4, S9.shade(sleeve, 0.66));
+    paint.rect(g, o.handB.x - 1, o.handB.y - 1, 3, 3, spec.gloves ? S9.shade(spec.gloves, 0.7) : skinD);
+
+    // bacaklar
+    const ankleB = { x: o.footB.x, y: o.footB.y - 3 }, ankleF = { x: o.footF.x, y: o.footF.y - 3 };
+    const kB = ik({ x: hip.x - 1, y: hip.y }, ankleB, 12, 12, true);
+    limb(g, { x: hip.x - 1, y: hip.y }, kB, ankleB, 5, pantsD);
+    boot(g, ankleB.x, ankleB.y + 3, S9.shade(spec.boots, 0.72), spec.cuff ? S9.shade(spec.cuff, 0.75) : null);
+    const kF = ik({ x: hip.x + 1, y: hip.y }, ankleF, 12, 12, true);
+    limb(g, { x: hip.x + 1, y: hip.y }, kF, ankleF, 5, spec.pants, S9.shade(spec.pants, 1.2));
+    paint.px(g, kF.x + 1, kF.y, S9.shade(spec.pants, 1.3)); // diz parlaması
+    if (spec.kneepad) paint.rect(g, kF.x - 1, kF.y - 1, 3, 3, spec.kneepad);
+    boot(g, ankleF.x, ankleF.y + 3, spec.boots, spec.cuff);
+
+    // sırt çantası
+    if (spec.backpack) {
+      const bp = spec.backpack;
+      paint.rect(g, hx - 11, top + 15, 7, 15, bp);
+      paint.rect(g, hx - 11, top + 15, 7, 1, S9.shade(bp, 1.3));
+      paint.rect(g, hx - 11, top + 15, 1, 15, S9.shade(bp, 1.15));
+      paint.rect(g, hx - 11, top + 20, 7, 1, S9.shade(bp, 0.7));
+      paint.rect(g, hx - 12, top + 22, 2, 6, S9.shade(bp, 0.85)); // yan cep
+      paint.rect(g, hx - 10, top + 29, 5, 1, S9.shade(bp, 0.6));
+      paint.rect(g, hx - 10, top + 13, 3, 2, S9.shade(bp, 0.8)); // tutamak
+    }
+
+    // gövde: omuzdan kalçaya hafif daralan
+    const t0 = top + 14, t1 = hip.y + 2;
+    for (let y = t0; y <= t1; y++) {
+      const k = (y - t0) / (t1 - t0);
+      const half = y === t0 ? 4 : Math.round(5.5 - k * 0.8);
+      const x0 = hx - half, x1 = hx + half;
+      paint.rect(g, x0, y, x1 - x0 + 1, 1, spec.jacket);
+      paint.rect(g, x0, y, 2, 1, jackD);                     // sırt gölgesi
+      paint.px(g, x1, y, S9.shade(spec.jacket, 1.22));        // ön kenar ışığı
+      if (y === t0 + 1) paint.rect(g, x0 + 1, y, x1 - x0 - 1, 1, S9.shade(spec.jacket, 1.18));
+    }
+    if (spec.shirtFront) paint.rect(g, hx + 2, t0 + 1, 3, t1 - t0 - 3, spec.shirtFront);
+    if (spec.vest) { // yelek: gövdenin üst kısmı, kol renkleri gömlek
+      for (let y = t0 + 1; y <= t1 - 3; y++) {
+        const k = (y - t0) / (t1 - t0);
+        const half = Math.round(5.5 - k * 0.8);
+        paint.rect(g, hx - half, y, half * 2, 1, spec.vest);
+        paint.px(g, hx - half, y, S9.shade(spec.vest, 0.7));
+      }
+      paint.rect(g, hx + 2, t0 + 1, 1, t1 - t0 - 4, S9.shade(spec.vest, 0.6));
+      paint.rect(g, hx - 3, t0 + 8, 4, 3, S9.shade(spec.vest, 0.78)); // cep
+      paint.rect(g, hx - 4, t0 + 5, 9, 1, S9.shade(spec.vest, 1.25));
+    }
+    if (spec.stripe) paint.rect(g, hx - 5, t0 + 4, 11, 2, spec.stripe);
+    if (spec.zip) paint.rect(g, hx + 3, t0 + 2, 1, t1 - t0 - 3, S9.shade(spec.jacket, 0.62));
+    if (spec.belt) paint.rect(g, hx - 5, t1 - 2, 10, 2, spec.belt);
+    if (spec.pocket) paint.rect(g, hx - 1, t0 + 10, 3, 3, S9.shade(spec.jacket, 0.8));
+    if (spec.backpack) paint.rect(g, hx + 1, t0, 1, 10, S9.shade(spec.backpack, 0.6));
+
+    // boyun
+    paint.rect(g, hx - 1, top + 11, 3, 3, skinD);
+    // atkı
+    if (spec.scarf) {
+      paint.rect(g, hx - 4, top + 12, 8, 3, spec.scarf);
+      paint.rect(g, hx - 4, top + 12, 8, 1, S9.shade(spec.scarf, 1.25));
+      paint.rect(g, hx - 6, top + 14, 3, 6, S9.shade(spec.scarf, 0.8));
+      paint.px(g, hx - 7, top + 19 + (name === 'walk' ? Math.round(p * 2) % 2 : 0), S9.shade(spec.scarf, 0.7));
+    }
+    if (spec.collar) paint.rect(g, hx - 3, top + 13, 7, 2, spec.collar);
+
+    // baş (profil, sağa bakar)
+    const by = top;
+    paint.rect(g, hx - 3, by + 2, 7, 9, skin);
+    paint.rect(g, hx - 2, by + 1, 5, 1, skin);
+    paint.rect(g, hx + 4, by + 4, 1, 5, skin);            // yüz önü
+    paint.px(g, hx + 5, by + 6, skin);                     // burun
+    paint.px(g, hx + 5, by + 7, skinD);
+    paint.rect(g, hx - 2, by + 11, 5, 1, skinD);          // çene altı
+    paint.rect(g, hx - 3, by + 7, 2, 4, skinD);           // yanak gölgesi
+    paint.rect(g, hx - 1, by + 6, 2, 2, S9.shade(skin, 0.72)); // kulak
+    paint.px(g, hx + 3, by + 5, P.ink);                    // göz
+    paint.px(g, hx + 2, by + 5, S9.shade(skin, 1.15));
+    paint.rect(g, hx + 2, by + 4, 2, 1, S9.shade(spec.hair, 0.9)); // kaş
+    paint.px(g, hx + 4, by + 9, o.talk ? P.ink : S9.shade(skin, 0.7)); // ağız
+    if (spec.beard) {
+      paint.rect(g, hx - 1, by + 8, 6, 4, spec.beard);
+      paint.rect(g, hx + 3, by + 8, 2, 1, S9.shade(spec.beard, 1.2));
+      paint.px(g, hx + 4, by + 9, o.talk ? P.ink : S9.shade(spec.beard, 0.7));
+    }
+    // saç
+    const hc = spec.hair, hd = S9.shade(hc, 0.7), hl = S9.shade(hc, 1.3);
+    if (spec.hat) {
+      paint.rect(g, hx - 4, by - 1, 8, 5, spec.hat);
+      paint.rect(g, hx - 3, by - 2, 6, 1, spec.hat);
+      paint.rect(g, hx - 4, by + 3, 9, 2, S9.shade(spec.hat, 1.25)); // katlama bandı
+      paint.rect(g, hx - 4, by - 1, 1, 6, S9.shade(spec.hat, 0.72));
+      paint.px(g, hx - 1, by - 3, S9.shade(spec.hat, 1.1));
+      paint.rect(g, hx - 4, by + 5, 2, 4, hd); // ense saçı
+    } else if (spec.hairStyle === 'bun') {
+      paint.rect(g, hx - 4, by, 8, 4, hc); paint.rect(g, hx - 4, by + 4, 3, 5, hc);
+      paint.rect(g, hx - 7, by - 1, 4, 4, hd); paint.px(g, hx - 6, by - 1, hl);
+      paint.rect(g, hx - 2, by, 5, 1, hl); paint.px(g, hx + 3, by + 2, hc);
+    } else if (spec.hairStyle === 'curly') {
+      paint.rect(g, hx - 4, by - 1, 8, 5, hc); paint.rect(g, hx - 5, by + 1, 3, 9, hc);
+      for (let i = -5; i < 4; i += 2) paint.px(g, hx + i, by - 2, hc);
+      paint.rect(g, hx - 7, by + 2, 3, 6, hd); paint.px(g, hx - 7, by + 8, hd);
+      paint.rect(g, hx - 2, by - 1, 3, 1, hl); paint.px(g, hx + 3, by + 3, hc);
+    } else if (spec.hairStyle === 'short') {
+      paint.rect(g, hx - 4, by, 8, 3, hc); paint.rect(g, hx - 4, by + 3, 3, 4, hc);
+      paint.rect(g, hx - 1, by - 1, 4, 1, hl); paint.px(g, hx + 3, by + 3, hc);
+    } else if (spec.hairStyle === 'grey') {
+      paint.rect(g, hx - 4, by + 1, 6, 3, hc); paint.rect(g, hx - 4, by + 3, 3, 5, hc);
+      paint.rect(g, hx - 3, by, 4, 1, hl);
+    }
+    if (spec.glasses) {
+      paint.rect(g, hx + 1, by + 5, 4, 1, P.ink); paint.rect(g, hx + 2, by + 6, 2, 1, '#5a6a80');
+      paint.rect(g, hx - 1, by + 5, 2, 1, P.ink);
+    }
+
+    // ön kol
+    const eF = ik({ x: sh.x + 1, y: sh.y + 1 }, o.handF, 8, 8, o.cross ? true : false);
+    limb(g, { x: sh.x + 1, y: sh.y + 1 }, eF, o.handF, 4, sleeve, S9.shade(sleeve, 1.25));
+    paint.rect(g, o.handF.x - 1, o.handF.y - 1, 3, 3, spec.gloves || skin);
+    if (o.holding) { // tablet
+      paint.rect(g, o.handF.x - 2, o.handF.y - 7, 5, 8, '#1f2732');
+      paint.rect(g, o.handF.x - 1, o.handF.y - 6, 3, 5, '#6fb0b8');
+    }
+
+    // kontur
+    const im = g.getImageData(0, 0, FW, FH), d = im.data, out = new Uint8ClampedArray(d);
+    const ink = S9.hex('#0b0f16');
+    for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
+      const i = (y * FW + x) * 4;
+      if (d[i + 3] > 0) continue;
+      const n = (xx, yy) => xx >= 0 && yy >= 0 && xx < FW && yy < FH && d[(yy * FW + xx) * 4 + 3] > 0;
+      if (n(x - 1, y) || n(x + 1, y) || n(x, y - 1) || n(x, y + 1)) {
+        out[i] = ink[0]; out[i + 1] = ink[1]; out[i + 2] = ink[2]; out[i + 3] = 235;
+      }
+    }
+    im.data.set(out);
+    g.putImageData(im, 0, 0);
+    return S;
+  }
+
+  const ANIMS = { idle: 4, walk: 8, work: 6, talk: 4, point: 4, cross: 4, hold: 4 };
+
+  S9.CharSprites = function (spec) {
+    this.spec = spec;
+    this.frames = {};
+    for (const a in ANIMS) {
+      this.frames[a] = [];
+      for (let i = 0; i < ANIMS[a]; i++) this.frames[a].push(drawFrame(spec, a, i / ANIMS[a]));
+    }
+  };
+  S9.CharSprites.prototype.draw = function (g, anim, t, x, y, faceLeft, fps) {
+    const fr = this.frames[anim] || this.frames.idle;
+    const i = Math.floor(t * (fps || 8)) % fr.length;
+    const c = fr[i].c;
+    // yumuşak gölge
+    g.fillStyle = 'rgba(5,8,14,0.45)';
+    g.fillRect(Math.round(x) - 8, Math.round(y) - 1, 17, 2);
+    g.fillRect(Math.round(x) - 6, Math.round(y), 13, 1);
+    if (faceLeft) {
+      g.save(); g.translate(Math.round(x), 0); g.scale(-1, 1);
+      g.drawImage(c, -OX, Math.round(y) - GY);
+      g.restore();
+    } else g.drawImage(c, Math.round(x) - OX, Math.round(y) - GY);
+  };
+  S9.CharSprites.FW = FW; S9.CharSprites.FH = FH;
+
+  // Kadro tarifleri (senaryodaki karakterler; görünüşleri bu demo için önerilmiştir).
+  S9.CAST = {
+    player: { skin: '#d9a47e', hair: '#4a2f22', hat: '#3d4b5a', jacket: '#c99a2e', sleeve: '#c99a2e', zip: true, pocket: true,
+      scarf: '#9c3328', pants: '#3a332f', boots: '#5c4330', cuff: '#a9a39a', backpack: '#56603f', gloves: '#2c2622', kneepad: '#4a4440' },
+    selin: { skin: '#c48d68', hair: '#2e1d16', hairStyle: 'curly', jacket: '#5d6670', vest: '#b04a2e', pants: '#4b4a40',
+      boots: '#4b3a2c', belt: '#2a2420', collar: '#6c7580' },
+    hasan: { skin: '#c99272', hair: '#9aa1a8', hairStyle: 'grey', beard: '#a3a7ab', glasses: true, jacket: '#3c4a66', sleeve: '#3c4a66',
+      stripe: '#b8c0c8', pants: '#3c4a66', boots: '#6b5236', belt: '#2a2420', pocket: true },
+    burak: { skin: '#b98262', hair: '#1f1814', hairStyle: 'short', jacket: '#4a5a4a', sleeve: '#4a5a4a', zip: true,
+      pants: '#2f343b', boots: '#3a3029', collar: '#2f3a30' },
+    elif: { skin: '#e0b494', hair: '#6a4532', hairStyle: 'bun', jacket: '#d6dde3', sleeve: '#d6dde3', pocket: true,
+      shirtFront: '#7d8f9c', pants: '#46505c', boots: '#2f3238' },
+  };
+})(window.S9);
+
+</script>
+<script>/* view/2d/engine/lighting.js */
+// Işık sistemi. Sahne önce düz boyanır, sonra:
+//   1) çarpım (multiply) katmanı: ortam karanlığı + ışıkların aydınlattığı alanlar,
+//   2) ekleme (lighter) katmanı: lamba parıltıları, zemindeki ıslak yansımalar.
+// Durağan ışıklar oda başına bir kez "pişirilir"; hikâyeye bağlı ışıklar (sessiz iz, hücre,
+// arıza, acil durum) her karede yoğunluk çarpanıyla çizilir. Tüm geçişler Bayer ile basamaklanır.
+(function (S9) {
+  'use strict';
+  const LEVELS = 14;
+
+  function q(v, x, y) { return Math.min(1, Math.floor(v * LEVELS + S9.bayer(x, y)) / LEVELS); }
+
+  function falloff(L, dx, dy) {
+    let d = Math.hypot(dx, dy * (L.squash || 1)) / L.r;
+    if (d >= 1) return 0;
+    let f = (1 - d); f = f * f;
+    if (L.type === 'cone') {
+      if (dy < -2) return f * 0.12;
+      const spread = L.spread || 0.9;
+      const a = Math.abs(dx) / (Math.max(1, dy) * spread);
+      f *= a < 1 ? 1 : Math.max(0, 1 - (a - 1) * 1.6);
+    }
+    return f;
+  }
+
+  // Bir ışığın piksel katkısını hesaplayan ortak fonksiyon.
+  function bakeInto(buf, w, h, lights, ambient, mode) {
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let R = mode === 'mul' ? ambient[0] : 0, G = mode === 'mul' ? ambient[1] : 0, B = mode === 'mul' ? ambient[2] : 0;
+      for (const L of lights) {
+        if (mode === 'mul') {
+          const f = falloff(L, x - L.x, y - L.y) * L.int;
+          if (f > 0) { R += L.c[0] * f; G += L.c[1] * f; B += L.c[2] * f; }
+        } else {
+          // çekirdek parıltı
+          const gr = L.glow || 0;
+          if (gr > 0) {
+            const d = Math.hypot(x - L.x, y - L.y) / gr;
+            if (d < 1) { const f = (1 - d) * (1 - d) * (L.glowInt || 0.55); R += L.c[0] * f; G += L.c[1] * f; B += L.c[2] * f; }
+          }
+          // zemindeki ıslak yansıma: lambanın altında dikey sıcak leke
+          if (L.reflect && y > L.reflect.y0 && y < L.reflect.y1) {
+            const dx = Math.abs(x - L.x) / (L.reflect.w || 10);
+            if (dx < 1) {
+              const t = (y - L.reflect.y0) / (L.reflect.y1 - L.reflect.y0);
+              const f = (1 - dx) * (1 - t) * (L.reflect.int || 0.35);
+              R += L.c[0] * f; G += L.c[1] * f; B += L.c[2] * f;
+            }
+          }
+        }
+      }
+      const i = (y * w + x) * 4;
+      buf[i] = q(Math.min(1, R / 255), x, y) * 255;
+      buf[i + 1] = q(Math.min(1, G / 255), x + 1, y) * 255;
+      buf[i + 2] = q(Math.min(1, B / 255), x, y + 1) * 255;
+      buf[i + 3] = 255;
+    }
+  }
+
+  S9.bakeLights = function (w, h, lights, ambient, windows) {
+    const L = lights.map(l => Object.assign({}, l, { c: S9.hex(l.color) }));
+    const mul = S9.canvas(w, h), add = S9.canvas(w, h);
+    const im1 = mul.ctx.createImageData(w, h), im2 = add.ctx.createImageData(w, h);
+    bakeInto(im1.data, w, h, L, S9.hex(ambient), 'mul');
+    bakeInto(im2.data, w, h, L, null, 'add');
+    // pencere camı: dış dünya kendi ışığıyla görünür, iç lambalar cama vurmaz
+    (windows || []).forEach(wd => {
+      for (let y = wd.y; y < wd.y + wd.h; y++) for (let x = wd.x; x < wd.x + wd.w; x++) {
+        const i = (y * w + x) * 4;
+        im1.data[i] = 196; im1.data[i + 1] = 204; im1.data[i + 2] = 218;
+        im2.data[i] = im2.data[i + 1] = im2.data[i + 2] = 0;
+      }
+    });
+    mul.ctx.putImageData(im1, 0, 0); add.ctx.putImageData(im2, 0, 0);
+    return { mul, add };
+  };
+
+  // Dinamik ışık için önceden hazırlanmış sprite (radyal ya da koni).
+  const spriteCache = {};
+  S9.lightSprite = function (L) {
+    const key = [L.r, L.color, L.type, L.spread, L.squash, L.int].join('|');
+    if (spriteCache[key]) return spriteCache[key];
+    const s = S9.canvas(L.r * 2, L.r * 2), c = S9.hex(L.color);
+    const im = s.ctx.createImageData(s.w, s.h);
+    for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) {
+      const f = falloff(L, x - L.r, y - L.r) * (L.int || 1);
+      const i = (y * s.w + x) * 4;
+      im.data[i] = q(c[0] / 255 * f, x, y) * 255;
+      im.data[i + 1] = q(c[1] / 255 * f, x + 1, y) * 255;
+      im.data[i + 2] = q(c[2] / 255 * f, x, y + 1) * 255;
+      im.data[i + 3] = 255;
+    }
+    s.ctx.putImageData(im, 0, 0);
+    spriteCache[key] = s;
+    return s;
+  };
+
+  // Kare başına birleştirme.
+  S9.Lighting = function () {
+    this.buf = S9.canvas(S9.W, S9.H);
+    this.glow = S9.canvas(S9.W, S9.H);
+  };
+  // room.baked = {mul, add}; dyn = [{x,y,r,color,int,k}] (k: 0..1 anlık yoğunluk)
+  S9.Lighting.prototype.apply = function (g, room, camX, dyn, darkness) {
+    const b = this.buf.ctx;
+    b.globalCompositeOperation = 'source-over';
+    b.globalAlpha = 1;
+    b.drawImage(room.baked.mul.c, -Math.round(camX - room.x0), 0);
+    b.globalCompositeOperation = 'lighter';
+    const gl = this.glow.ctx;
+    gl.globalCompositeOperation = 'source-over';
+    gl.clearRect(0, 0, S9.W, S9.H);
+    gl.drawImage(room.baked.add.c, -Math.round(camX - room.x0), 0);
+    gl.globalCompositeOperation = 'lighter';
+    for (const L of dyn) {
+      if (L.k <= 0.01) continue;
+      const sp = S9.lightSprite(L);
+      b.globalAlpha = S9.clamp(L.k, 0, 1);
+      b.drawImage(sp.c, Math.round(L.x - camX - L.r), Math.round(L.y - L.r));
+      if (L.glow) {
+        const gs = S9.lightSprite({ r: L.glow, color: L.color, type: 'radial', int: L.glowInt || 0.6 });
+        gl.globalAlpha = S9.clamp(L.k, 0, 1);
+        gl.drawImage(gs.c, Math.round(L.x - camX - L.glow), Math.round(L.y - L.glow));
+      }
+    }
+    b.globalAlpha = 1; gl.globalAlpha = 1;
+    // ek karartma (elektrik kesintisi vb.)
+    if (darkness > 0) {
+      b.globalCompositeOperation = 'multiply';
+      b.fillStyle = S9.rgb([255 * (1 - darkness), 255 * (1 - darkness * 0.92), 255 * (1 - darkness * 0.8)]);
+      b.fillRect(0, 0, S9.W, S9.H);
+    }
+    b.globalCompositeOperation = 'source-over';
+    g.globalCompositeOperation = 'multiply';
+    g.drawImage(this.buf.c, 0, 0);
+    g.globalCompositeOperation = 'lighter';
+    g.drawImage(this.glow.c, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+  };
+})(window.S9);
+
+</script>
+<script>/* view/2d/engine/audio.js */
+// Koddan üretilen sesler (Web Audio) ve tarayıcı konuşma sentezi.
+// Ortam: oda uğultusu, pencereli odalarda rüzgâr, kazan dairesinde ateş, sessiz izde ince uğultu.
+// Her sesin yazılı eşdeğeri ekranda bulunur; ses kapalıyken oyun aynı bilgiyi verir.
+(function (S9) {
+  'use strict';
+  const A = { ctx: null, on: true, vol: 0.6, beds: {} };
+
+  function noiseBuf(ctx, sec) {
+    const b = ctx.createBuffer(1, ctx.sampleRate * sec, ctx.sampleRate), d = b.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }
+    return b;
+  }
+
+  A.init = function () {
+    if (this.ctx) return;
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return;
+    const ctx = this.ctx = new C();
+    this.master = ctx.createGain(); this.master.gain.value = this.vol; this.master.connect(ctx.destination);
+    this.brown = noiseBuf(ctx, 4);
+    // yataklar: sürekli çalan, seviyesi odaya göre değişen katmanlar
+    const bed = (name, build) => { const g = ctx.createGain(); g.gain.value = 0; g.connect(this.master); build(g); this.beds[name] = g; };
+    bed('hum', g => { [55, 110.5, 165].forEach((f, i) => { const o = ctx.createOscillator(); o.frequency.value = f; const gg = ctx.createGain(); gg.gain.value = [0.05, 0.025, 0.01][i]; o.connect(gg); gg.connect(g); o.start(); }); });
+    bed('wind', g => { const s = ctx.createBufferSource(); s.buffer = this.brown; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 0.6;
+      const lfo = ctx.createOscillator(); lfo.frequency.value = 0.13; const lg = ctx.createGain(); lg.gain.value = 180; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
+      s.connect(f); f.connect(g); s.start(); });
+    bed('fire', g => { const s = ctx.createBufferSource(); s.buffer = this.brown; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260; s.connect(f); f.connect(g); s.start(); });
+    bed('trace', g => { const o = ctx.createOscillator(); o.frequency.value = 118; const o2 = ctx.createOscillator(); o2.frequency.value = 121; const gg = ctx.createGain(); gg.gain.value = 0.03; o.connect(gg); o2.connect(gg); gg.connect(g); o.start(); o2.start(); });
+    bed('radio', g => { const s = ctx.createBufferSource(); s.buffer = this.brown; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1800; s.connect(f); f.connect(g); s.start(); });
+    bed('motor', g => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 48; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 160; o.connect(f); f.connect(g); o.start(); });
+  };
+
+  A.setBed = function (name, level, rate) {
+    if (!this.ctx || !this.beds[name]) return;
+    this.beds[name].gain.setTargetAtTime(this.on ? level : 0, this.ctx.currentTime, rate || 0.4);
+  };
+
+  function blip(freq, dur, type, vol, slide) {
+    if (!A.ctx || !A.on) return;
+    const c = A.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'square'; o.frequency.value = freq;
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, c.currentTime + dur);
+    g.gain.value = vol || 0.05; g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
+    o.connect(g); g.connect(A.master); o.start(); o.stop(c.currentTime + dur);
+  }
+  function burst(dur, freq, vol, q) {
+    if (!A.ctx || !A.on) return;
+    const c = A.ctx, s = c.createBufferSource(); s.buffer = A.brown;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q || 1;
+    const g = c.createGain(); g.gain.value = vol; g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
+    s.connect(f); f.connect(g); g.connect(A.master); s.start(0, Math.random() * 3); s.stop(c.currentTime + dur);
+  }
+
+  A.step = () => burst(0.09, 900 + Math.random() * 300, 0.18, 2);
+  A.door = () => { burst(0.5, 1400, 0.12, 0.7); blip(220, 0.25, 'sine', 0.03, 140); };
+  A.ui = () => blip(880, 0.05, 'square', 0.025);
+  A.type = () => blip(1400 + Math.random() * 300, 0.025, 'square', 0.015);
+  A.confirm = () => { blip(660, 0.08, 'square', 0.03); setTimeout(() => blip(990, 0.1, 'square', 0.03), 70); };
+  A.thunk = () => { burst(0.3, 120, 0.4, 1); };
+  A.power = () => blip(90, 1.4, 'sawtooth', 0.05, 220);
+  A.voiceTick = (pitch) => blip(pitch || 300, 0.03, 'triangle', 0.02);
+
+  // Tarayıcı konuşma sentezi (isteğe bağlı). Türkçe ses yoksa sessiz kalır; metin her zaman ekranda.
+  A.speak = function (text, opts) {
+    if (!this.tts || !('speechSynthesis' in window)) return Promise.resolve(false);
+    return new Promise(res => {
+      try {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'tr-TR'; u.rate = (opts && opts.rate) || 0.95; u.pitch = (opts && opts.pitch) || 1;
+        const v = speechSynthesis.getVoices().find(v => /^tr/i.test(v.lang));
+        if (v) u.voice = v;
+        u.onend = () => res(true); u.onerror = () => res(false);
+        speechSynthesis.speak(u);
+      } catch (e) { res(false); }
+    });
+  };
+  A.stopSpeak = () => { try { speechSynthesis.cancel(); } catch (e) { /* yok */ } };
+
+  S9.audio = A;
+})(window.S9);
+
+</script>
+<script>/* view/2d/world/world.js */
+// Dünya: kat şeritleri (A: laboratuvar katı, B: kazan katı), odalar, kapılar, asansör,
+// kamera ve katmanlı çizim sırası.
+//   dış dünya (paralaks) + kar → oda statik katmanı → oda hareketli ayrıntıları → kapılar
+//   → karakterler (derinliğe göre sıralı) → ışık (çarpım + parıltı) → etkileşim işaretleri
+(function (S9) {
+  'use strict';
+  const P = S9.PAL, p = S9.paint;
+
+  const STRIPS = { A: ['vardiya', 'lab', 'koridor'], B: ['altgecit', 'hucre', 'kazan'] };
+
+  const World = {
+    strip: 'A', camX: 0, camTarget: 0, rooms: {}, list: { A: [], B: [] }, doors: [], entities: [],
+    lighting: null, snow: null, outside: null, t: 0, cinematic: null,
+  };
+
+  World.init = function (progress) {
+    let seed = 11;
+    for (const s in STRIPS) {
+      let x = 0;
+      STRIPS[s].forEach(id => {
+        const R = S9.ROOMS[id];
+        R.id = id; R.strip = s; R.x0 = x;
+        const L = S9.canvas(R.w, S9.H);
+        R.paint(L.ctx, S9.rng(seed++ * 977), R.w);
+        R.layer = L;
+        R.baked = S9.bakeLights(R.w, S9.H, R.lights, R.ambient, R.windows);
+        x += R.w;
+        this.list[s].push(R);
+        this.rooms[id] = R;
+        progress && progress(id);
+      });
+    }
+    this.outside = S9.paintOutside(1100, 120, 31);
+    this.snow = new S9.Snow(140, 9);
+    this.lighting = new S9.Lighting();
+    // kapılar: sol odanın sağ kenarındaki çerçevede
+    // kapı kilidi mantıktan okunur (S9.Director.canPass); görüntü kendi karar vermez
+    const mk = (fromId, toId) => {
+      const R = this.rooms[fromId];
+      this.doors.push({ strip: R.strip, x: R.x0 + R.w - 48, open: 0, from: fromId, to: toId, locked: () => !S9.Director.canPass(fromId, toId) });
+    };
+    mk('vardiya', 'lab'); mk('lab', 'koridor'); mk('altgecit', 'hucre'); mk('hucre', 'kazan');
+    this.elev = { A: { x: this.rooms.koridor.x0 + 530, open: 0 }, B: { x: this.rooms.altgecit.x0 + 30, open: 0 } };
+  };
+
+  World.stripWidth = function (s) { const L = this.list[s || this.strip]; const last = L[L.length - 1]; return last.x0 + last.w; };
+  World.roomAt = function (x, s) {
+    const L = this.list[s || this.strip];
+    for (const R of L) if (x >= R.x0 && x < R.x0 + R.w) return R;
+    return L[L.length - 1];
+  };
+
+  // Hareket sınırı: kapalı kapılar ve kat sonu duvarları geçilmez.
+  World.blockX = function (fromX, toX, st) {
+    const L = this.list[this.strip];
+    let minX = L[0].x0 + 24, maxX = this.stripWidth() - 24;
+    for (const d of this.doors) {
+      if (d.strip !== this.strip) continue;
+      const bx = d.x + 22; // kapı ortası
+      const passable = d.open > 0.8 && !d.locked(st);
+      if (!passable) {
+        if (fromX <= bx) maxX = Math.min(maxX, bx - 12);
+        else minX = Math.max(minX, bx + 12);
+      }
+    }
+    return S9.clamp(toX, minX, maxX);
+  };
+
+  World.updateDoors = function (dt, player, st) {
+    for (const d of this.doors) {
+      if (d.strip !== this.strip) continue;
+      const near = Math.abs(player.x - (d.x + 22)) < 44 && !d.locked(st);
+      const npcNear = S9.View.npcs.some(e => e.visible && e.strip === this.strip && Math.abs(e.x - (d.x + 22)) < 34);
+      const want = near || npcNear ? 1 : 0;
+      if (want !== d.want) { d.want = want; S9.audio && S9.audio.door(); }
+      d.open = S9.clamp(d.open + (want ? 2.6 : -2.2) * dt, 0, 1);
+    }
+  };
+
+  World.updateCamera = function (dt, focusX) {
+    if (this.cinematic) return;
+    const R = this.roomAt(focusX);
+    const want = S9.clamp(focusX - S9.W / 2, R.x0, R.x0 + R.w - S9.W);
+    this.camTarget = want;
+    this.camX += (want - this.camX) * Math.min(1, dt * 4.2);
+    if (Math.abs(want - this.camX) < 0.3) this.camX = want;
+  };
+
+  function drawDoor(g, d, camX, st) {
+    const x = Math.round(d.x - camX) + 2, y = 98, w = 40, h = 98;
+    const o = S9.smooth(d.open);
+    const half = w / 2, slide = Math.round(half * o * 0.95);
+    g.save();
+    g.beginPath(); g.rect(x, y, w, h); g.clip();
+    g.fillStyle = '#0b0f15'; g.fillRect(x, y, w, h);
+    const leaf = (lx) => {
+      p.rect(g, lx, y, half, h, P.steel4);
+      p.rect(g, lx, y, half, 1, P.steel7);
+      p.rect(g, lx, y, 1, h, P.steel6);
+      p.rect(g, lx + half - 1, y, 1, h, P.steel1);
+      p.rect(g, lx + 3, y + 20, half - 6, 18, P.steel2); // pencere
+      p.rect(g, lx + 4, y + 21, half - 8, 16, '#24313f');
+      p.px(g, lx + 5, y + 22, P.steel8);
+      p.rect(g, lx + 3, y + 60, half - 6, 2, P.steel3);
+      for (let i = 0; i < half; i += 4) p.rect(g, lx + i, y + h - 6, 2, 6, i % 8 ? P.ink : P.warm1);
+    };
+    leaf(x - slide); leaf(x + half + slide);
+    g.restore();
+    // durum lambası: kilitli kırmızı + yazı, açık yeşil
+    const locked = d.locked(st);
+    p.rect(g, x + w + 4, 120, 6, 10, P.steel2);
+    p.rect(g, x + w + 5, 121, 4, 4, locked ? P.red2 : '#3fbf7f');
+    p.rect(g, x + w + 5, 126, 4, 3, locked ? P.red1 : '#2a7a52');
+  }
+
+  function drawElevatorDoors(g, x, open, camX) {
+    const X = Math.round(x - camX) + 6, y = 92, w = 68, h = 108, half = w / 2;
+    const s = Math.round(half * S9.smooth(open) * 0.96);
+    g.save(); g.beginPath(); g.rect(X, y, w, h); g.clip();
+    // kabin içi
+    p.rect(g, X, y, w, h, '#2b2620'); p.rect(g, X + 4, y + 6, w - 8, 2, P.warm3);
+    p.rect(g, X, y + h - 8, w, 8, '#3a332a');
+    for (let i = 0; i < 2; i++) {
+      const lx = i === 0 ? X - s : X + half + s;
+      p.rect(g, lx, y, half, h, P.steel5); p.rect(g, lx, y, half, 1, P.steel8);
+      p.rect(g, lx + (i ? 0 : half - 1), y, 1, h, P.steel2);
+      for (let yy = y + 8; yy < y + h; yy += 16) p.rect(g, lx + 3, yy, half - 6, 1, P.steel4);
+    }
+    g.restore();
+  }
+
+  World.drawRoomsBack = function (g, st) {
+    const camX = Math.round(this.camX);
+    for (const R of this.list[this.strip]) {
+      const ox = R.x0 - camX;
+      if (ox > S9.W || ox + R.w < 0) continue;
+      if (R.windows) for (const w of R.windows) {
+        const wx = ox + w.x;
+        if (wx > S9.W || wx + w.w < 0) continue;
+        g.save(); g.beginPath(); g.rect(wx, w.y, w.w, w.h); g.clip();
+        const par = Math.round(-(R.x0 + w.x) * 0.25 - camX * 0.08) % 600;
+        g.drawImage(this.outside.c, par - 20, w.y - 8);
+        this.snow.draw(g, this.t, wx, w.y, w.w, w.h, camX, st.reduced);
+        g.restore();
+      }
+      g.drawImage(R.layer.c, ox, 0);
+      R.dyn && R.dyn(g, this.t, ox, st);
+    }
+    for (const d of this.doors) if (d.strip === this.strip) drawDoor(g, d, camX, st);
+    const e = this.elev[this.strip];
+    if (e) drawElevatorDoors(g, e.x, e.open, camX);
+  };
+
+  World.drawLighting = function (g, st) {
+    const camX = Math.round(this.camX);
+    // görünen her odanın ışığı ayrı birleştirilir (oda geçişinde iki oda birlikte görünür)
+    for (const R of this.list[this.strip]) {
+      const ox = R.x0 - camX;
+      if (ox > S9.W || ox + R.w < 0) continue;
+      g.save(); g.beginPath(); g.rect(Math.max(0, ox), 0, Math.min(S9.W, ox + R.w) - Math.max(0, ox), S9.H); g.clip();
+      const dyn = (R.dynLights ? R.dynLights(st, this.t) : []).map(L => Object.assign({}, L, { x: L.x + R.x0 }));
+      this.lighting.apply(g, R, camX, dyn, st.roomDark && st.roomDark[R.id] || 0);
+      g.restore();
+    }
+  };
+
+  World.STRIPS = STRIPS;
+  S9.World = World;
+})(window.S9);
+
+</script>
+<script>/* view/2d/world/entities.js */
+// Karakterler: oyuncu ve NPC'ler. NPC'ler görev kuyruğuyla yaşar (yürü, çalış, bekle, döngü);
+// oyuncu yaklaşınca dönüp bakar, konuşma başlayınca işini bırakır, bitince kaldığı yere döner.
+// Hikâye durumu değiştikçe senaryo betikleri NPC'lere yeni görev kuyruğu verir.
+(function (S9) {
+  'use strict';
+
+  function Actor(id, spec, x, y, strip) {
+    this.id = id; this.sprite = new S9.CharSprites(spec);
+    this.x = x; this.y = y; this.strip = strip;
+    this.face = 1; this.anim = 'idle'; this.t = Math.random() * 3; this.speed = 44;
+    this.tasks = []; this.loop = null; this.busy = false; this.talking = false; this.visible = true;
+    this.lookAt = null; this.label = id;
+  }
+  Actor.prototype.draw = function (g, camX) {
+    if (!this.visible) return;
+    const fps = this.anim === 'walk' ? 10 : this.anim === 'work' ? 6 : this.anim === 'talk' ? 7 : 2.2;
+    this.sprite.draw(g, this.anim, this.t, this.x - camX, this.y, this.face < 0, fps);
+  };
+
+  // ---- Oyuncu ----
+  // Girdiyi doğrudan okumaz: komut veri yolundan gelen moveDir / moveTo / stop komutlarını uygular.
+  S9.Player = function (x, y) { Actor.call(this, 'player', S9.CAST.player, x, y, 'A'); this.speed = 54; this.dir = { dx: 0, dy: 0 }; this.target = null; };
+  S9.Player.prototype = Object.create(Actor.prototype);
+  S9.Player.prototype.command = function (c) {
+    if (c.type === 'moveDir') { this.dir = { dx: c.dx, dy: c.dy }; if (c.dx || c.dy) this.target = null; }
+    else if (c.type === 'moveTo') this.target = { x: c.x, y: c.y == null ? this.y : S9.clamp(c.y, S9.FLOOR_BACK, S9.FLOOR_FRONT), then: c.then || null };
+    else if (c.type === 'stop') { this.dir = { dx: 0, dy: 0 }; this.target = null; }
+  };
+  S9.Player.prototype.update = function (dt, locked) {
+    this.t += dt;
+    if (this.auto) { // sahne yönergesiyle yürüyüş (mantık "şuraya git" dedi)
+      const a = this.auto, dx = a.x - this.x, dy = (a.y == null ? this.y : a.y) - this.y;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) { this.anim = 'idle'; const r = a.resolve; this.auto = null; if (a.face) this.face = a.face; r(); }
+      else { const d = Math.hypot(dx, dy), s = Math.min(d, this.speed * dt); this.x += dx / d * s; this.y += dy / d * s; this.anim = 'walk'; if (Math.abs(dx) > 0.5) this.face = dx > 0 ? 1 : -1; }
+      return;
+    }
+    if (locked) { this.anim = 'idle'; this.target = null; return; }
+    let vx = this.dir.dx, vy = this.dir.dy;
+    if (this.target) { // tıklayıp yürüme
+      const dx = this.target.x - this.x, dy = this.target.y - this.y;
+      if (Math.abs(dx) < 2 && Math.abs(dy) < 2) { const t = this.target; this.target = null; this.anim = 'idle'; if (t.then) S9.Cmd.dispatch(t.then); return; }
+      vx = Math.abs(dx) < 2 ? 0 : Math.sign(dx); vy = Math.abs(dy) < 2 ? 0 : Math.sign(dy);
+    }
+    if (vx || vy) {
+      const nx = this.x + vx * this.speed * dt;
+      const bx = S9.World.blockX(this.x, nx);
+      if (this.target && bx !== nx) this.target = null; // kilitli kapıya takıldı
+      this.x = bx;
+      this.y = S9.clamp(this.y + vy * this.speed * 0.55 * dt, S9.FLOOR_BACK, S9.FLOOR_FRONT);
+      if (vx) this.face = vx;
+      this.anim = 'walk';
+      this.stepT = (this.stepT || 0) + dt;
+      if (this.stepT > 0.3) { this.stepT = 0; S9.audio && S9.audio.step(); }
+    } else this.anim = 'idle';
+  };
+  S9.Player.prototype.walkTo = function (x, y, face) {
+    return new Promise(res => { this.auto = { x, y, face, resolve: res }; });
+  };
+
+  // ---- NPC ----
+  S9.NPC = function (id, spec, x, y, strip, name) { Actor.call(this, id, spec, x, y, strip); this.name = name; this.restAnim = 'idle'; };
+  S9.NPC.prototype = Object.create(Actor.prototype);
+  S9.NPC.prototype.setRoutine = function (tasks) { this.loop = tasks; this.tasks = tasks.slice(); this.cur = null; };
+  S9.NPC.prototype.goTo = function (x, y, face) { // betikten tek seferlik görev
+    return new Promise(res => { this.tasks.unshift({ type: 'walk', x, y, face, resolve: res }); this.cur = null; });
+  };
+  S9.NPC.prototype.update = function (dt, player) {
+    this.t += dt;
+    if (!this.visible) return;
+    if (this.talking) { // konuşurken oyuncuya döner
+      if (player && Math.abs(player.x - this.x) > 2) this.face = player.x > this.x ? 1 : -1;
+      const ra = this.restAnim;
+      this.anim = this.speaking ? (ra === 'point' ? 'point' : 'talk') : (ra === 'cross' || ra === 'hold' ? ra : 'idle');
+      return;
+    }
+    if (!this.cur) {
+      if (!this.tasks.length && this.loop) this.tasks = this.loop.slice();
+      this.cur = this.tasks.shift() || { type: 'idle', dur: 1e9 };
+      this.cur.left = this.cur.dur;
+    }
+    const c = this.cur;
+    if (c.type === 'hide') { this.visible = false; this.cur = null; return; }
+    if (c.type === 'walk') {
+      const ty = c.y == null ? this.y : c.y;
+      const dx = c.x - this.x, dy = ty - this.y, d = Math.hypot(dx, dy);
+      if (d < 1) { this.x = c.x; this.y = ty; if (c.face) this.face = c.face; this.cur = null; c.resolve && c.resolve(); this.anim = 'idle'; }
+      else { const s = Math.min(d, this.speed * dt); this.x += dx / d * s; this.y += dy / d * s; this.anim = 'walk'; if (Math.abs(dx) > 0.3) this.face = dx > 0 ? 1 : -1; }
+    } else {
+      this.anim = c.type === 'work' ? 'work' : (c.anim || this.restAnim);
+      if (c.face) this.face = c.face;
+      c.left -= dt;
+      // oyuncu yakından geçerse kısa bir bakış (işini bırakmadan, yalnızca bekleme anlarında)
+      if (player && c.type !== 'work' && Math.abs(player.x - this.x) < 60 && player.strip === this.strip) this.face = player.x > this.x ? 1 : -1;
+      if (c.left <= 0) { this.cur = null; c.resolve && c.resolve(); }
+    }
+  };
+  // Konuşma için işini bırak; bitince kuyruk kaldığı yerden sürer.
+  S9.NPC.prototype.engage = function () { this.talking = true; this.anim = 'idle'; };
+  S9.NPC.prototype.release = function () { this.talking = false; this.speaking = false; };
+
+  S9.Actor = Actor;
+})(window.S9);
+
+</script>
+<script>/* view/2d/layout.js */
+// 2B görüntü katmanına ait yerleşim verisi: mantıktaki kimliklerin (nesne, bağlantı noktası, bölge,
+// rutin) bu çizimdeki karşılıkları. İzometrik sürümde bu dosyanın 3B karşılığı yazılır; mantık değişmez.
+// x değerleri oda içi koordinattır (oda.x0 eklenir). y: ayak hizası.
+(function (S9) {
+  'use strict';
+  S9.LAYOUT = {
+    anchors: {
+      'vardiya.board': { room: 'vardiya', x: 344, y: 220 },
+      'vardiya.radio': { room: 'vardiya', x: 522, y: 218 },
+      'vardiya.window': { room: 'vardiya', x: 210, y: 216 },
+      'lab.bench': { room: 'lab', x: 296, y: 218 },
+      'lab.coldDoor': { room: 'lab', x: 82, y: 216 },
+      'lab.shelves': { room: 'lab', x: 150, y: 217 },
+      'lab.doorL': { room: 'lab', x: -40, y: 222 },
+      'hucre.besideCell': { room: 'hucre', x: 268, y: 220 },
+      'hucre.cell': { room: 'hucre', x: 214, y: 226 },
+      'altgecit.elevator': { room: 'altgecit', x: 70, y: 214 },
+      'kazan.boiler': { room: 'kazan', x: 326, y: 220 },
+      'kazan.gauges': { room: 'kazan', x: 262, y: 219 },
+      'kazan.lever': { room: 'kazan', x: 368, y: 222 },
+      'kazan.panel': { room: 'kazan', x: 506, y: 222 },
+      'kazan.switch': { room: 'kazan', x: 610, y: 222 },
+      'kazan.tea': { room: 'kazan', x: 744, y: 216 },
+    },
+    // Etkileşim noktaları: mantıktaki nesne kimliği → çizimdeki yer ve işaret yüksekliği
+    objects: {
+      terminal: { room: 'vardiya', x: 690, my: 102, range: 22 },
+      coffee: { room: 'vardiya', x: 730, my: 124, range: 16 },
+      burak: { npc: 'burak', range: 22 },
+      selin: { npc: 'selin', range: 22 },
+      elif: { npc: 'elif', range: 22 },
+      console: { room: 'lab', x: 510, my: 120, range: 26 },
+      elevatorA: { room: 'koridor', x: 572, my: 78, range: 36 },
+      recorder: { room: 'altgecit', x: 256, my: 122, range: 22 },
+    },
+    // Alt bölgeler (oda adları kendiliğinden bölgedir). Oyuncu x'i aşınca bölgeye girmiş sayılır.
+    subzones: {
+      'vardiya.board': { room: 'vardiya', fromX: 236 },
+      'hucre.cell': { room: 'hucre', fromX: 120 },
+    },
+    // İsteğe bağlı fırsatlar: kamera görüş alanına girince mantığa bildirilir
+    opportunities: { ARS_1_TERMINAL: 'terminal', ARS_3_RECORDER: 'recorder' },
+    // Başlangıç yerleri
+    spawn: {
+      player: { room: 'vardiya', x: 110, y: 228, floor: 'A' },
+      selin: { room: 'vardiya', x: 344, y: 220, floor: 'A' },
+      burak: { room: 'vardiya', x: 522, y: 218, floor: 'A' },
+      elif: { room: 'lab', x: 296, y: 218, floor: 'A' },
+      hasan: { room: 'kazan', x: 326, y: 220, floor: 'B' },
+    },
+    // Rutin adları (mantık verir) → bu görüntüdeki görev kuyruğu
+    routines: {
+      'vardiya.board': (a) => [{ type: 'walk', at: 'vardiya.board' }, { type: 'idle', dur: 5, anim: 'hold', face: -1 }, { type: 'work', dur: 3, face: -1 }],
+      'vardiya.radio': (a) => [{ type: 'work', dur: 7, face: 1 }, { type: 'walk', at: 'vardiya.window' }, { type: 'idle', dur: 4, face: -1 },
+        { type: 'walk', at: 'vardiya.radio' }, { type: 'work', dur: 6, face: 1 }, { type: 'idle', dur: 2, face: -1 }],
+      'lab.bench': (a) => [{ type: 'work', dur: 6, face: -1 }, { type: 'walk', at: 'lab.coldDoor' }, { type: 'idle', dur: 3, face: -1 },
+        { type: 'walk', at: 'lab.shelves' }, { type: 'work', dur: 4, face: -1 }, { type: 'walk', at: 'lab.bench' }],
+      'kazan.boiler': (a) => [{ type: 'work', dur: 6, face: -1 }, { type: 'walk', at: 'kazan.gauges' }, { type: 'idle', dur: 3, anim: 'point', face: -1 }, { type: 'walk', at: 'kazan.boiler' }],
+      'kazan.tea': (a) => [{ type: 'walk', at: 'kazan.tea' }, { type: 'work', dur: 5, face: -1 }, { type: 'idle', dur: 4, face: -1 }],
+      'hucre.wait': (a) => [{ type: 'idle', dur: 4, anim: 'cross', face: -1 }, { type: 'idle', dur: 3, anim: 'hold', face: -1 }],
+      'leave': (a) => [{ type: 'walk', at: 'altgecit.elevator' }, { type: 'hide' }],
+    },
+  };
+})(window.S9);
+
+</script>
+<script>/* view/2d/ui.js */
+// Arayüz sunumu: State.ui'yi okur ve gösterir; kullanıcı eylemlerini komuta çevirir.
+// Diyalog şimdilik alt kutuda; "Konuşma geçmişi" (H) State.history'den okunur. İleride sağda kayan
+// panel aynı veriyi (ui.dialog + history) okuyacak; mantıkta değişiklik gerekmez.
+(function (S9) {
+  'use strict';
+  const { State, Cmd } = S9;
+  const $ = (s) => document.querySelector(s);
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const DATA = () => window.S9DATA;
+
+  const UI = { typing: false, sel: -1, navigated: false };
+
+  UI.init = function (view) {
+    UI.view = view;
+    UI.dlg = $('#dialog'); UI.name = $('#dlg-name'); UI.txt = $('#dlg-text'); UI.more = $('#dlg-more');
+    UI.choices = $('#choices'); UI.panel = $('#panel');
+    UI.dlg.addEventListener('pointerdown', (e) => { e.stopPropagation(); UI.advance(); });
+    $('#nb-btn').addEventListener('click', () => UI.toggleNotebook());
+  };
+
+  UI.onState = function (path, s) {
+    if (path === 'ui.dialog') UI.renderDialog(s.ui.dialog);
+    else if (path === 'ui.choice') UI.renderChoice(s.ui.choice);
+    else if (path === 'ui.panel') UI.renderPanel(s.ui.panel);
+    else if (path === 'ui.toast' && s.ui.toast) UI.toast(s.ui.toast.text);
+    else if (path === 'notebook') $('#nb-btn').classList.add('new');
+  };
+
+  // ---------------------------------------------------------------- diyalog
+  UI.renderDialog = function (d) {
+    clearTimeout(UI.timer);
+    if (!d) { UI.dlg.classList.add('hidden'); UI.typing = false; return; }
+    UI.dlg.classList.remove('hidden');
+    UI.dlg.dataset.who = d.who;
+    UI.name.textContent = d.speaker;
+    UI.more.style.visibility = 'hidden';
+    UI.full = d.text; UI.typing = true;
+    let i = 0;
+    const pitch = { selin: 330, hasan: 190, burak: 240, elif: 380, player: 280 }[d.who] || 300;
+    const tick = () => {
+      i++; UI.txt.textContent = UI.full.slice(0, i);
+      if (i % 3 === 0) S9.audio.voiceTick(pitch + Math.random() * 30);
+      if (i >= UI.full.length) UI.finishTyping(); else UI.timer = setTimeout(tick, UI.view.settings.reduced ? 18 : 26);
+    };
+    if (UI.view.settings.tts && !d.choice) S9.audio.speak(d.text, { pitch: d.who === 'hasan' ? 0.8 : d.who === 'selin' ? 1.05 : 1 });
+    tick();
+  };
+  UI.finishTyping = function () {
+    clearTimeout(UI.timer); UI.typing = false;
+    UI.txt.textContent = UI.full;
+    if (!State.s.ui.choice) UI.more.style.visibility = 'visible';
+  };
+  // İlk basış yazımı tamamlar (görüntü işi); ikinci basış mantığa 'advance' komutu gönderir.
+  UI.advance = function () {
+    if (!State.s.ui.dialog || State.s.ui.choice) return;
+    if (UI.typing) { UI.finishTyping(); return; }
+    S9.audio.ui(); S9.audio.stopSpeak();
+    Cmd.dispatch({ type: 'advance' });
+  };
+
+  // ---------------------------------------------------------------- seçim
+  UI.renderChoice = function (c) {
+    UI.choices.innerHTML = '';
+    if (!c) { UI.choices.classList.add('hidden'); return; }
+    if (UI.typing) UI.finishTyping();
+    UI.more.style.visibility = 'hidden';
+    UI.sel = -1; UI.navigated = false; UI.shownAt = performance.now();
+    c.options.forEach((o, i) => {
+      const b = el('button', 'choice', '<span class="k">' + (i + 1) + '</span>' + esc(o.text));
+      b.onclick = (e) => { e.stopPropagation(); UI.pick(i, 'click'); };
+      UI.choices.appendChild(b);
+    });
+    UI.choices.classList.remove('hidden');
+  };
+  UI.pick = function (i, via) {
+    const c = State.s.ui.choice; if (!c || !c.options[i]) return;
+    S9.audio.confirm();
+    Cmd.dispatch({ type: 'choose', qid: c.qid, optionId: c.options[i].id, via });
+  };
+  // Klavye ile seçim: oklar gezinir; onay tuşu kısa bir süre ve gezinmeden çalışmaz (yanlışlıkla seçim olmasın).
+  UI.choiceKey = function (k) {
+    const c = State.s.ui.choice; if (!c) return false;
+    const n = c.options.length;
+    if (k === 'up' || k === 'down') {
+      UI.navigated = true;
+      UI.sel = UI.sel < 0 ? (k === 'up' ? n - 1 : 0) : (UI.sel + (k === 'up' ? n - 1 : 1)) % n;
+      [...UI.choices.children].forEach((b, i) => b.classList.toggle('sel', i === UI.sel)); S9.audio.ui();
+    } else if (k === 'ok') {
+      if (UI.navigated && UI.sel >= 0 && performance.now() - UI.shownAt > DATA().settings.choiceConfirmGuardMs) UI.pick(UI.sel, 'keys');
+    } else if (typeof k === 'number' && k >= 1 && k <= n) UI.pick(k - 1, 'number');
+    return true;
+  };
+
+  // ---------------------------------------------------------------- cihaz ekranları
+  const send = (o) => { S9.audio.ui(); Cmd.dispatch(Object.assign({ type: 'panel' }, o)); };
+  UI.renderPanel = function (p) {
+    if (!p) { UI.panel.classList.add('hidden'); UI.panelSig = null; S9.audio.stopSpeak(); return; }
+    // yalnızca not alanı değiştiyse yeniden çizme (yazı imleci kaybolmasın)
+    const sig = JSON.stringify(Object.assign({}, p, { note: undefined, clock: undefined }));
+    if (sig === UI.panelSig) return;
+    UI.panelSig = sig;
+    UI.panel.classList.remove('hidden');
+    if (p.type === 'calibration') return renderCalibration(p);
+    if (p.type === 'archive') return renderArchive(p);
+    if (p.type === 'jointFix') return renderJoint(p);
+  };
+  UI.closePanel = () => { const p = State.s.ui.panel; if (p && p.type !== 'jointFix') send({ action: 'close' }); };
+
+  function renderCalibration(p) {
+    const C = DATA().calibration;
+    UI.panel.className = 'panel device';
+    let body = '';
+    if (p.busy) body = '<p class="dev-p">' + (p.stage === 'prep' ? 'Boşta bekletiliyor…' : p.stage === 'report' ? 'Kalibrasyon baştan başlatılıyor…' : 'Ölçülüyor…') + '</p><div class="bar"><i></i></div>';
+    else if (p.showChecklist) {
+      body = '<div class="dev-sub">KONTROL LİSTESİ</div>' + C.checklist.items.map((it, i) => '<label class="chk"><input type="checkbox" data-i="' + i + '"' + (p.checks.includes(i) ? ' checked' : '') + '> ' + esc(it) + '</label>').join('') +
+        '<button class="dev-btn ghost" data-a="closeChecklist">Geri dön</button>';
+    } else if (p.stage === 'prep') {
+      body = '<p class="dev-p">Hücre bağlı. Ölçüme hazır.</p><button class="dev-btn" data-a="idle">Hücreyi boşta beklet</button>';
+    } else if (p.stage === 'measure') {
+      const next = C.points.find(q => !p.entries[q.id]);
+      body = '<table class="dev-t"><tr><th>Ölçüm noktası</th><th>Okunan</th><th>Kaydedilen</th><th></th></tr>' + C.points.map(q => {
+        const e = p.entries[q.id];
+        return '<tr><td>' + q.name + ' (' + q.unit + ')</td><td class="mono">' + (e ? q.expected : '—') + '</td><td class="mono">' + (e || '—') + '</td><td>' +
+          (next && next.id === q.id ? '<button class="dev-btn sm" data-a="measure" data-p="' + q.id + '">Ölç</button>' : '') + '</td></tr>';
+      }).join('') + '</table>' + (!next ? '<button class="dev-btn" data-a="toReport">Rapora geç</button>' : '');
+    } else if (p.stage === 'report') {
+      body = '<div class="dev-sub">RAPOR</div><table class="dev-t"><tr><th>Ölçüm noktası</th><th>Beklenen</th><th>Ölçülen</th><th>Durum</th></tr>' + C.points.map(q => {
+        const v = p.entries[q.id], ok = v === q.expected;
+        const diff = ok ? '' : (parseFloat(v.replace(',', '.')) - parseFloat(q.expected.replace(',', '.'))).toFixed(2).replace('.', ',');
+        return '<tr class="' + (ok ? '' : 'bad') + '"><td>' + q.name + ' (' + q.unit + ')</td><td class="mono">' + q.expected + '</td><td class="mono">' + v + '</td><td>' +
+          (ok ? '<span class="st ok">✓ Uygun</span>' : '<span class="st bad">⚠ Sapma ' + diff + '</span>') + '</td></tr>';
+      }).join('') + '</table><label class="dev-l">Not (isteğe bağlı)</label><textarea class="dev-note" rows="2" maxlength="' + C.noteMaxLength + '"></textarea>' +
+        '<div class="dev-row"><button class="dev-btn ghost" data-a="openChecklist">Kontrol listesi</button><button class="dev-btn ghost" data-a="redo">Baştan yap</button><button class="dev-btn" data-a="send">Raporu gönder</button></div>';
+    }
+    UI.panel.innerHTML = '<div class="dev-head"><span>HÜCRE KALİBRASYONU</span><span class="dev-clock">' + State.clockStr() + '</span></div>' +
+      '<div class="dev-body"><div class="dev-main">' + body + '</div><div class="sticky"><p>' + esc(C.note.text) + '</p><i>— ' + C.note.sign + '</i></div></div>' +
+      (p.stage !== 'report' || p.busy ? '<div class="dev-foot">Esc: kapat</div>' : '');
+    const ta = UI.panel.querySelector('.dev-note');
+    if (ta) { ta.value = p.note || ''; ta.oninput = () => Cmd.dispatch({ type: 'panel', action: 'note', text: ta.value }); }
+    UI.panel.querySelectorAll('[data-a]').forEach(b => b.onclick = () => send({ action: b.dataset.a, pointId: b.dataset.p }));
+    UI.panel.querySelectorAll('input[type=checkbox]').forEach(cb => cb.onchange = () => Cmd.dispatch({ type: 'panel', action: 'check', index: +cb.dataset.i, checked: cb.checked }));
+  }
+
+  function renderArchive(p) {
+    const A = DATA().archive[p.archiveId];
+    if (p.medium === 'audio') {
+      UI.panel.className = 'panel recorder';
+      UI.panel.innerHTML = '<div class="rec-head">● ' + esc(p.title.toLocaleUpperCase('tr-TR')) + '</div><div class="rec-wave">' + '<i></i>'.repeat(48) + '</div><div class="rec-text"></div>' +
+        '<div class="dev-row">' + (p.opened ? '' : '<button class="dev-btn" data-a="play">▶ Dinle</button>') + '<button class="dev-btn ghost" data-a="close">Kapat</button></div>';
+      if (p.opened) playRecording(A.text);
+    } else {
+      UI.panel.className = 'panel crt';
+      UI.panel.innerHTML = '<div class="crt-head">ARŞİV · eski saha kayıtları</div><div class="crt-list">' +
+        (p.opened ? '<div class="crt-text">' + esc(A.text) + '</div>' : '<button class="crt-item" data-a="open">▸ ' + esc(p.title) + '</button>') +
+        '<button class="crt-item" data-a="close">✕ Kapat</button></div><div class="crt-foot">Esc: kapat</div>';
+      if (p.opened && UI.view.settings.tts) S9.audio.speak(A.text);
+    }
+    UI.panel.querySelectorAll('[data-a]').forEach(b => b.onclick = () => send({ action: b.dataset.a }));
+  }
+  // Ses kaydı: konuşma sentezi + yazılı eşdeğer (ses olmasa da metnin tamamı görünür)
+  async function playRecording(text) {
+    const wave = UI.panel.querySelector('.rec-wave'), out = UI.panel.querySelector('.rec-text');
+    wave.classList.add('on');
+    const prev = S9.audio.tts; S9.audio.tts = true; const spoken = S9.audio.speak(text, { rate: 0.9, pitch: 1.05 }); S9.audio.tts = prev;
+    const words = text.split(' ');
+    for (let i = 1; i <= words.length; i++) { if (!State.s.ui.panel) return; out.textContent = words.slice(0, i).join(' '); await S9.wait(UI.view.settings.reduced ? 120 : 240); }
+    await spoken; wave.classList.remove('on');
+  }
+
+  function renderJoint(p) {
+    UI.panel.className = 'panel device small';
+    const row = p.step === 2 ? '<s>' + p.previous + '</s> → ' + p.entered : p.entered;
+    UI.panel.innerHTML = '<div class="dev-head"><span>HÜCRE · GİRİŞ KONTROLÜ</span></div><div class="dev-main">' +
+      '<table class="dev-t"><tr><th></th><th>Okunan</th><th>Girilen</th></tr><tr class="' + (p.step === 2 ? '' : 'bad') + '"><td>Gerilim (V)</td><td class="mono">' + p.read + '</td><td class="mono">' + row + '</td></tr></table>' +
+      '<div class="dev-row">' + (p.step === 0 ? '<button class="dev-btn" data-a="read">1 · Değerleri oku</button>' : '<span class="dev-p">' + (p.step === 1 ? 'Selin girişleri kontrol ediyor…' : 'Düzeltildi.') + '</span>') + '</div></div>';
+    UI.panel.querySelectorAll('[data-a]').forEach(b => b.onclick = () => send({ action: b.dataset.a }));
+  }
+
+  // ---------------------------------------------------------------- not defteri, geçmiş, bildirim, son
+  UI.toast = function (msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(UI.toastT); UI.toastT = setTimeout(() => t.classList.remove('show'), Math.max(2600, msg.length * 60));
+  };
+  UI.toggleNotebook = function () {
+    const nb = $('#notebook');
+    if (!nb.classList.contains('hidden') && nb.dataset.kind === 'nb') { nb.classList.add('hidden'); return; }
+    $('#nb-btn').classList.remove('new');
+    const list = State.s.notebook;
+    nb.dataset.kind = 'nb';
+    nb.innerHTML = '<div class="nb-head">Not defteri <span class="x">N / Esc</span></div>' +
+      (list.length ? list.map(e => '<div class="nb-entry"><b>' + esc(e.title) + '</b><p>' + esc(e.text) + '</p></div>').join('') : '<p class="nb-empty">Henüz not yok.</p>');
+    nb.classList.remove('hidden');
+    S9.Director.notebookOpened();
+  };
+  UI.toggleHistory = function () {
+    const nb = $('#notebook');
+    if (!nb.classList.contains('hidden') && nb.dataset.kind === 'hist') { nb.classList.add('hidden'); return; }
+    nb.dataset.kind = 'hist';
+    nb.innerHTML = '<div class="nb-head">Konuşma geçmişi <span class="x">H / Esc</span></div>' +
+      (State.s.history.length ? State.s.history.map(h => '<div class="nb-entry"><b>' + esc(h.speaker) + '</b><p>' + esc(h.text) + '</p></div>').join('') : '<p class="nb-empty">Henüz konuşma yok.</p>');
+    nb.classList.remove('hidden'); nb.scrollTop = nb.scrollHeight;
+  };
+  UI.closeOverlay = function () { const nb = $('#notebook'); if (!nb.classList.contains('hidden')) { nb.classList.add('hidden'); return true; } return false; };
+  UI.showEnd = function () {
+    const e = $('#endcard'); e.querySelector('p').textContent = DATA().ui.demo.end; e.classList.remove('hidden');
+  };
+
+  S9.UI = UI;
+})(window.S9);
+
+</script>
+<script>/* view/2d/log-export.js */
+// Günlük çıktısı (tarayıcıya özgü kısım). Günlük modülünün kendisi core/eventlog.js'tedir ve DOM bilmez.
+// Şimdilik: JSON indirme. İleride: S9.EventLog.addSink(S9.LogSinks.http('https://…/ik/olaylar')).
+(function (S9) {
+  'use strict';
+  S9.LogExport = {
+    downloadJSON() {
+      const data = { log: S9.EventLog.export(), evidence: S9.Rules.evaluate(S9.EventLog.events), storyFinal: S9.State.s };
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      a.download = (S9.EventLog.session ? S9.EventLog.session.id : 'oturum') + '.json';
+      a.click();
+    },
+  };
+  // İK sunucusu adresi verilirse (?log=https://…) olaylar oraya da gönderilir.
+  const m = /[?&]log=([^&]+)/.exec(location.search);
+  if (m) S9.EventLog.addSink(S9.LogSinks.http(decodeURIComponent(m[1])));
+})(window.S9);
+
+</script>
+<!-- 4) GİRDİ: cihaz olayları → komutlar -->
+<script>/* input/input.js */
+// Girdi bağdaştırıcıları: cihaz olaylarını komutlara çevirir. Mantık hangi cihazdan geldiğini bilmez.
+//   klavye  → moveDir · interact(odaktaki nesne) · advance · choose · panel close
+//   işaretçi → moveTo (tıklayıp yürüme) · moveTo + then:interact (nesneye tıklama) · advance · choose
+// İzometrik sürümde işaretçi bağdaştırıcısı zemin ışın testiyle değişir; komutlar aynı kalır.
+(function (S9) {
+  'use strict';
+  const { Cmd, State } = S9;
+  const Input = {};
+
+  Input.keyboard = {
+    keys: {},
+    attach(view) {
+      const map = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' };
+      const sendDir = () => {
+        const k = this.keys;
+        Cmd.dispatch({ type: 'moveDir', dx: (k.right ? 1 : 0) - (k.left ? 1 : 0), dy: (k.down ? 1 : 0) - (k.up ? 1 : 0) });
+      };
+      const on = (e, down) => {
+        const tag = e.target && e.target.tagName;
+        if ((tag === 'TEXTAREA' || tag === 'INPUT') && e.code !== 'Escape') return;
+        const k = map[e.code];
+        if (k) {
+          e.preventDefault();
+          if (State.s.ui.choice && down && (k === 'up' || k === 'down')) { S9.UI.choiceKey(k); return; }
+          if (this.keys[k] !== down) { this.keys[k] = down; sendDir(); }
+          return;
+        }
+        if (!down) return;
+        if (e.code === 'F9') { view.toggleDev(); e.preventDefault(); return; }
+        if (State.s.ui.choice) {
+          if (/^Digit[1-9]$/.test(e.code)) S9.UI.choiceKey(+e.code.slice(5));
+          else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE') S9.UI.choiceKey('ok');
+          e.preventDefault(); return;
+        }
+        if (e.code === 'Escape') { if (!S9.UI.closeOverlay()) S9.UI.closePanel(); return; }
+        if (e.code === 'KeyN' && !State.s.ui.panel) { S9.UI.toggleNotebook(); return; }
+        if (e.code === 'KeyH' && !State.s.ui.panel) { S9.UI.toggleHistory(); return; }
+        if (e.code === 'Space' || e.code === 'KeyE' || e.code === 'Enter') {
+          e.preventDefault();
+          if (State.s.ui.panel) return;
+          if (State.s.ui.dialog) { S9.UI.advance(); return; }
+          if (view.focus) Cmd.dispatch({ type: 'interact', objectId: view.focus.id });
+        }
+      };
+      window.addEventListener('keydown', e => on(e, true));
+      window.addEventListener('keyup', e => on(e, false));
+      window.addEventListener('blur', () => { this.keys = {}; sendDir(); });
+    },
+  };
+
+  Input.pointer = {
+    attach(view) {
+      view.cv.addEventListener('pointerdown', (e) => {
+        if (State.s.ui.dialog && !State.s.ui.choice) { S9.UI.advance(); return; }
+        if (view.locked()) return;
+        const w = view.screenToWorld(e.clientX, e.clientY);
+        const obj = view.objectAt(w.x, w.y);
+        if (obj) {
+          const near = Math.abs(obj.x - view.player.x) < obj.range;
+          const act = { type: 'interact', objectId: obj.id };
+          if (near) Cmd.dispatch(act);
+          else Cmd.dispatch({ type: 'moveTo', x: obj.x + (view.player.x < obj.x ? -8 : 8), y: view.player.y, then: act });
+        } else if (w.y > 150) {
+          Cmd.dispatch({ type: 'moveTo', x: w.x, y: S9.clamp(w.y, S9.FLOOR_BACK, S9.FLOOR_FRONT) });
+        }
+      });
+    },
+  };
+
+  S9.Input = Input;
+})(window.S9);
+
+</script>
+<!-- 5) Sunucu: hepsini bağlar -->
+<script>/* view/2d/presenter.js */
+// 2B sunucu: çekirdeğin durumunu OKUR ve çizer; mantığa yalnızca komut gönderir.
+//   - S9.Stage.presenter olarak sahne yönergelerini (goto, routine, engage, elevatorRide…) uygular
+//   - oyuncunun bulunduğu bölgeleri ve görünen fırsatları komut olarak bildirir
+//   - hareket komutlarını (moveDir/moveTo) karakter denetleyicisine iletir
+// İzometrik 3B sürümde bu dosyanın yerine aynı arayüzü uygulayan yeni bir sunucu yazılır.
+(function (S9) {
+  'use strict';
+  const { State, Cmd, Director: D } = S9;
+  const LAY = () => S9.LAYOUT;
+
+  const V = {
+    npcs: [], player: null, focus: null, cinematic: null, silentTrace: 0, lastZones: '',
+    settings: { reduced: false, tts: false, sound: true },
+    dev: /[?&]dev=1/.test(location.search),
+  };
+
+  // ---------------------------------------------------------------- konum çözümleme
+  const room = (id) => S9.World.rooms[id];
+  V.anchorPos = function (name) {
+    const a = LAY().anchors[name]; if (!a) return null;
+    return { x: room(a.room).x0 + a.x, y: a.y, floor: room(a.room).strip };
+  };
+  V.resolve = function (target, self) {
+    if (typeof target === 'string') return V.anchorPos(target);
+    if (target.actor === 'player') return { x: V.player.x + (target.offset || 0), y: V.player.y - 4, floor: S9.World.strip };
+    if (target.anchor) { const p = V.anchorPos(target.anchor); return { x: p.x + (target.offset || 0), y: p.y, floor: p.floor }; }
+    return null;
+  };
+  V.actor = (id) => (id === 'player' ? V.player : V.npcs.find(n => n.id === id));
+  V.objectPos = function (id) {
+    const o = LAY().objects[id]; if (!o) return null;
+    if (o.npc) { const n = V.actor(o.npc); return n ? { x: n.x, my: Math.round(n.y - 70), floor: n.strip, npc: n, range: o.range } : null; }
+    return { x: room(o.room).x0 + o.x, my: o.my, floor: room(o.room).strip, range: o.range };
+  };
+  const routineTasks = (name, a) => LAY().routines[name](a).map(t => {
+    if (t.at) { const p = V.anchorPos(t.at); return Object.assign({}, t, { x: p.x, y: p.y, at: undefined }); }
+    return t;
+  });
+
+  // ---------------------------------------------------------------- sahne yönergeleri (S9.Stage.presenter)
+  V.direct = async function (d) {
+    const a = d.actor ? V.actor(d.actor) : null;
+    switch (d.type) {
+      case 'routine': a.setRoutine(routineTasks(d.name, a)); a.visible = true; return;
+      case 'place': { const p = V.resolve(d.target); a.strip = p.floor; a.x = p.x; a.y = p.y; a.visible = true; return; }
+      case 'goto': {
+        const p = V.resolve(d.target);
+        if (a === V.player) return V.player.walkTo(p.x, p.y, Math.sign(p.x - V.player.x) || 1);
+        a.talking = false;
+        // uzaktaki karakter ekran dışından, en yakın kapıdan girer (görüntüye özgü kısaltma)
+        if (d.via && a.strip === S9.World.strip && Math.abs(a.x - p.x) > 320) { const v = V.anchorPos(d.via); a.x = v.x; a.y = v.y; }
+        a.speed = 58; await a.goTo(p.x, p.y, Math.sign(V.player.x - p.x) || -1); a.speed = 44;
+        return;
+      }
+      case 'engage': a.engage(); a.restAnim = a.restAnim === 'point' ? 'idle' : a.restAnim; return;
+      case 'release': a.release(); if (a.restAnim === 'point') a.restAnim = 'idle'; return;
+      case 'pose': a.engage(); a.restAnim = d.pose; a.face = V.player.x > a.x ? 1 : -1; return;
+      case 'speaking': if (a) a.speaking = d.on; return;
+      case 'hide': a.visible = false; return;
+      case 'elevatorRide': return V.elevatorRide(d.to);
+    }
+  };
+
+  // ---------------------------------------------------------------- kurulum
+  V.boot = async function () {
+    const cv = document.getElementById('game');
+    cv.width = S9.W; cv.height = S9.H;
+    V.cv = cv; V.ctx = cv.getContext('2d'); V.ctx.imageSmoothingEnabled = false;
+    V.fit(); window.addEventListener('resize', V.fit);
+
+    D.init(window.S9DATA);
+    const ld = document.getElementById('loading');
+    await new Promise(r => setTimeout(r, 30));
+    S9.World.init(id => { ld.textContent = 'Hazırlanıyor… ' + id; });
+    V.vignette = makeVignette();
+    // aktörler
+    const sp = LAY().spawn, pos = (s) => ({ x: room(s.room).x0 + s.x, y: s.y });
+    const p0 = pos(sp.player); V.player = new S9.Player(p0.x, p0.y); V.player.face = 1;
+    ['selin', 'burak', 'elif', 'hasan'].forEach(id => {
+      const p = pos(sp[id]);
+      const n = new S9.NPC(id, S9.CAST[id], p.x, p.y, sp[id].floor, window.S9DATA.speakers[id]);
+      if (id === 'selin') { n.face = -1; n.restAnim = 'hold'; }
+      V.npcs.push(n);
+    });
+    S9.Stage.presenter = V;
+    Cmd.on('*', c => { if (c.type === 'moveDir' || c.type === 'moveTo' || c.type === 'stop') V.player.command(c); });
+    State.subscribe(V.onState);
+    S9.UI.init(V);
+    S9.Input.keyboard.attach(V);
+    S9.Input.pointer.attach(V);
+    ld.classList.add('hidden');
+    document.getElementById('title').classList.remove('hidden');
+    V.running = true; V.started = false;
+    requestAnimationFrame(V.loop);
+    document.getElementById('btn-start').onclick = () => V.start();
+    if (V.dev) document.getElementById('dev').classList.remove('hidden');
+  };
+
+  V.start = function () {
+    V.settings.reduced = document.getElementById('opt-reduced').checked;
+    V.settings.tts = document.getElementById('opt-tts').checked;
+    V.settings.sound = document.getElementById('opt-sound').checked;
+    S9.audio.init(); S9.audio.on = V.settings.sound; S9.audio.tts = V.settings.tts;
+    document.getElementById('title').classList.add('hidden');
+    document.getElementById('hud').classList.remove('hidden');
+    V.started = true;
+    D.start({ client: 'web-2d' }); // erişilebilirlik ayarları günlüğe yazılmaz
+  };
+
+  // Durum değişikliklerine görüntü tepkisi (ses, efekt). Mantığa geri yazmaz.
+  V.onState = function (path, s) {
+    if (path === 'world.cellRunning' && s.world.cellRunning) S9.audio.power();
+    if (path === 'world.floor') S9.World.strip = s.world.floor;
+    if (path === 'ui.ended' && s.ui.ended) { S9.UI.showEnd(); if (V.dev) V.renderDev(); }
+    S9.UI.onState(path, s);
+  };
+
+  V.locked = () => !V.started || State.s.ui.locked || !!State.s.ui.dialog || !!State.s.ui.choice || !!State.s.ui.panel || !!V.cinematic;
+
+  // ---------------------------------------------------------------- döngü
+  V.loop = function (now) {
+    const dt = Math.min(0.05, (now - (V.last || now)) / 1000); V.last = now;
+    if (V.running) { V.update(dt); V.render(); }
+    requestAnimationFrame(V.loop);
+  };
+
+  V.viewState = function () {
+    const s = State.s;
+    return { clock: s.clock, cellRunning: s.world.cellRunning, consoleBusy: s.world.consoleBusy, silentTrace: V.silentTrace,
+      elevFloor: s.world.floor, rec3Played: s.world.recorderPlayed, reduced: V.settings.reduced, roomDark: {} };
+  };
+
+  V.update = function (dt) {
+    const W = S9.World, pl = V.player, s = State.s;
+    W.t += dt;
+    if (!V.cinematic) { pl.update(dt, V.locked()); pl.strip = W.strip; }
+    V.npcs.forEach(n => n.update(dt, pl));
+    V.vs = V.viewState();
+    W.updateDoors(dt, pl, V.vs);
+    W.updateCamera(dt, pl.x);
+    // sessiz iz: mantık 0/1 der, görüntü yumuşak geçirir (yanıp sönme yok)
+    const tr = s.world.silentTrace;
+    V.silentTrace += (tr - V.silentTrace) * Math.min(1, dt * (tr > V.silentTrace ? 0.9 : 0.6));
+    if (!V.started || V.cinematic) return;
+    // bölgeleri bildir
+    const R = W.roomAt(pl.x), zones = [R.id];
+    for (const z in LAY().subzones) { const Z = LAY().subzones[z]; if (Z.room === R.id && pl.x > R.x0 + Z.fromX) zones.push(z); }
+    const key = zones.join('|');
+    if (key !== V.lastZones) { V.lastZones = key; Cmd.dispatch({ type: 'zones', zones }); }
+    // fırsat görünürlüğü
+    for (const id in LAY().opportunities) {
+      const p = V.objectPos(LAY().opportunities[id]);
+      if (p && p.floor === W.strip && p.x > W.camX + 16 && p.x < W.camX + S9.W - 16) Cmd.dispatch({ type: 'opportunityVisible', id });
+    }
+    // odak: en yakın kullanılabilir nesne
+    V.focus = null;
+    if (!V.locked()) {
+      let best = 1e9;
+      for (const id in LAY().objects) {
+        if (!D.isAvailable(id)) continue;
+        const p = V.objectPos(id);
+        if (!p || p.floor !== W.strip || (p.npc && (!p.npc.visible || p.npc.talking))) continue;
+        const d = Math.abs(p.x - pl.x);
+        if (d < p.range && d < best) { best = d; V.focus = Object.assign({ id }, p); }
+      }
+    }
+    // ses yatakları
+    const A = S9.audio;
+    A.setBed('hum', R.id === 'kazan' ? 0.9 : 0.55);
+    A.setBed('wind', R.outside ? 0.22 : 0.06);
+    A.setBed('fire', R.id === 'kazan' ? 0.35 : 0);
+    A.setBed('radio', R.id === 'vardiya' ? Math.max(0, 0.05 - Math.abs(pl.x - (R.x0 + 552)) / 6000) : 0);
+    A.setBed('trace', R.id === 'hucre' ? V.silentTrace * 0.8 : 0);
+    if (V.dev && (W.t % 0.5 < dt)) V.renderDev();
+  };
+
+  V.render = function () {
+    const g = V.ctx, W = S9.World, vs = V.vs || V.viewState();
+    if (V.cinematic) { V.cinematic.draw(g); return; }
+    g.fillStyle = '#05070b'; g.fillRect(0, 0, S9.W, S9.H);
+    W.drawRoomsBack(g, vs);
+    const camX = Math.round(W.camX);
+    V.npcs.filter(n => n.strip === W.strip && n.visible).concat([V.player]).sort((a, b) => a.y - b.y).forEach(e => e.draw(g, camX));
+    W.drawLighting(g, vs);
+    if (V.focus) drawMarker(g, Math.round(V.focus.x - camX), V.focus.my, W.t);
+    g.drawImage(V.vignette.c, 0, 0);
+  };
+
+  function drawMarker(g, x, y, t) {
+    const bob = V.settings.reduced ? 0 : Math.round(Math.sin(t * 3));
+    g.fillStyle = '#0b0f16'; g.fillRect(x - 4, y - 4 + bob, 9, 9);
+    g.fillStyle = '#ffd884';
+    for (let i = 0; i < 4; i++) { g.fillRect(x - i, y - 3 + i + bob, 1 + i * 2, 1); g.fillRect(x - i, y + 3 - i + bob, 1 + i * 2, 1); }
+    g.fillStyle = '#0b0f16'; g.fillRect(x, y + bob, 1, 1);
+  }
+
+  // Ekran noktası → dünya (tıklayıp yürüme için)
+  V.screenToWorld = function (clientX, clientY) {
+    const r = V.cv.getBoundingClientRect();
+    return { x: S9.World.camX + (clientX - r.left) / r.width * S9.W, y: (clientY - r.top) / r.height * S9.H };
+  };
+  V.objectAt = function (wx, wy) {
+    let best = null, bd = 1e9;
+    for (const id in LAY().objects) {
+      const p = V.objectPos(id);
+      if (!p || p.floor !== S9.World.strip || !D.isAvailable(id)) continue;
+      const top = p.npc ? p.npc.y - 62 : p.my - 10, bottom = p.npc ? p.npc.y : 200;
+      const d = Math.abs(p.x - wx);
+      if (d < 22 && wy > top && wy < bottom && d < bd) { bd = d; best = Object.assign({ id }, p); }
+    }
+    return best;
+  };
+
+  V.fit = function () {
+    const wrap = document.getElementById('wrap');
+    const s = Math.max(1, Math.min(window.innerWidth / S9.W, window.innerHeight / S9.H));
+    const fs = s >= 2 ? Math.floor(s) + (s - Math.floor(s) > 0.5 ? 0.5 : 0) : s;
+    wrap.style.width = Math.round(S9.W * fs) + 'px'; wrap.style.height = Math.round(S9.H * fs) + 'px';
+    document.documentElement.style.setProperty('--px', fs);
+  };
+
+  function makeVignette() {
+    const L = S9.canvas(S9.W, S9.H), g = L.ctx;
+    for (let y = 0; y < S9.H; y++) for (let x = 0; x < S9.W; x++) {
+      const dx = (x - S9.W / 2) / (S9.W / 2), dy = (y - S9.H / 2) / (S9.H / 2);
+      const a = Math.min(0.55, Math.max(0, Math.sqrt(dx * dx * 0.7 + dy * dy) - 0.75) * 0.9);
+      if (a > S9.bayer(x, y) * 0.6) { g.fillStyle = 'rgba(4,6,10,' + (a * 0.7).toFixed(2) + ')'; g.fillRect(x, y, 1, 1); }
+    }
+    return L;
+  }
+
+  // ---------------------------------------------------------------- asansör (siyah ekransız geçiş)
+  V.elevatorRide = async function (to) {
+    const W = S9.World, pl = V.player, from = W.strip, eA = W.elev[from], eB = W.elev[to];
+    const anim = async (e, a, b) => { const st = b > a ? 0.04 : -0.04; for (let t = a; st > 0 ? t < b : t > b; t += st) { e.open = t; await S9.wait(16); } e.open = b; };
+    await anim(eA, 0, 1); S9.audio.door();
+    await pl.walkTo(eA.x + 40, 216, 1); pl.face = -1;
+    await anim(eA, 1, 0); S9.audio.thunk();
+    await S9.wait(300);
+    const shaft = V.shaft || (V.shaft = paintShaft());
+    const t0 = performance.now(), dur = 3200;
+    S9.audio.setBed('motor', 0.25, 0.2);
+    await new Promise(res => {
+      V.cinematic = { draw: (g) => {
+        const k = Math.min(1, (performance.now() - t0) / dur);
+        const ease = k < 0.2 ? k * k / 0.4 : k > 0.8 ? 1 - (1 - k) * (1 - k) / 0.4 : k - 0.1;
+        drawShaft(g, shaft, (to === 'B' ? 1 : -1) * Math.round(ease * 520), pl, W.t);
+        if (k >= 1) res();
+      } };
+    });
+    S9.audio.setBed('motor', 0, 0.3); S9.audio.thunk();
+    W.strip = to; pl.x = eB.x + 40; pl.y = 216; pl.strip = to;
+    W.camX = W.roomAt(pl.x).x0; V.cinematic = null;
+    await S9.wait(250);
+    await anim(eB, 0, 1); S9.audio.door();
+    await pl.walkTo(eB.x + 110, 226, 1);
+    await anim(eB, 1, 0);
+  };
+
+  function paintShaft() {
+    const P = S9.PAL, p = S9.paint, r = S9.rng(404);
+    const L = S9.canvas(S9.W, 520), g = L.ctx;
+    p.rect(g, 0, 0, S9.W, 520, '#121820');
+    for (let x = 0; x < S9.W; x += 64) for (let y = 0; y < 520; y += 52) p.panel(g, r, x + 2, y + 2, 60, 48, { base: '#1d2530', rust: r() < 0.4 ? 3 : 0 });
+    [150, 362].forEach(x => { p.rect(g, x, 0, 12, 520, P.steel2); p.rect(g, x, 0, 1, 520, P.steel4); for (let y = 0; y < 520; y += 26) p.rect(g, x - 2, y, 16, 3, P.steel3); });
+    p.vpipe(g, r, 60, 0, 520, 8, P.rust2, { clampEvery: 52 }); p.vpipe(g, r, 440, 0, 520, 6, P.steel5, { clampEvery: 52 });
+    p.rect(g, 0, 250, S9.W, 18, P.steel3); p.rect(g, 0, 250, S9.W, 2, P.steel6); p.rect(g, 0, 266, S9.W, 2, P.ink);
+    for (let x = 0; x < S9.W; x += 8) p.rect(g, x, 256, 4, 3, x % 16 ? P.ink : P.warm1);
+    return L;
+  }
+  function drawShaft(g, L, off, pl, t) {
+    const P = S9.PAL, p = S9.paint;
+    const y = ((-off % 520) + 520) % 520;
+    g.drawImage(L.c, 0, -y); g.drawImage(L.c, 0, 520 - y);
+    p.rect(g, 250, 0, 1, 60, '#4a5262'); p.rect(g, 262, 0, 1, 60, '#4a5262');
+    const cx = 196, cy = 60, cw = 120, ch = 170;
+    p.rect(g, cx - 4, cy - 6, cw + 8, 6, P.steel4); p.rect(g, cx - 4, cy - 6, cw + 8, 1, P.steel7);
+    p.rect(g, cx, cy, cw, ch, '#3a3128');
+    for (let i = 0; i < cw; i += 10) p.rect(g, cx + i, cy, 1, ch, '#33291f');
+    p.rect(g, cx + 10, cy + 4, cw - 20, 3, P.warm4);
+    p.rect(g, cx, cy + ch - 12, cw, 12, P.steel3); p.rect(g, cx, cy + ch - 12, cw, 1, P.steel6);
+    p.rect(g, cx - 4, cy, 4, ch, P.steel2); p.rect(g, cx + cw, cy, 4, ch, P.steel2);
+    pl.sprite.draw(g, 'idle', t, cx + cw / 2, cy + ch - 10, true, 2);
+    g.globalCompositeOperation = 'multiply';
+    g.fillStyle = 'rgb(120,130,160)'; g.fillRect(0, 0, cx - 4, S9.H); g.fillRect(cx + cw + 4, 0, S9.W, S9.H);
+    g.globalCompositeOperation = 'source-over';
+  }
+
+  // ---------------------------------------------------------------- geliştirici paneli (adaya görünmez)
+  V.toggleDev = function () { V.dev = !V.dev; document.getElementById('dev').classList.toggle('hidden', !V.dev); if (V.dev) V.renderDev(); };
+  V.renderDev = function () {
+    const d = document.getElementById('dev-body'); if (!d) return;
+    const s = State.s, ev = S9.EventLog.events, evid = S9.Rules.evaluate(ev);
+    d.innerHTML = '<h4>Hikâye durumu</h4><pre>' + JSON.stringify({ sceneId: s.sceneId, clock: State.clockStr(), world: s.world, flags: s.flags, notebook: s.notebook.map(n => n.id), archive: s.archiveFound }, null, 1) + '</pre>' +
+      '<h4>Olay günlüğü (' + ev.length + ')</h4><pre class="ev">' + ev.slice(-14).map(e => e.seq + ' ' + e.sceneId + ' ' + e.kind + ' ' + e.eventId + ' ' + JSON.stringify(e.data)).join('\n') + '</pre>' +
+      '<h4>Kanıtlar (Sahne 2 kuralları; güçler yer tutucu)</h4><pre>' + evid.map(x => x.trait + ' ' + x.dir + ' ' + x.strength + (x.flag ? ' [' + x.flag + ']' : '') + ' ← ' + x.rule).join('\n') + '</pre>';
+  };
+  // Farklı dalları hızlıca görmek için: hikâye durumunu kurup asansöre bindirir.
+  V.devJump = function (variant) {
+    if (!V.started) V.start();
+    const DATA = window.S9DATA, set = (k, v) => State.set('flags.' + k, v);
+    DATA.triggers.forEach(t => { if (t.id === 'briefing' || t.id === 'enterLab') t.done = true; });
+    ['briefingDone', 'scene2Done', 'reportSent'].forEach(k => set(k, true));
+    set('calibErrorResolved', variant === 'fixed'); set('informedAM6', variant === 'am6'); set('jointFixPending', variant === 'am6');
+    State.set('world.cellRunning', true); State.set('sceneId', 'S2');
+    S9.EventLog.record('DEV_JUMP', 'dev_jump', { variant });
+    const k = room('koridor'); V.player.x = k.x0 + 540; V.player.y = 226; S9.World.camX = k.x0 + 128;
+    setTimeout(() => Cmd.dispatch({ type: 'interact', objectId: 'elevatorA' }), 100);
+  };
+
+  S9.View = V;
+  window.addEventListener('load', () => V.boot());
+})(window.S9);
+
+</script>
+</body>
+</html>

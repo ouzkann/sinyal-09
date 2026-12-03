@@ -13,3 +13,4 @@ sessions/
 candidate-data/
 Thumbs.db
 .DS_Store
+.superstack/
