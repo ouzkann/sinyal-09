@@ -23,12 +23,32 @@
   }
 
   // Bir ışığın piksel katkısını hesaplayan ortak fonksiyon.
-  function bakeInto(buf, w, h, lights, ambient, mode) {
+  // Yön katmanı varsa (nrm): ışığın yüzeye geliş açısı hesaba katılır (Lambert).
+  // NM.lit: açının etkisi (0 = yok, 1 = tam). NM.gain: ortalama parlaklığı eskisine yakın tutar.
+  const NM = { lit: 1.0, gain: 2.2, z: 26, ambUp: 0.55, amb: 0.75 };
+  S9.NM = NM;
+  function lambert(nrm, x, y, w, L) {
+    const i = (y * w + x) * 3;
+    let dx = L.x - x, dy = L.y - y, dz = L.z == null ? NM.z : L.z;
+    const d = Math.hypot(dx, dy, dz) || 1;
+    const dot = (nrm[i] * dx + nrm[i + 1] * dy + nrm[i + 2] * dz) / d;
+    return ((1 - NM.lit) + NM.lit * Math.max(0, dot)) * NM.gain;
+  }
+
+  function bakeInto(buf, w, h, lights, ambient, mode, nrm) {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       let R = mode === 'mul' ? ambient[0] : 0, G = mode === 'mul' ? ambient[1] : 0, B = mode === 'mul' ? ambient[2] : 0;
+      if (nrm && mode === 'mul') {
+        // ortam ışığı yukarıdan ve önden gelir: yukarı bakan yüzeyler biraz daha aydınlık
+        const i = (y * w + x) * 3;
+        const up = Math.max(0, -nrm[i + 1] * 0.55 + nrm[i + 2] * 0.835);
+        const k = (1 - NM.ambUp) + NM.ambUp * up * 1.15;
+        R *= k; G *= k; B *= k;
+      }
       for (const L of lights) {
         if (mode === 'mul') {
-          const f = falloff(L, x - L.x, y - L.y) * L.int;
+          let f = falloff(L, x - L.x, y - L.y) * L.int;
+          if (nrm && f > 0) f *= lambert(nrm, x, y, w, L);
           if (f > 0) { R += L.c[0] * f; G += L.c[1] * f; B += L.c[2] * f; }
         } else {
           // çekirdek parıltı
@@ -56,11 +76,11 @@
     }
   }
 
-  S9.bakeLights = function (w, h, lights, ambient, windows) {
+  S9.bakeLights = function (w, h, lights, ambient, windows, nrm) {
     const L = lights.map(l => Object.assign({}, l, { c: S9.hex(l.color) }));
     const mul = S9.canvas(w, h), add = S9.canvas(w, h);
     const im1 = mul.ctx.createImageData(w, h), im2 = add.ctx.createImageData(w, h);
-    bakeInto(im1.data, w, h, L, S9.hex(ambient), 'mul');
+    bakeInto(im1.data, w, h, L, S9.hex(ambient).map(c => nrm ? c * NM.amb : c), 'mul', nrm);
     bakeInto(im2.data, w, h, L, null, 'add');
     // pencere camı: dış dünya kendi ışığıyla görünür, iç lambalar cama vurmaz
     (windows || []).forEach(wd => {

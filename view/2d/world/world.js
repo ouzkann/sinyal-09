@@ -23,7 +23,11 @@
         const L = S9.canvas(R.w, S9.H);
         R.paint(L.ctx, S9.rng(seed++ * 977), R.w);
         R.layer = L;
-        R.baked = S9.bakeLights(R.w, S9.H, R.lights, R.ambient, R.windows);
+        // Yön katmanlı ışık denemesi: şimdilik yalnızca vardiya odası. Adrese ?isik=eski eklenirse kapalı.
+        R.normals = (S9.NORMAL_ROOMS.includes(id) && S9.normalLightOn()) ? S9.buildNormals(L.c, R.w, S9.H) : null;
+        R.baked = S9.bakeLights(R.w, S9.H, R.lights, R.ambient, R.windows, R.normals);
+        // karşılaştırma için bugünkü ışık da hazırda tutulur (L tuşu)
+        if (R.normals) R.bakedAlt = S9.bakeLights(R.w, S9.H, R.lights, R.ambient, R.windows);
         x += R.w;
         this.list[s].push(R);
         this.rooms[id] = R;
