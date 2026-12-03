@@ -25,7 +25,7 @@
   // Bir ışığın piksel katkısını hesaplayan ortak fonksiyon.
   // Yön katmanı varsa (nrm): ışığın yüzeye geliş açısı hesaba katılır (Lambert).
   // NM.lit: açının etkisi (0 = yok, 1 = tam). NM.gain: ortalama parlaklığı eskisine yakın tutar.
-  const NM = { lit: 1.0, gain: 2.2, z: 26, ambUp: 0.55, amb: 0.75 };
+  const NM = { lit: 1.0, gain: 2.2, z: 26, ambUp: 0.55, amb: 0.75, flatAmb: 0.82 };
   S9.NM = NM;
   function lambert(nrm, x, y, w, L) {
     const i = (y * w + x) * 3;
@@ -120,29 +120,23 @@
     this.glow = S9.canvas(S9.W, S9.H);
   };
   // room.baked = {mul, add}; dyn = [{x,y,r,color,int,k}] (k: 0..1 anlık yoğunluk)
-  S9.Lighting.prototype.apply = function (g, room, camX, dyn, darkness) {
+  // Çarpım tamponunu hazırlar. baked: hangi pişirme kullanılacak (oda yüzeyi için yön katmanlı,
+  // karakterler ve öndeki duvarlar için düz). Oda dışında kalan alan ortam rengiyle doldurulur.
+  S9.Lighting.prototype.mulBuf = function (room, camX, dyn, darkness, baked) {
     const b = this.buf.ctx;
     b.globalCompositeOperation = 'source-over';
     b.globalAlpha = 1;
-    b.drawImage(room.baked.mul.c, -Math.round(camX - room.x0), 0);
+    b.fillStyle = S9.rgb(S9.hex(room.ambient).map(c => c * 0.8));
+    b.fillRect(0, 0, S9.W, S9.H);
+    b.drawImage(baked.mul.c, -Math.round(camX - room.x0), 0);
     b.globalCompositeOperation = 'lighter';
-    const gl = this.glow.ctx;
-    gl.globalCompositeOperation = 'source-over';
-    gl.clearRect(0, 0, S9.W, S9.H);
-    gl.drawImage(room.baked.add.c, -Math.round(camX - room.x0), 0);
-    gl.globalCompositeOperation = 'lighter';
     for (const L of dyn) {
       if (L.k <= 0.01) continue;
       const sp = S9.lightSprite(L);
       b.globalAlpha = S9.clamp(L.k, 0, 1);
       b.drawImage(sp.c, Math.round(L.x - camX - L.r), Math.round(L.y - L.r));
-      if (L.glow) {
-        const gs = S9.lightSprite({ r: L.glow, color: L.color, type: 'radial', int: L.glowInt || 0.6 });
-        gl.globalAlpha = S9.clamp(L.k, 0, 1);
-        gl.drawImage(gs.c, Math.round(L.x - camX - L.glow), Math.round(L.y - L.glow));
-      }
     }
-    b.globalAlpha = 1; gl.globalAlpha = 1;
+    b.globalAlpha = 1;
     // ek karartma (elektrik kesintisi vb.)
     if (darkness > 0) {
       b.globalCompositeOperation = 'multiply';
@@ -150,11 +144,24 @@
       b.fillRect(0, 0, S9.W, S9.H);
     }
     b.globalCompositeOperation = 'source-over';
-    g.globalCompositeOperation = 'multiply';
-    g.drawImage(this.buf.c, 0, 0);
-    g.globalCompositeOperation = 'lighter';
-    g.drawImage(this.glow.c, 0, 0);
-    g.globalCompositeOperation = 'source-over';
+    return this.buf.c;
+  };
+
+  // Parıltı tamponu: lamba çekirdekleri ve zemindeki ıslak yansımalar (eklemeli).
+  S9.Lighting.prototype.glowBuf = function (room, camX, dyn) {
+    const gl = this.glow.ctx;
+    gl.globalCompositeOperation = 'source-over';
+    gl.clearRect(0, 0, S9.W, S9.H);
+    gl.drawImage(room.baked.add.c, -Math.round(camX - room.x0), 0);
+    gl.globalCompositeOperation = 'lighter';
+    for (const L of dyn) {
+      if (L.k <= 0.01 || !L.glow) continue;
+      const gs = S9.lightSprite({ r: L.glow, color: L.color, type: 'radial', int: L.glowInt || 0.6 });
+      gl.globalAlpha = S9.clamp(L.k, 0, 1);
+      gl.drawImage(gs.c, Math.round(L.x - camX - L.glow), Math.round(L.y - L.glow));
+    }
+    gl.globalAlpha = 1; gl.globalCompositeOperation = 'source-over';
+    return this.glow.c;
   };
 })(window.S9);
 

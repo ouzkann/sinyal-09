@@ -56,11 +56,11 @@
       const t = (y - 200) / 40;
       p.rect(g, 0, y, w, 1, S9.shade(base, 0.78 + t * 0.32));
     }
-    // levha ekleri ve perçinler
-    for (let x = 0; x < w; x += 64) {
-      p.rect(g, x, 200, 1, 41, S9.shade(base, 0.6));
-      for (let y = 204; y < 240; y += 9) p.px(g, x + 3, y, S9.shade(base, 1.3));
-    }
+    // levha ekleri ve perçinler perspektifle her karede çizilir (S9.Depth.drawFloorLines)
+    // duvar dibi gölgesi: duvarla zeminin birleştiği yer koyulaşır
+    for (let i = 0; i < 8; i++) { g.globalAlpha = 0.07 * (8 - i); p.rect(g, 0, 199 - i, w, 1, P.ink); }
+    for (let i = 0; i < 5; i++) { g.globalAlpha = 0.09 * (5 - i); p.rect(g, 0, 200 + i, w, 1, P.ink); }
+    g.globalAlpha = 1;
     p.rect(g, 0, 218, w, 1, S9.shade(base, 0.7));
     p.grain(g, r, 0, 200, w, 40, base, 0.09);
     // aşınma lekeleri (ıslak zemin)
@@ -76,13 +76,7 @@
     p.rect(g, 0, 247, w, 41, P.ink);
     p.rect(g, 0, 247, w, 5, P.steel1);
     p.rect(g, 0, 252, w, 1, P.deep);
-    for (let x = 30; x < w; x += 120) {
-      p.rect(g, x, 252, 14, 36, P.steel1);
-      p.rect(g, x, 252, 1, 36, P.steel3);
-      p.rect(g, x + 13, 252, 1, 36, P.ink);
-      p.line(g, x + 14, 258, x + 60, 286, 2, P.night);
-      p.line(g, x, 258, x - 46, 286, 2, P.night);
-    }
+    // taşıyıcı dikmeler önde durduğu için her karede paralaksla çizilir (S9.Depth.drawUnderframe)
     p.rect(g, 0, 266, w, 2, P.night);
   };
 

@@ -14,7 +14,6 @@
       K.ceiling(g, r, w);
       K.wall(g, r, w, { base: '#303b4a', columns: [292, 474] });
       K.floor(g, r, w);
-      K.edgeWall(g, r, 0, 'L');
       this.windows = [K.window(g, r, 28, 50, 252, 98, { panes: 3 })];
       K.radiator(g, r, 54, 158, 10);
       // vardiya panosu + saat
@@ -73,7 +72,6 @@
       p.rect(g, 720, 146, 18, 6, P.ink); p.rect(g, 724, 158, 10, 10, P.steel2); p.rect(g, 726, 166, 6, 4, '#d8d2c4');
       for (let i = 0; i < 26; i += 4) { p.rect(g, 716 + i, 150 + (i >> 1), 2, 3, P.warm3); p.rect(g, 718 + i, 151 + (i >> 1), 2, 3, P.ink); }
       p.rect(g, 713, 130, 34, 9, '#e8e2d0'); p.text(g, 'ARIZALI', 717, 132, P.red2);
-      K.doorFrame(g, r, 752, 'LAB');
     },
     lights: [
       { x: 150, y: 100, r: 170, color: '#7d90ae', int: 0.55, squash: 0.8 },
@@ -154,7 +152,6 @@
       this.windows = [K.window(g, r, 604, 52, 128, 90, { panes: 2 })];
       K.radiator(g, r, 626, 160, 8);
       K.elecBox(g, r, 236, 62, 40, 30, [P.cyan2, P.warm3]);
-      K.doorFrame(g, r, 752, 'KORİDOR');
       p.rect(g, 0, 92, 6, 108, P.steel4); p.rect(g, 5, 92, 1, 108, P.ink);
     },
     lights: [
@@ -219,7 +216,6 @@
       p.rect(g, 530, 92, 68, 108, P.ink);
       p.rect(g, 556, 74, 18, 8, P.ink); // kat göstergesi (dinamik)
       p.rect(g, 606, 134, 10, 22, P.steel4); p.rect(g, 606, 134, 10, 1, P.steel7);
-      K.edgeWall(g, r, 626, 'R');
     },
     lights: [
       { x: 90, y: 104, r: 130, color: '#ffb766', int: 1.5, glow: 10, glowInt: 0.7, reflect: { y0: 204, y1: 238, w: 12, int: 0.35 } },
@@ -244,7 +240,6 @@
       K.ceiling(g, r, w, { pipes: [{ y: 8, th: 7, col: P.rust2 }, { y: 19, th: 5, col: P.steel5 }, { y: 27, th: 6, col: P.steel4 }] });
       K.wall(g, r, w, { base: '#28303b', panelW: 48, panelH: 54, rustChance: 0.55, columns: [180, 400] });
       K.floor(g, r, w, { base: '#2c3440' });
-      K.edgeWall(g, r, 0, 'L');
       p.rect(g, 24, 84, 80, 116, P.steel1); p.rrect(g, 26, 86, 76, 114, 4, P.steel3); p.rect(g, 30, 92, 68, 108, P.ink);
       p.rect(g, 56, 76, 18, 8, P.ink);
       p.vpipe(g, r, 140, 36, 160, 7, P.steel5); p.elbow(g, 147, 60, 6, P.rust2, 'ld');
@@ -255,7 +250,6 @@
       p.rect(g, 251, 138, 7, 5, P.ink); p.rect(g, 252, 139, 2, 2, P.steel5); p.rect(g, 255, 139, 2, 2, P.steel5);
       p.sign(g, 300, 118, 'KAZAN DAİRESİ');
       p.text(g, '->', 360, 132, P.warm3);
-      K.doorFrame(g, r, 512, 'HÜCRE');
       p.hpipe(g, r, 0, 172, 236, 5, P.steel4, { clampEvery: 60 });
     },
     lights: [
@@ -292,7 +286,6 @@
       K.clockFace(g, 568, 74);
       p.rect(g, 576, 84, 1, 6, P.steel6); p.rect(g, 575, 90, 3, 2, P.warm1); // kurma anahtarı ipte
       K.locker(g, r, 548, 116, 30, 80, P.steel4);
-      K.doorFrame(g, r, 592, 'KAZAN');
     },
     lights: [
       { x: 150, y: 50, r: 160, color: '#b9d2dc', int: 0.6, type: 'cone', spread: 1.6, glow: 8, glowInt: 0.25 },
@@ -381,7 +374,6 @@
       p.rect(g, 790, 182, 16, 3, P.wood2); p.rect(g, 792, 185, 2, 11, P.wood1); p.rect(g, 802, 185, 2, 11, P.wood1);
       p.rect(g, 740, 92, 1, 16, P.steel2); p.rect(g, 736, 108, 9, 2, P.steel3); p.rect(g, 737, 110, 7, 9, P.warm4); p.rect(g, 736, 119, 9, 2, P.steel3); p.rect(g, 739, 111, 3, 7, P.warm5);
       K.wallLamp(g, 420, 92); K.wallLamp(g, 600, 92);
-      K.edgeWall(g, r, 866, 'R');
     },
     lights: [
       { x: 420, y: 100, r: 110, color: '#ffb766', int: 0.95, glow: 10, glowInt: 0.7, reflect: { y0: 204, y1: 238, w: 12, int: 0.3 } },

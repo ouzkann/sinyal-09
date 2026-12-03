@@ -179,9 +179,16 @@
     if (V.cinematic) { V.cinematic.draw(g); return; }
     g.fillStyle = '#05070b'; g.fillRect(0, 0, S9.W, S9.H);
     W.drawRoomsBack(g, vs);
+    W.drawLighting(g, vs, 'bg');
     const camX = Math.round(W.camX);
-    V.npcs.filter(n => n.strip === W.strip && n.visible).concat([V.player]).sort((a, b) => a.y - b.y).forEach(e => e.draw(g, camX));
-    W.drawLighting(g, vs);
+    for (const wl of S9.Depth.walls(W)) {
+      if (!S9.Depth.geom(wl, camX).onScreen) continue;
+      W.drawFrontLit(g, vs, (f) => S9.Depth.drawWall(f, wl, camX, vs), S9.Depth.facingRoom(wl, W, camX));
+    }
+    W.drawFrontLit(g, vs, (f) => {
+      V.npcs.filter(n => n.strip === W.strip && n.visible).concat([V.player]).sort((a, b) => a.y - b.y).forEach(e => e.draw(f, camX));
+    });
+    W.drawLighting(g, vs, 'glow');
     if (V.focus) drawMarker(g, Math.round(V.focus.x - camX), V.focus.my, W.t);
     g.drawImage(V.vignette.c, 0, 0);
   };
