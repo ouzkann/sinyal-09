@@ -34,6 +34,10 @@
     UI.dlg.classList.remove('hidden');
     UI.dlg.dataset.who = d.who;
     UI.name.textContent = d.speaker;
+    // konuşanın portresi (varsa)
+    const pic = S9.IMAGES && S9.IMAGES['portre_' + d.who];
+    const pe = document.getElementById('dlg-portrait');
+    if (pe) { if (pic) { if (pe.src !== pic) pe.src = pic; UI.dlg.classList.add('has-portrait'); } else UI.dlg.classList.remove('has-portrait'); }
     UI.more.style.visibility = 'hidden';
     UI.full = d.text; UI.typing = true;
     let i = 0;

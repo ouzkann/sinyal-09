@@ -16,9 +16,9 @@ def hx(c): return np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], float) / 25
 
 LOOK = {
     'selin': {'sac': hx('#2a1a14'), 'atki': hx('#5f6873'), 'ceket': hx('#8e3f2a'), 'pantolon': hx('#55543f'),
-              'ten': hx('#c08a66'), 'bot': None, 'koyu': None, 'bun': True, 'headset': False, 'stubble': False},
+              'ten': hx('#c08a66'), 'bot': None, 'koyu': None, 'bun': True, 'headset': False, 'stubble': False, 'earring': True, 'curls': True},
     'burak': {'sac': hx('#17120f'), 'atki': hx('#2c3a2f'), 'ceket': hx('#4f6150'), 'pantolon': hx('#2f343b'),
-              'ten': hx('#b07a5a'), 'bot': hx('#3e3129'), 'koyu': None, 'bun': False, 'headset': True, 'stubble': True},
+              'ten': hx('#b07a5a'), 'bot': hx('#3e3129'), 'koyu': None, 'bun': False, 'headset': True, 'stubble': True, 'brows': True},
 }[who]
 
 def recolor(rgb, target, ref):
@@ -97,6 +97,11 @@ for fi in range(N):
     for r in ('sac', 'atki', 'ceket', 'pantolon', 'ten', 'bot', 'koyu'):
         tgt = LOOK.get(r)
         sel = (reg == r) & (f[..., 3] > 0)
+        if r in ('atki', 'ceket'):  # baş hizasında yalnız gerçekten atkı/ceket renginde olanlar boyanır (kulak tenine sızmasın)
+            hh = np.array(Image.fromarray(f[..., :3]).convert('HSV')).astype(float)
+            Hd, Sd = hh[..., 0] / 255 * 360, hh[..., 1] / 255
+            true_col = ((Hd < 12) | (Hd > 340)) & (Sd > 0.5) if r == 'atki' else (Hd > 22) & (Hd < 50) & (Sd > 0.55)
+            sel &= (rel > 0.235) | true_col
         if r == 'ceket':  # yansıtıcı bant gri kalsın
             mx = rgb.max(-1); mn = rgb.min(-1); sat = (mx - mn) / np.maximum(mx, 1e-3)
             sel &= ~((sat < 0.3) & (mx > 0.55))
@@ -104,13 +109,51 @@ for fi in range(N):
         ref = np.median(rgb[sel], axis=0)
         rgb[sel] = recolor(rgb[sel], tgt, ref)
     f[..., :3] = np.clip(rgb * 255, 0, 255).astype(np.uint8)
-    # sakal gölgesi
-    if LOOK['stubble']:
-        skin = (reg == 'ten') & (rel < 0.3)
-        if skin.any():
-            ys2 = np.nonzero(skin)[0]; jaw = np.percentile(ys2, 70)
-            sel = skin & (np.arange(Hh)[:, None] > jaw)
-            f[sel, :3] = (f[sel, :3] * np.array([0.72, 0.72, 0.8])).astype(np.uint8)
+    # yüz: göz, kulak ve çene yerleri (ten bölgesinden)
+    face = (reg == 'ten') & (rel < 0.3)
+    fy, fx = np.nonzero(face)
+    if len(fy):
+        fx_med = np.median(fx)
+        ear = face & (np.arange(Wf)[None, :] < fx_med - (22 if not front else 999))
+        frontface = face & ~ear
+        ffy, ffx = np.nonzero(frontface)
+        lum = f[..., :3].astype(float).mean(-1)
+        # göz: yüzün üst yarısında, önde kalan en koyu küçük bölge
+        top_y, bot_y = ffy.min(), ffy.max()
+        eye_zone = np.zeros_like(face); eye_zone[int(top_y + (bot_y - top_y) * 0.25):int(top_y + (bot_y - top_y) * 0.55), :] = True
+        cand = eye_zone & (lum < 70) & (f[..., 3] > 0) & (np.arange(Wf)[None, :] > fx_med - 5)
+        ey_, ex_ = np.nonzero(cand)
+        eye = (int(np.median(ey_)), int(np.median(ex_))) if len(ey_) else None
+        if LOOK['stubble']:
+            jaw = frontface & (np.arange(Hh)[:, None] > top_y + (bot_y - top_y) * 0.62)
+            jy, jx = np.nonzero(jaw)
+            for y, x in zip(jy, jx):
+                depth = (y - (top_y + (bot_y - top_y) * 0.62)) / max(1, (bot_y - top_y) * 0.38)
+                if ((x // 3 + y // 3) % 2 == 0) or depth > 0.55:
+                    f[y, x, :3] = (f[y, x, :3] * np.array([0.68, 0.68, 0.76])).astype(np.uint8)
+        if LOOK.get('brows') and ear.any() and not front:
+            # kaş: göz kulakla aynı hizada; yüzün önünden geriye
+            ery = int(np.median(np.nonzero(ear)[0]))
+            row = frontface[ery - 6]
+            fxs = np.nonzero(row)[0]
+            ey, ex = ery - 6, (int(fxs.max()) - 16 if len(fxs) else int(fx_med))
+            for t in range(-14, 13):
+                yy = ey - 13 - (1 if t > 4 else 0); xx = ex + t
+                f[yy:yy + 4, xx, :3] = (22, 16, 14); f[yy:yy + 4, xx, 3] = 255
+        if LOOK.get('earring') and ear.any():
+            ry, rx = np.nonzero(ear); ly = ry.max(); lx = int(np.median(rx[ry > ly - 6]))
+            for dy in range(0, 7):
+                for dx in range(-3, 4):
+                    if dx * dx + (dy - 3) ** 2 <= 9:
+                        f[ly + 2 + dy, lx + dx, :3] = (232, 190, 90) if dy < 3 else (170, 120, 40); f[ly + 2 + dy, lx + dx, 3] = 255
+        if LOOK.get('curls'):
+            hy, hx = np.nonzero((reg == 'sac') & (f[..., 3] > 0))
+            for y, x in zip(hy, hx):
+                hsh = ((x * 73856093) ^ (y * 19349663)) & 1023   # düzensiz dağılım
+                if hsh < 14 and x % 3 == 0 and y % 3 == 0:     # kıvrım: küçük parlak yay + altında gölge
+                    f[y, x:x + 3, :3] = np.clip(f[y, x, :3].astype(int) + 42, 0, 255)
+                    f[y + 1, x + 2:x + 4, :3] = (f[y + 1, x + 2, :3] * 0.6).astype(np.uint8)
+        LOOK['_ear'] = (int(np.median(np.nonzero(ear)[0])), int(np.median(np.nonzero(ear)[1]))) if ear.any() else None
     # kulaklık: başın üstünden geçen bant + kulak üstünde yastık
     if LOOK['headset']:
         hair = (reg == 'sac') | ((reg == 'ten') & (rel < 0.3))
@@ -123,6 +166,7 @@ for fi in range(N):
                 x = cx + t; y = int(hy0 + 3 + (t / 26) ** 2 * 20)
                 if 0 <= x < Wf: f[y:y + 5, x, :3] = band + (25 if t < 0 else 0); f[y:y + 5, x, 3] = 255
             ex = cx - (0 if front else 4); ey = int(hy0 + 30)
+            if LOOK.get('_ear') and not front: ey, ex = LOOK['_ear']; ey -= 2
             for dy in range(-11, 12):
                 for dx in range(-9, 10):
                     if dx * dx / 81 + dy * dy / 121 <= 1:

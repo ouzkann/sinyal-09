@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>SİNYAL 09 · Dikey kesit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root { --px: 3; --warm: #ffd884; --warm2: #f2b049; --ink: #0a0d13; --panel: rgba(14, 18, 26, 0.92); --line: #3b4656; }
 * { box-sizing: border-box; }
@@ -16,8 +17,10 @@ body { display: flex; align-items: center; justify-content: center; }
 
 /* başlık */
 #title, #endcard, #slicecard { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(5,7,11,.35), rgba(5,7,11,.85)); }
+#title { justify-content: flex-end; padding-right: 4%; background: linear-gradient(90deg, rgba(5,7,11,0) 35%, rgba(5,7,11,.55) 70%, rgba(5,7,11,.8)); }
+#title .t-card { min-width: 19em; }
 .t-card { background: var(--panel); border: 1px solid var(--line); box-shadow: 0 0 0 1px #000, 0 1.2em 3em rgba(0,0,0,.6); padding: 1.6em 2.2em; text-align: center; min-width: 22em; }
-.t-card h1 { margin: 0; font-size: 2.6em; letter-spacing: .32em; font-weight: 700; color: #eef3f8; text-indent: .32em; }
+.t-card h1 { font-family: 'Pixelify Sans', 'Segoe UI', system-ui, sans-serif; margin: 0; font-size: 2.6em; letter-spacing: .32em; font-weight: 700; color: #eef3f8; text-indent: .32em; }
 .t-card h2 { margin: 0 0 .4em; font-size: 1.4em; }
 .t-sub { margin: .2em 0 1.2em; color: var(--warm2); letter-spacing: .15em; font-size: .9em; }
 .t-opts { display: flex; flex-direction: column; gap: .45em; align-items: flex-start; margin: 0 auto 1.2em; width: fit-content; font-size: .9em; color: #c4cdd8; }
@@ -27,8 +30,14 @@ body { display: flex; align-items: center; justify-content: center; }
 .t-keys { margin: 1.2em 0 0; color: #7a8798; font-size: .72em; }
 
 /* diyalog */
-#dialog { position: absolute; left: 6%; right: 6%; bottom: 3.5%; background: var(--panel); border: 1px solid var(--line); border-top: 2px solid #8a6a3a; padding: .7em 1.1em .9em; min-height: 4.6em; cursor: pointer; box-shadow: 0 .5em 2em rgba(0,0,0,.5); }
-#dlg-name { position: absolute; top: -1.15em; left: .9em; background: #1b222d; border: 1px solid var(--line); border-bottom: none; padding: .1em .7em; font-size: .78em; color: var(--warm); letter-spacing: .06em; }
+/* diyalog: piksel çerçeve (kat kat düz gölge), solda konuşanın portresi; replik metni okunur yazı tipinde kalır */
+#dialog { position: absolute; left: 6%; right: 6%; bottom: 3.5%; background: linear-gradient(#121822f2, #0c1018f2); border: 0; padding: .7em 1.1em .9em; min-height: 4.6em; cursor: pointer;
+  box-shadow: 0 0 0 .2em #05070b, 0 0 0 .4em #3b4656, 0 0 0 .55em #5d6b80, 0 0 0 .75em #05070b, 0 .6em 2em rgba(0,0,0,.55); }
+#dialog.has-portrait { padding-left: 7.6em; }
+#dlg-portrait { position: absolute; left: .55em; top: 50%; transform: translateY(-50%); width: 6.2em; height: auto; image-rendering: pixelated; image-rendering: crisp-edges;
+  background: #0a0e15; box-shadow: 0 0 0 .15em #05070b, 0 0 0 .3em #3b4656, inset 0 0 1.2em rgba(0,0,0,.6); }
+#dialog:not(.has-portrait) #dlg-portrait { display: none; }
+#dlg-name { font-family: 'Pixelify Sans', 'Segoe UI', system-ui, sans-serif; font-weight: 700; letter-spacing: .08em; position: absolute; top: -1.15em; left: .9em; background: #1b222d; border: 1px solid var(--line); border-bottom: none; padding: .1em .7em; font-size: .78em; color: var(--warm); letter-spacing: .06em; }
 #dialog[data-who="player"] #dlg-name { color: #b9c6d6; }
 #dlg-text { font-size: 1em; line-height: 1.45; min-height: 2.9em; }
 #dlg-more { position: absolute; right: .8em; bottom: .3em; color: var(--warm2); font-size: .8em; animation: bob 1.2s ease-in-out infinite; }
@@ -151,6 +160,7 @@ body { display: flex; align-items: center; justify-content: center; }
   <div id="toast"></div>
 
   <div id="dialog" class="hidden">
+    <img id="dlg-portrait" alt="">
     <div id="dlg-name"></div>
     <div id="dlg-text"></div>
     <div id="dlg-more">▾</div>
