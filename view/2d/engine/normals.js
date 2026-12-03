@@ -47,7 +47,7 @@
     return out;
   };
 
-  S9.NORMAL_ROOMS = ['vardiya'];
+  S9.NORMAL_ROOMS = ['lab', 'koridor', 'altgecit', 'hucre', 'kazan']; // üretilmiş görselli odalar hariç
   S9.normalLightOn = function () {
     try { return new URLSearchParams(location.search).get('isik') !== 'eski'; } catch (e) { return true; }
   };
@@ -60,7 +60,7 @@
       if (!R || !R.bakedAlt) return;
       const t = R.baked; R.baked = R.bakedAlt; R.bakedAlt = t; R.oldLight = !R.oldLight;
     });
-    const R = S9.World.rooms.vardiya;
+    const R = S9.World.rooms[S9.NORMAL_ROOMS[0]];
     if (!R || !R.bakedAlt) return;
     let tag = document.getElementById('nm-tag');
     if (!tag) { tag = document.createElement('div'); tag.id = 'nm-tag'; tag.style.cssText = 'position:fixed;top:8px;left:8px;padding:3px 8px;background:rgba(14,18,26,.9);color:#f2b049;font:12px system-ui;border:1px solid #3b4656;z-index:99'; document.body.appendChild(tag); }

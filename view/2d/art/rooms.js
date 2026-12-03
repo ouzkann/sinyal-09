@@ -7,95 +7,46 @@
   const R = {};
 
   // ===================== VARDİYA ODASI =====================
+  // Üretilmiş arka plan (assets/images.js → S9.IMAGES.vardiya). Görselin kendi ışığı, gölgesi ve
+  // zemini var: oda yüzeyine ek ışık uygulanmaz; lights yalnızca karakterleri aydınlatır ve
+  // görseldeki lambaların yerindedir. Arşiv terminali ve kahve makinesi geçici olarak kodla çizilir.
   R.vardiya = {
-    name: 'Vardiya odası', w: 800, ambient: '#7884a0', outside: true,
-    spots: { board: 328, alcove: 420, radio: 552, locker: 643, terminal: 690, coffee: 730, window: 150, doorR: 776 },
-    paint(g, r, w) {
-      K.ceiling(g, r, w);
-      K.wall(g, r, w, { base: '#303b4a', columns: [292, 474] });
-      K.floor(g, r, w);
-      this.windows = [K.window(g, r, 28, 50, 252, 98, { panes: 3 })];
-      K.radiator(g, r, 54, 158, 10);
-      // vardiya panosu + saat
-      p.sign(g, 306, 78, 'VARDİYA');
-      K.noticeBoard(g, r, 304, 94, 48, 46);
-      K.clockFace(g, 328, 62);
-      // dinlenme köşesi (nişin içi daha derin, sıcak)
-      p.rect(g, 370, 86, 100, 114, P.steel1);
-      p.rrect(g, 372, 88, 96, 112, 6, P.steel4);
-      p.rrect(g, 376, 92, 88, 108, 5, '#3a2a22');
-      for (let y = 92; y < 200; y++) for (let x = 378; x < 462; x++) if (((x * 3 + y * 7) % 23) === 0) p.px(g, x, y, '#46342a');
-      p.rect(g, 376, 92, 88, 12, P.fabric1); // perde
-      for (let x = 378; x < 462; x += 5) { p.rect(g, x, 92, 2, 14 + (x % 3) * 2, P.fabric0); p.px(g, x + 1, 92, P.fabric2); }
-      p.rect(g, 392, 128, 30, 16, P.fabric1); // duvarda kumaş
-      for (let i = 0; i < 30; i += 6) p.rect(g, 392 + i, 128, 3, 16, P.fabric2);
-      p.rect(g, 380, 196, 80, 4, P.fabric0); for (let x = 380; x < 460; x += 4) p.px(g, x, 197, P.warm1); // kilim
-      p.rect(g, 410, 168, 44, 3, P.wood3); p.rect(g, 410, 171, 44, 1, P.wood0); // masa
-      p.rect(g, 414, 172, 2, 24, P.wood1); p.rect(g, 448, 172, 2, 24, P.wood1);
-      p.rect(g, 416, 162, 5, 6, '#d8d2c4'); p.rect(g, 421, 164, 1, 2, '#d8d2c4'); // kupa
-      p.rect(g, 438, 156, 5, 12, P.steel7); p.rect(g, 438, 156, 5, 1, P.steel8); p.rect(g, 439, 154, 3, 2, P.steel5); // termos
-      p.rect(g, 384, 176, 16, 3, P.wood2); p.rect(g, 386, 179, 2, 17, P.wood1); p.rect(g, 396, 179, 2, 17, P.wood1); // tabure
-      p.rect(g, 420, 100, 1, 12, P.steel2); // fener askısı
-      p.rect(g, 416, 112, 9, 2, P.steel3); p.rect(g, 417, 114, 7, 9, P.warm4); p.rect(g, 416, 123, 9, 2, P.steel3);
-      p.rect(g, 419, 115, 3, 7, P.warm5);
-      // telsiz masası
-      K.elecBox(g, r, 516, 52, 58, 34, [P.warm3, P.warm3, P.warm2]);
-      p.cable(g, 520, 86, 470, 40, 10, P.ink, 1);
-      p.vpipe(g, r, 600, 36, 156, 5, P.steel5);
-      K.desk(g, r, 486, 176, 132, { body: '#3a4744' });
-      K.lamp(g, 552, 92);
-      // telsiz cihazı
-      p.panel(g, r, 532, 148, 50, 28, { base: P.steel5, rivets: false });
-      p.rect(g, 536, 152, 22, 8, P.ink); // ekran (dinamik)
-      for (let i = 0; i < 4; i++) { p.rrect(g, 538 + i * 10, 163, 6, 6, 2, P.steel2); p.px(g, 540 + i * 10, 165, P.steel7); }
-      p.rect(g, 562, 151, 16, 2, P.steel3); p.rect(g, 562, 155, 16, 2, P.steel3);
-      p.rect(g, 584, 140, 12, 36, P.steel4); p.rect(g, 586, 144, 8, 6, P.ink); p.rect(g, 586, 152, 8, 2, P.warm2); // yan modül
-      p.rect(g, 523, 160, 2, 16, P.steel2); p.rect(g, 520, 152, 7, 9, P.steel3); p.px(g, 522, 154, P.steel7); // mikrofon
-      p.cable(g, 524, 168, 536, 174, 3, P.ink, 1);
-      // sarı akü kutusu (referanstaki gibi)
-      p.panel(g, r, 492, 158, 34, 18, { base: '#c8932a', rivets: false });
-      p.rect(g, 492, 158, 34, 2, '#e8b84a'); p.rect(g, 500, 154, 18, 2, P.steel2); p.rect(g, 500, 154, 2, 4, P.steel2); p.rect(g, 516, 154, 2, 4, P.steel2);
-      p.rect(g, 496, 165, 26, 5, P.ink);
-      // dolap
-      K.locker(g, r, 626, 104, 34, 92, P.green2);
-      // arşiv terminali
-      p.sign(g, 674, 112, 'ARŞİV');
-      p.rect(g, 668, 168, 44, 4, P.steel5); p.rect(g, 668, 168, 44, 1, P.steel7);
-      p.rect(g, 672, 172, 4, 24, P.steel3); p.rect(g, 704, 172, 4, 24, P.steel3);
-      p.panel(g, r, 672, 128, 36, 36, { base: '#bdb6a2', rivets: false, grain: 0.05 });
-      p.rect(g, 676, 132, 28, 22, P.ink); p.rect(g, 678, 134, 24, 18, '#0d1f1a');
-      p.rect(g, 682, 164, 16, 4, '#a59e8a'); p.rect(g, 678, 158, 3, 2, P.green1);
-      p.rect(g, 676, 166, 30, 3, '#3a3a36'); // klavye
-      // bozuk kahve makinesi
-      p.rect(g, 712, 176, 34, 3, P.steel5); p.rect(g, 714, 179, 30, 17, P.steel3);
-      p.panel(g, r, 716, 140, 26, 36, { base: P.red1, rivets: false });
-      p.rect(g, 720, 146, 18, 6, P.ink); p.rect(g, 724, 158, 10, 10, P.steel2); p.rect(g, 726, 166, 6, 4, '#d8d2c4');
-      for (let i = 0; i < 26; i += 4) { p.rect(g, 716 + i, 150 + (i >> 1), 2, 3, P.warm3); p.rect(g, 718 + i, 151 + (i >> 1), 2, 3, P.ink); }
-      p.rect(g, 713, 130, 34, 9, '#e8e2d0'); p.text(g, 'ARIZALI', 717, 132, P.red2);
+    name: 'Vardiya odası', w: 512, ambient: '#7c88a2', outside: true,
+    image: 'vardiya',
+    depth: { FLOOR: 207, CEIL: 40, KF: 1.34 },   // görselin zemin çizgisi ve ön kenarı
+    camExtraL: 0, camExtraR: 100,                 // sol uçta pencere kesilmesin; sağda kapı görünsün
+    actorBase: 1.9,                               // görseldeki kapı ve masaya göre insan boyu
+    spots: { window: 100, radio: 300, alcove: 470, terminal: 117, coffee: 156, doorR: 500 },
+    props(g, r) { // geçici: hikâyede gereken iki nesne (oyun birimi ölçeğinde)
+      g.save(); g.translate(-573, 0);
+        // arşiv terminali
+        p.rect(g, 668, 168, 44, 4, P.steel5); p.rect(g, 668, 168, 44, 1, P.steel7);
+        p.rect(g, 672, 172, 4, 24, P.steel3); p.rect(g, 704, 172, 4, 24, P.steel3);
+        p.panel(g, r, 672, 128, 36, 36, { base: '#bdb6a2', rivets: false, grain: 0.05 });
+        p.rect(g, 676, 132, 28, 22, P.ink); p.rect(g, 678, 134, 24, 18, '#0d1f1a');
+        p.rect(g, 682, 164, 16, 4, '#a59e8a'); p.rect(g, 678, 158, 3, 2, P.green1);
+        p.rect(g, 676, 166, 30, 3, '#3a3a36'); // klavye
+        // bozuk kahve makinesi
+        p.rect(g, 712, 176, 34, 3, P.steel5); p.rect(g, 714, 179, 30, 17, P.steel3);
+        p.panel(g, r, 716, 140, 26, 36, { base: P.red1, rivets: false });
+        p.rect(g, 720, 146, 18, 6, P.ink); p.rect(g, 724, 158, 10, 10, P.steel2); p.rect(g, 726, 166, 6, 4, '#d8d2c4');
+        for (let i = 0; i < 26; i += 4) { p.rect(g, 716 + i, 150 + (i >> 1), 2, 3, P.warm3); p.rect(g, 718 + i, 151 + (i >> 1), 2, 3, P.ink); }
+        p.rect(g, 713, 130, 34, 9, '#e8e2d0'); p.text(g, 'ARIZALI', 717, 132, P.red2);
+      g.restore();
     },
     lights: [
-      { x: 150, y: 100, r: 170, color: '#7d90ae', int: 0.55, squash: 0.8 },
-      { x: 552, y: 99, r: 150, color: '#ffbd68', int: 1.3, type: 'cone', spread: 1.15, glow: 16, reflect: { y0: 204, y1: 240, w: 20, int: 0.4 } },
-      { x: 420, y: 118, r: 92, color: '#ffa84e', int: 1.15, glow: 12, glowInt: 0.8, reflect: { y0: 204, y1: 236, w: 12, int: 0.3 } },
-      { x: 690, y: 143, r: 44, color: '#76d2ab', int: 0.55, glow: 10, glowInt: 0.25 },
-      { x: 776, y: 150, r: 60, color: '#ffd08a', int: 0.35 },
-      { x: 568, y: 66, r: 20, color: '#ffae40', int: 0.6, glow: 6, glowInt: 0.5 },
+      { x: 100, y: 96, r: 190, color: '#8aa0c4', int: 0.6, squash: 0.8 },                       // pencere
+      { x: 228, y: 99, r: 150, color: '#ffbd68', int: 1.25, type: 'cone', spread: 1.2 },         // masa lambası
+      { x: 456, y: 92, r: 110, color: '#ffa84e', int: 1.1 },                                     // dinlenme köşesi feneri
+      { x: 117, y: 143, r: 40, color: '#76d2ab', int: 0.5 },                                     // terminal ekranı
     ],
     dyn(g, t, ox, st) {
-      // telsiz ekranı
-      const sx = ox + 536;
-      p.rect(g, sx, 152, 22, 8, '#2a1a08');
-      for (let i = 0; i < 20; i++) { const h = Math.round(2 + Math.abs(Math.sin(t * 3 + i * 0.7)) * 4 * (0.5 + 0.5 * Math.sin(t * 0.7))); p.rect(g, sx + 1 + i, 159 - h, 1, h, P.warm3); }
       // arşiv terminali ekranı: yavaş akan satırlar
-      const tx = ox + 678;
+      const tx = ox + 678 - 573;
       for (let l = 0; l < 6; l++) {
         const len = 6 + ((l * 7 + Math.floor(t * 0.8)) % 14);
         p.rect(g, tx + 2, 136 + l * 3, len, 1, l === 5 && (t % 1.2 < 0.6) ? '#a7f0c8' : '#3f9f78');
       }
-      // pano LED'leri yavaşça nefes alır (yanıp sönme yok)
-      const k = 0.6 + 0.4 * Math.sin(t * 1.3);
-      g.globalAlpha = k; p.rect(g, ox + 567, 58, 2, 2, P.warm4); g.globalAlpha = 1;
-      K.clockHands(g, ox + 328, 62, st.clock);
     },
   };
 

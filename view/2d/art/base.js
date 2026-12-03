@@ -6,8 +6,21 @@ window.S9 = window.S9 || {};
 
   S9.W = 512;           // iç çözünürlük (piksel sanat ızgarası)
   S9.H = 288;
-  S9.FLOOR_BACK = 214;  // yürüme bandının arka sınırı (ayak y)
-  S9.FLOOR_FRONT = 236; // yürüme bandının ön sınırı
+  S9.FLOOR_BACK = 211;  // yürüme bandının arka sınırı (ayak y)
+  S9.FLOOR_FRONT = 237; // yürüme bandının ön sınırı
+  S9.RES = 3;           // ekran tuvali = oyun birimi x RES (üretilmiş arka planlar bu çözünürlükte çizilir)
+
+  // Gömülü görselleri (S9.IMAGES, data: adresleri) yükler; oyun açılmadan önce beklenir.
+  S9.IMG = {};
+  S9.loadImages = function () {
+    const src = S9.IMAGES || {};
+    return Promise.all(Object.keys(src).map(k => new Promise(res => {
+      const im = new Image();
+      im.onload = () => { S9.IMG[k] = im; res(); };
+      im.onerror = () => { console.warn('görsel yüklenemedi: ' + k); res(); };
+      im.src = src[k];
+    })));
+  };
 
   // Tohumlu rastgele sayı üreteci: aynı tohum = aynı doku, her açılışta aynı dünya.
   S9.rng = function (seed) {

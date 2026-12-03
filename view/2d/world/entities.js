@@ -14,7 +14,11 @@
   Actor.prototype.draw = function (g, camX) {
     if (!this.visible) return;
     const fps = this.anim === 'walk' ? 10 : this.anim === 'work' ? 6 : this.anim === 'talk' ? 7 : 2.2;
-    this.sprite.draw(g, this.anim, this.t, this.x - camX, this.y, this.face < 0, fps);
+    // derinlik: öne gelen karakter büyür, arkaya giden küçülür (perspektifle aynı oran)
+    const s = S9.Depth.actorScale(S9.World.roomAt(this.x, this.strip), this.y);
+    g.save(); g.translate(this.x - camX, this.y); g.scale(s, s);
+    this.sprite.draw(g, this.anim, this.t, 0, 0, this.face < 0, fps);
+    g.restore();
   };
 
   // ---- Oyuncu ----

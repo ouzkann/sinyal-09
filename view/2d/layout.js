@@ -1,13 +1,14 @@
 // 2B görüntü katmanına ait yerleşim verisi: mantıktaki kimliklerin (nesne, bağlantı noktası, bölge,
 // rutin) bu çizimdeki karşılıkları. İzometrik sürümde bu dosyanın 3B karşılığı yazılır; mantık değişmez.
-// x değerleri oda içi koordinattır (oda.x0 eklenir). y: ayak hizası.
+// Vardiya odası üretilmiş arka plana göre yerleşti (2026-12-03).
+  // x değerleri oda içi koordinattır (oda.x0 eklenir). y: ayak hizası.
 (function (S9) {
   'use strict';
   S9.LAYOUT = {
     anchors: {
-      'vardiya.board': { room: 'vardiya', x: 344, y: 220 },
-      'vardiya.radio': { room: 'vardiya', x: 522, y: 218 },
-      'vardiya.window': { room: 'vardiya', x: 210, y: 216 },
+      'vardiya.board': { room: 'vardiya', x: 214, y: 220 },
+      'vardiya.radio': { room: 'vardiya', x: 300, y: 218 },
+      'vardiya.window': { room: 'vardiya', x: 60, y: 216 },
       'lab.bench': { room: 'lab', x: 296, y: 218 },
       'lab.coldDoor': { room: 'lab', x: 82, y: 216 },
       'lab.shelves': { room: 'lab', x: 150, y: 217 },
@@ -24,8 +25,8 @@
     },
     // Etkileşim noktaları: mantıktaki nesne kimliği → çizimdeki yer ve işaret yüksekliği
     objects: {
-      terminal: { room: 'vardiya', x: 690, my: 102, range: 22 },
-      coffee: { room: 'vardiya', x: 730, my: 124, range: 16 },
+      terminal: { room: 'vardiya', x: 117, my: 118, range: 22 },
+      coffee: { room: 'vardiya', x: 157, my: 124, range: 16 },
       burak: { npc: 'burak', range: 22 },
       selin: { npc: 'selin', range: 22 },
       elif: { npc: 'elif', range: 22 },
@@ -35,16 +36,16 @@
     },
     // Alt bölgeler (oda adları kendiliğinden bölgedir). Oyuncu x'i aşınca bölgeye girmiş sayılır.
     subzones: {
-      'vardiya.board': { room: 'vardiya', fromX: 236 },
+      'vardiya.board': { room: 'vardiya', fromX: 150 },
       'hucre.cell': { room: 'hucre', fromX: 120 },
     },
     // İsteğe bağlı fırsatlar: kamera görüş alanına girince mantığa bildirilir
     opportunities: { ARS_1_TERMINAL: 'terminal', ARS_3_RECORDER: 'recorder' },
     // Başlangıç yerleri
     spawn: {
-      player: { room: 'vardiya', x: 110, y: 228, floor: 'A' },
-      selin: { room: 'vardiya', x: 344, y: 220, floor: 'A' },
-      burak: { room: 'vardiya', x: 522, y: 218, floor: 'A' },
+      player: { room: 'vardiya', x: 30, y: 228, floor: 'A' },
+      selin: { room: 'vardiya', x: 214, y: 220, floor: 'A' },
+      burak: { room: 'vardiya', x: 300, y: 218, floor: 'A' },
       elif: { room: 'lab', x: 296, y: 218, floor: 'A' },
       hasan: { room: 'kazan', x: 326, y: 220, floor: 'B' },
     },

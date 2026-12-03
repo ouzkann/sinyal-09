@@ -20,6 +20,20 @@
     CAM_EXTRA: 100,       // kamera oda kenarını bu kadar aşabilir: yan duvar ve kapı görünsün
   };
 
+  // Oda geometrisi: üretilmiş görselli odaların zemin çizgisi farklıdır (room.depth).
+  const BASE = { CEIL: 37, FLOOR: 200, KF: 1.5 };
+  D.use = function (R) { Object.assign(D, BASE, (R && R.depth) || {}); };
+  // ayağı y'de duran bir karakterin derinliğe göre büyüklüğü (yürüme bandının ortası = 1)
+  D.actorScale = function (R, y) {
+    D.use(R);
+    const front = D.VPY + (D.FLOOR - D.VPY) * D.KF;
+    const u = S9.clamp((y - D.FLOOR) / (front - D.FLOOR), 0, 1);
+    const mid = ((S9.FLOOR_BACK + S9.FLOOR_FRONT) / 2 - D.FLOOR) / (front - D.FLOOR);
+    // actorBase: üretilmiş görselli odalarda insan boyu görselin ölçeğine uyar (referansta ~100 birim)
+    const s = D.k(u) / D.k(mid) * ((R && R.actorBase) || 1);
+    D.use(null);
+    return s;
+  };
   D.front = (xb) => D.VPX + (xb - D.VPX) * D.KF;
   D.k = (u) => 1 + (D.KF - 1) * u;
   D.y = (yb, u) => D.VPY + (yb - D.VPY) * D.k(u);
@@ -29,7 +43,7 @@
   D.drawFloorLines = function (g, list, camX) {
     for (const R of list) {
       const ox = R.x0 - camX;
-      if (ox > S9.W + 200 || ox + R.w < -200) continue;
+      if (R.image || ox > S9.W + 200 || ox + R.w < -200) continue; // üretilmiş görselin kendi zemini var
       for (let lx = 0; lx <= R.w; lx += 64) {
         const xb = ox + lx, xf = D.front(xb);
         if (Math.max(xb, xf) < -2 || Math.min(xb, xf) > S9.W + 2) continue;
@@ -175,9 +189,10 @@
 
   // Yan duvarlar düz ışıkla aydınlanan ön katmana çizilir, böylece arkalarındaki odanın
   // kabartması üzerlerine basılmaz.
-  D.drawWall = function (g, wl, camX, st) {
+  D.drawWall = function (g, wl, camX, st, room) {
     const { xL, xR, side, onScreen } = D.geom(wl, camX);
     if (!onScreen) return;
+    D.use(room);
     // tabela, bakılan taraftan gidilecek odanın adını gösterir
     if (side === 'left') drawFace(g, xL, wl.door, st, wl.door && wl.door.labelTo);
     else if (side === 'right') drawFace(g, xR, wl.door, st, wl.door && wl.door.labelFrom);
@@ -190,5 +205,6 @@
     // kat ucu: duvarın ötesi dışarısıdır, ekranın o kenarına kadar koyu kalır
     if (wl.end === 'L') { const e = Math.round(Math.min(D.front(xL), xL)); if (e > 0) p.rect(g, 0, 0, e, S9.H, P.ink); }
     if (wl.end === 'R') { const e = Math.round(Math.max(D.front(xR), xR)); if (e < S9.W) p.rect(g, e, 0, S9.W - e, S9.H, P.ink); }
+    D.use(null);
   };
 })(window.S9);

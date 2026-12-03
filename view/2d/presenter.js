@@ -29,7 +29,7 @@
   V.actor = (id) => (id === 'player' ? V.player : V.npcs.find(n => n.id === id));
   V.objectPos = function (id) {
     const o = LAY().objects[id]; if (!o) return null;
-    if (o.npc) { const n = V.actor(o.npc); return n ? { x: n.x, my: Math.round(n.y - 70), floor: n.strip, npc: n, range: o.range } : null; }
+    if (o.npc) { const n = V.actor(o.npc); return n ? { x: n.x, my: Math.round(n.y - 70 * S9.Depth.actorScale(S9.World.roomAt(n.x, n.strip), n.y)), floor: n.strip, npc: n, range: o.range } : null; }
     return { x: room(o.room).x0 + o.x, my: o.my, floor: room(o.room).strip, range: o.range };
   };
   const routineTasks = (name, a) => LAY().routines[name](a).map(t => {
@@ -64,13 +64,16 @@
   // ---------------------------------------------------------------- kurulum
   V.boot = async function () {
     const cv = document.getElementById('game');
-    cv.width = S9.W; cv.height = S9.H;
+    // tuval oyun biriminin RES katı: kodla çizilenler RES x RES bloklar olarak büyür,
+    // üretilmiş arka planlar kendi ayrıntısıyla çizilir. Bütün çizim oyun biriminde yapılır.
+    cv.width = S9.W * S9.RES; cv.height = S9.H * S9.RES;
     V.cv = cv; V.ctx = cv.getContext('2d'); V.ctx.imageSmoothingEnabled = false;
     V.fit(); window.addEventListener('resize', V.fit);
 
     D.init(window.S9DATA);
     const ld = document.getElementById('loading');
     await new Promise(r => setTimeout(r, 30));
+    await S9.loadImages();
     S9.World.init(id => { ld.textContent = 'Hazırlanıyor… ' + id; });
     V.vignette = makeVignette();
     // aktörler
@@ -169,13 +172,14 @@
     A.setBed('hum', R.id === 'kazan' ? 0.9 : 0.55);
     A.setBed('wind', R.outside ? 0.22 : 0.06);
     A.setBed('fire', R.id === 'kazan' ? 0.35 : 0);
-    A.setBed('radio', R.id === 'vardiya' ? Math.max(0, 0.05 - Math.abs(pl.x - (R.x0 + 552)) / 6000) : 0);
+    A.setBed('radio', R.id === 'vardiya' ? Math.max(0, 0.05 - Math.abs(pl.x - (R.x0 + 276)) / 6000) : 0);
     A.setBed('trace', R.id === 'hucre' ? V.silentTrace * 0.8 : 0);
     if (V.dev && (W.t % 0.5 < dt)) V.renderDev();
   };
 
   V.render = function () {
     const g = V.ctx, W = S9.World, vs = V.vs || V.viewState();
+    g.setTransform(S9.RES, 0, 0, S9.RES, 0, 0); g.imageSmoothingEnabled = false;
     if (V.cinematic) { V.cinematic.draw(g); return; }
     g.fillStyle = '#05070b'; g.fillRect(0, 0, S9.W, S9.H);
     W.drawRoomsBack(g, vs);
@@ -183,14 +187,15 @@
     const camX = Math.round(W.camX);
     for (const wl of S9.Depth.walls(W)) {
       if (!S9.Depth.geom(wl, camX).onScreen) continue;
-      W.drawFrontLit(g, vs, (f) => S9.Depth.drawWall(f, wl, camX, vs), S9.Depth.facingRoom(wl, W, camX));
+      const fr = S9.Depth.facingRoom(wl, W, camX);
+      W.drawFrontLit(g, vs, (f) => S9.Depth.drawWall(f, wl, camX, vs, fr), fr);
     }
     W.drawFrontLit(g, vs, (f) => {
       V.npcs.filter(n => n.strip === W.strip && n.visible).concat([V.player]).sort((a, b) => a.y - b.y).forEach(e => e.draw(f, camX));
     });
     W.drawLighting(g, vs, 'glow');
     if (V.focus) drawMarker(g, Math.round(V.focus.x - camX), V.focus.my, W.t);
-    g.drawImage(V.vignette.c, 0, 0);
+    g.imageSmoothingEnabled = true; g.drawImage(V.vignette.c, 0, 0); g.imageSmoothingEnabled = false;
   };
 
   function drawMarker(g, x, y, t) {
@@ -211,7 +216,7 @@
     for (const id in LAY().objects) {
       const p = V.objectPos(id);
       if (!p || p.floor !== S9.World.strip || !D.isAvailable(id)) continue;
-      const top = p.npc ? p.npc.y - 62 : p.my - 10, bottom = p.npc ? p.npc.y : 200;
+      const top = p.npc ? p.npc.y - 62 * S9.Depth.actorScale(S9.World.roomAt(p.npc.x), p.npc.y) : p.my - 10, bottom = p.npc ? p.npc.y : 200;
       const d = Math.abs(p.x - wx);
       if (d < 22 && wy > top && wy < bottom && d < bd) { bd = d; best = Object.assign({ id }, p); }
     }
