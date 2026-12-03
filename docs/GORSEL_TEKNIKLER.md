@@ -1,0 +1,168 @@
+# SİNYAL 09 · Görsel üretim teknikleri
+
+Vardiya odası bölümünü yaparken denenmiş, işe yaramış ve yaramamış yöntemler. Yeni bir oda, karakter ya da benzer bir piksel sanat oyunu yaparken önce bunu oku.
+
+Bütün betikler `tools/varlik/` içinde, kaynak görseller `assets/kaynak/` içinde, oyuna gömülü hâlleri `assets/images.js` içinde.
+
+---
+
+## Temel ilke: Tek Izgara
+
+Oyundaki her şey aynı piksel boyunda çizilir: **1 piksel = 1 oyun birimi** (ekranda 3×3 nokta). Oda, karakterler, eşyalar, yan duvarlar.
+
+Neden bu kadar önemli: Üretilmiş arka plan ince (≈2 nokta), üretilmiş karakter iri (≈3,7 nokta), eski kodla çizilmiş karakterler daha da iri (≈5,7 nokta) olduğunda karakter odaya "yapıştırılmış" gibi durdu. Kodla çizilen eski sürümün odaya ait görünmesinin sırrı, her şeyin zaten aynı ızgarada olmasıydı.
+
+- Arka planlar 512×288'e indirilir. Görsel odalarda `layer` 1× çözünürlükte tutulur.
+- Karakter kareleri her çizimde o anki boyda (derinlik ölçeği dahil) ızgaraya indirilir ve boy başına önbelleğe alınır (`S9.ImageSprites.frame`).
+- Çizim tuvali `S9.RES = 3`. Her şey oyun birimiyle çizilir, büyütme her zaman en yakın komşuyla (yumuşatmasız) yapılır.
+
+**Yapma:** Odayı ve karakteri ortak bir renk paletine sıkıştırmak. Medyan kesimli 56 renklik ortak palette arka plan baskın geldi, karakterin sarı ceketi ve kırmızı atkısı kahverengiye döndü. Ortak olan ızgaradır, palet değil.
+
+---
+
+## 1. Referanstan Boş Oda (karakter silme)
+
+Kullanıcının beğendiği bir sahne görseli varsa, sıfırdan oda üretmek yerine içindeki kişileri sildir. Hem referansa birebir sadık kalır, hem tek üretimle biter.
+
+- Model: **Seedream 5.5** (ElevenLabs, ≈127 kredi). Düzenlemede görselin geri kalanını en iyi koruyan model.
+- İstem kalıbı: "Change:" (silinecekleri tek tek tarif et, arkalarında kalan yerleri neyle dolduracağını söyle) ve "Keep:" (çerçeve, stil, piksel boyu, ışık, renkler, nesneler; "no new objects, no text, no people").
+- Sonuç 2720×1536 geldi. Bir ekran genişliği = 512 oyun birimi.
+- Odanın geometrisi görselden ölçülür: `depth: { FLOOR, CEIL, KF }` (zeminin arka çizgisi, ön kenarı) ve insan boyu `actorBase` (vardiyada 1,9, yani yaklaşık 100 birim boy).
+
+## 2. Yeşil Perde Sayfası (karakter kareleri üretme)
+
+Bir karakterin kareleri tek görselde, düz yeşil zeminde üretilir.
+
+- Referans: sahne görselinin kendisi. İstemde "use only the [kişinin tarifi]; ignore the other people and the room" denir. Kıyafet parça parça tarif edilir.
+- Yerleşim: 16:9 görselde **2 satır × 4 sütun = 8 kare**. Her hücre yaklaşık 0,9 en/boy oranında, bir insan rahat sığar.
+- Yürüme istemi: "right foot contact, down, passing, up, left foot contact, down, passing, up", "same size, feet on the same baseline, clear empty space between frames".
+- Poz istemi: durma ×2 (ikincisi "nefes verirken" omuzlar hafif aşağı), konuşma ×2, panelde çalışma ×2, pano tutma, işaret etme. "feet together or slightly apart (not walking)".
+- Zemin: "one flat solid pure green (#00FF00) everywhere, no floor, no shadow, no text, no grid lines".
+- Model ve fiyatlar (tek görsel, 2026-12): Seedream 5.5 ≈127, Gemini 3.1 Flash ≈609, Gemini 3 Pro ≈1.827 kredi. Seedream karakter tutarlılığında yeterli çıktı.
+- **Ücretsiz planın günlük görsel sınırı var.** Paralel 5 üretim başlatınca yalnızca biri geçti, gerisi 429 döndü. Tekrar deneme, sınır ertesi gün sıfırlanır.
+- Model bazen kareyi farklı açıdan çizer (pano karesi önden geldi). Yandan bakışlı oyunda kullanılabilir ama kontrol et.
+- Üretilen dosya buraya ancak kullanıcı indirip yüklerse gelir. ElevenLabs çıktısını çalışma alanına doğrudan çekmenin yolu yok.
+
+## 3. Kare Ayıklama (`kareler.py`)
+
+`python3 kareler.py SAYFA.png ONEK 8`
+
+- Yeşil zemin: `g > 120` ve `g > 1,35·r` ve `g > 1,35·b` saydam yapılır. Model saf #00FF00 vermez (#3BD61A gibi gelir), eşik buna göre ayarlı.
+- Yeşil taşma: yeşil kanal `max(r, b)` ile sınırlanır. 3×3'te opak komşusu dörtten az olan gürültü atılır.
+- Kareler ızgara varsayımı olmadan, boş satır ve sütunlardan ayrılır.
+- Hizalama: yürüme karelerinde **gövdeye** (üst %45'in ağırlık merkezi), poz karelerinde **ayaklara** (alt %8'in merkezi). Kol uzatan poz gövdeye hizalanırsa karakter yerinde kayar.
+- **Boy Eşitleme:** Model kareleri farklı boyda çizer (467–487 piksel arası). Yürüme kareleri tek tek aynı boya (480) getirilir. Poz kareleri ise ortak bir oranla küçültülür, böylece eğilen poz kısa kalır.
+- **Döngü Seçimi:** Üretilen 8 kare çoğu zaman 8 ayrı adım değildir (üç benzer basış + bir geçiş). En iyi 6 kare seçilir: `[0, 2, 3, 4, 6, 7]`, 9 kare/sn.
+- Yürüme ve poz şeritleri birleştirilir: `serit_birlestir.py YURUME POZ CIKTI 52` (16 kare + meta).
+
+## 4. Ayrıntı Koruyan Küçültme (kontrast seçimi)
+
+Fikir PixelOE'den. Kendi uygulamamız `ayrinti.py` (Python) ve `S9.ImageSprites.frame` (JS) içinde.
+
+Her hedef piksel için kaynaktaki bölgenin parlaklık dağılımına bakılır:
+- Dağılım koyuya yatkınsa (medyan < ortalama, uzun açık kuyruk) **en koyu** piksel seçilir. İnce koyu çizgiler kaybolmaz.
+- Açığa yatkınsa **en açık** piksel seçilir. Parlak noktalar ve yansıtıcı bant kaybolmaz.
+- Değilse medyana en yakın **gerçek** piksel seçilir. Ortalama alınmaz, bu yüzden bulanıklık olmaz.
+
+Kullanım yeri:
+- **Karakterler: kendi yöntemimiz.** PixelOE karakterde kenarda yeşil kırıntı bıraktı.
+- **Odalar: PixelOE** (`pixelize(..., pixel_size=5, thickness=1, mode='contrast')`, girdi önce `hedef × 5` boyuta getirilir). Borular, telsiz ve çerçeveler belirgin keskinleşti. Bedeli duvarda hafif karıncalanma, kabul edildi.
+- **Yapma:** Odaya kendi yöntemimizi uygulamak. Zemini tuz-biber gibi karıncalandırdı.
+- LANCZOS yalnızca geçici küçültme için kullanılır, son çıktı için değil, bulanık kalır.
+
+## 5. Seçici Kontur (sel-out)
+
+Dış çizgi düz siyah değil: her kontur pikseli, komşu karakter piksellerinin ortalamasının yaklaşık %40'ı. Hafif maviye kaydırılır: `×(0,85, 0,9, 1,15) + (4, 5, 10)`, alfa 235.
+
+Düz siyah kontur karakteri odadan koparır. Seçici kontur hem ayırır hem odaya oturtur.
+
+## 6. Renk Rampası ve Ton Kayması
+
+Elle çizimde her malzeme için 6–7 tonluk rampa kullanılır. Koyu tonlar maviye, açık tonlar sarıya kayar. Örnek rampalar `esyalar.py` içinde (çelik, bej CRT, kırmızı emaye, krom, ekran yeşili).
+
+Gölgeleme odanın ışığına göre yapılır:
+- Üst ve sol kenar açık (pencere).
+- Alt ve sağ kenar koyu.
+- Lambaya bakan kenara az miktar sıcak ton. Yalnız üst kısma: ayaklara verilince pas gibi duruyor.
+- Zemine 2 piksellik temas gölgesi.
+
+Örnek: arşiv terminali ve kahve makinesi (`esyalar.py`, 96×80 piksel).
+
+## 7. Bölge Boyama ile Karakter Türetme (`bolge.py`, `turet.py`)
+
+Bir karakterin bütün karelerinden (yürüme + pozlar) yeni karakterler türetilir. Yeni üretim gerekmez, animasyon tutarlılığı bedava gelir.
+
+1. **Kümeleme:** Bütün opak piksellerde renk + kare içindeki yükseklik özelliğiyle k-ortalama (K = 18), sonra kümelere elle isim verilir (saç, atkı, ten, çanta, ceket, koyu, pantolon, bot). Saç ile pantolon aynı kahverengi ama yükseklik ayırır. Kurala dayalı renk eşikleri başarısız oldu (saç atkı sanıldı).
+2. **Yeniden boyama:** Bölgenin medyanı hedef renge taşınır. Her pikselin medyana göre açıklık farkı korunur, açıklar sıcağa, koyular soğuğa kayar.
+   - Yansıtıcı bant gibi düşük doygunluklu açık pikseller boyanmaz.
+   - Baş hizasında yalnız gerçekten atkı ya da ceket renginde olanlar boyanır (kırmızı: H < 12° veya > 340°, S > 0,5). Konuma göre kesmek kırmızı atkıyı geri getirdi.
+3. **Parça kaldırma (sırt çantası):** Çanta kümeleri ve gövdenin arkasında kalan koyu kenarlar silinir. Gövdeye bağlı olmayan kırıntılar **en büyük bağlı bileşen** dışında atılır (`scipy.ndimage.label`). Açığa çıkan sırt, satırlar boyunca yumuşatılmış arka çizgiye kadar ceketin gölge tonuyla doldurulur. Yüzdelik değerle doldurmak şeritli, köşeli bir levha bıraktı.
+4. **Yüz ayrıştırma:** Kulak = yüz medyanının 22 piksel gerisindeki ten. Göz kulakla aynı hizada kabul edilir.
+   - Sakal: çenenin alt %38'inde kumlu (dama + derinleştikçe sık) koyulaştırma. Düz şerit çirkin.
+   - Kulaklık: kulağa oturan yastık + başın üstünden bant.
+   - Küpe: kulak memesinin altında 3 piksellik altın nokta.
+   - Kıvırcık: düzensiz (hash) dağılmış küçük açık yay + gölge. Düzenli aralık ızgara gibi görünür.
+5. **Bilinen sınır:** Yüz hatları aynı kaynaktan gelir. Oyun boyunda saç, kıyafet ve aksesuar ayırır, yakında kardeş gibi durur.
+
+## 8. Konuşma Portresi
+
+Duruş karesinden baş ve omuz kesilir (`pivot − 95 … pivot + 75`, tepeden 150 piksel), ayrıntı koruyan küçültme ile 51×45'e indirilir, seçici kontur alır. Diyalog kutusunda solda, piksel çerçevede gösterilir (`S9.IMAGES['portre_' + kim]`).
+
+**Okunurluk kuralı:** Bu bir değerlendirme aracı. Replik metni okunur yazı tipinde kalır. Piksel yazı tipi (Pixelify Sans) yalnız isim etiketi ve başlıkta kullanılır.
+
+---
+
+## Işık ve derinlik
+
+## 9. Yön Katmanlı Işık (normal map)
+
+Kodla çizilen odalarda yön katmanı boyamadan çıkarılır (`normals.js`):
+- Düzlem: tavan aşağı, duvar kameraya, zemin yukarı bakar.
+- Ayrıntı: parlaklığın 3×3 ortalamasından Sobel eğimi.
+
+Işık pişirilirken Lambert terimi eklenir (`lighting.js`, `S9.NM`). Odadaki ışıklar sabit olduğu için hesap yükleme sırasında bir kez yapılır (CPU). WebGL'e gerek kalmadı, hareketli ışık gerekirse shader'a geçilir.
+
+**Ders (saydamlık hatası):** Kabartmalı ışık katmanı bütün ekrana çarpılınca arkadaki nesnelerin hatları karakterlerin üstüne basıldı, karakterler saydam göründü. Çözüm üç geçiş:
+1. Oda yüzeyi kabartmalı ışıkla.
+2. Karakterler ve yan duvarlar ayrı katmanda düz ışıkla (`drawFrontLit`, alfa maskeli).
+3. En üstte parıltı.
+
+Görselli odalarda yüzeye ek ışık uygulanmaz, görselin ışığı kendi içinde. Işıklar yalnızca karakterleri aydınlatır ve görseldeki lambaların yerine konur.
+
+## 10. Perspektif Yan Duvar ve Derinlik Ölçeği (`depth.js`)
+
+- Tek kaçış noktası ekran ortasında. Ön düzlem arka duvarın `KF` katı.
+- Odalar arası kalın duvarın görünen yüzü her karede kameraya göre seçilir. Duvar kesiti (ön kapak) taralı çizilir. Duvar, baktığı odanın ışığıyla aydınlatılır.
+- İki odanın ışık sınırı dikey bir çizgi değil, aradaki duvarın ön kesitidir. Aksi hâlde duvarın üstünde ve altında ışık basamağı görünür.
+- Zemin ek yerleri kaçış noktasına açılır, zemin altı taşıyıcılar ön düzlemde 1,5 kat hızlı kayar.
+- Karakter boyu derinliğe göre değişir (`actorScale`). Yürüme bandının ortası 1, görselli odada `actorBase` ile çarpılır.
+- Duvarların yüz dokusu sütun kimliğine (`u × 120`) bağlanır, ekran sütununa değil. Yoksa kamera kayınca doku yüzer.
+
+## 11. Canlılık Katmanı (`life.js`)
+
+Durağan üretilmiş arka planı yaşayan bir yere çevirir:
+- **Kar:** Yalnızca pencere camının parlak, mavimsi piksellerine düşer (cam maskesi görselden çıkarılır).
+- **Toz:** Lamba konisinde yavaş süzülen zerreler.
+- **Titreme:** Lamba ve fenerde sinüs toplamı + ara sıra kısa düşüş. Karakter ışığını da etkiler.
+- **Islak zemin yansıması:** Karakter ayak çizgisinde ters çevrilir, %20 alfa, zemin bandına kırpılır.
+- **Kenar ışığı:** En güçlü yakın ışığa bakan dış kenar, ışığın renginde. Abartılırsa sarı bir hat olur: alfa en fazla 0,42, ikinci sıra çok soluk.
+- "Görsel efektleri azalt" açıksa titreme ve toz durur, kar yavaşlar.
+
+---
+
+## Yeni bir oda için reçete
+
+1. Referans ya da sahne görselini al, kişileri sildir (Seedream 5.5, 1 üretim).
+2. PixelOE ile 512×288'e indir. Geometriyi ölç (`depth`, `actorBase`, `glass`, `wetFloor`), ışıkları görseldeki lambalara koy.
+3. Hikâyenin istediği ama görselde olmayan etkileşim nesnelerini elle çiz (rampa, sel-out, temas gölgesi).
+4. Karakter gerekiyorsa: ya yeşil perde sayfası (yürüme + poz, 2 üretim), ya da var olan şeritten bölge boyamayla türetme (0 kredi).
+5. Canlılık: cam maskesi, lamba titremesi, gerekiyorsa ıslak zemin.
+6. Gerçek klavye girdisiyle uçtan uca oynat (`tests/vardiya_oynanis.py` örnek), ekran görüntülerine bak.
+7. Mantık, günlük ve puanlama dosyalarına dokunma. Görsel iş yalnız `view/` ve `assets/` içinde kalır.
+
+## Tuzaklar
+
+- `assets/images.js` düzenlenirken ilk `};` eşleşmesini değiştirme: `window.S9 = window.S9 || {};` satırına denk geliyor. Dosyayı baştan yaz ya da anahtar adına göre değiştir.
+- Ücretli adımlardan (görsel üretimi) önce açık onay al. Önce `estimate_only` ile fiyatı göster.
+- Dış paket kurmak kullanıcı izni ister (2026-12-03'te verildi, yalnız çalışma alanına).
+- Piksel yazı tipi Google Fonts'tan gelir. Çevrimdışıyken normal yazı tipine düşer, oyun bozulmaz.
