@@ -192,10 +192,26 @@
         g.globalAlpha = door.dust * 0.55; p.px(g, x, y, '#b9c3cf'); g.globalAlpha = 1;
       }
     }
-    // tabela: lamba kutusunun üstünde
-    if (label) {
-      const yl = Math.round(D.y(D.DTOP - 27, um)), tw = p.textWidth(label) + 6;
-      if (xm + tw > 0 && xm - tw < S9.W) p.sign(g, Math.round(xm - tw / 2), yl, label, { bg: P.steel1, fg: P.frost });
+    // tabela: duvar düzleminde, perspektifle kısalır (karşıya dönük değil)
+    if (label) drawWallSign(g, xb, span, label, um);
+  }
+  const signCache = {};
+  function drawWallSign(g, xb, span, label, um) {
+    let sc = signCache[label];
+    if (!sc) {
+      const w = p.textWidth(label) + 6, c = S9.canvas(w, 11);
+      c.ctx.imageSmoothingEnabled = false; p.sign(c.ctx, 0, 0, label, { bg: P.steel1, fg: P.frost });
+      sc = signCache[label] = { c: c.c, w };
+    }
+    const du = Math.min(0.85, sc.w * 1.2 / Math.max(1, Math.abs(span))), ua = um - du / 2, ub = um + du / 2;   // tabelanın duvar boyunca kapladığı derinlik
+    const xa = xb + span * ua, xc = xb + span * ub, xs = Math.round(Math.min(xa, xc)), xe = Math.round(Math.max(xa, xc));
+    if (xe < 0 || xs > S9.W || xe === xs) return;
+    for (let x = xs; x < xe; x++) {
+      const u = (x + 0.5 - xb) / span;
+      let t = (u - ua) / (ub - ua); if (span < 0) t = 1 - t;
+      const col = S9.clamp(Math.floor(t * sc.w), 0, sc.w - 1);
+      const y0 = Math.round(D.y(D.DTOP - 27, u)), y1 = Math.round(D.y(D.DTOP - 16, u));
+      g.drawImage(sc.c, col, 0, 1, 11, x, y0, 1, Math.max(1, y1 - y0));
     }
   }
 
@@ -274,8 +290,8 @@
     for (const wl of D.walls(W)) {
       if (!wl.door) continue;
       const { xL, xR } = D.geom(wl, camX);
-      if (cur.id === wl.door.from) out.push({ x0: Math.round(Math.max(D.front(xR), xR)), x1: S9.W, room: wl.door.to });
-      else if (cur.id === wl.door.to) out.push({ x0: 0, x1: Math.round(Math.min(D.front(xL), xL)), room: wl.door.from });
+      if (cur.id === wl.door.from) out.push({ x0: Math.round(Math.min(D.front(xL), xL)), x1: S9.W, room: wl.door.to });   // duvarın arka kenarından itibaren: altı ve üstü de dahil
+      else if (cur.id === wl.door.to) out.push({ x0: 0, x1: Math.round(Math.max(D.front(xR), xR)), room: wl.door.from });
     }
     D.use(null);
     return out.filter(r => r.x1 > r.x0 && r.x1 > 0 && r.x0 < S9.W);

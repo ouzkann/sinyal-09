@@ -2978,10 +2978,26 @@ window.S9 = window.S9 || {};
         g.globalAlpha = door.dust * 0.55; p.px(g, x, y, '#b9c3cf'); g.globalAlpha = 1;
       }
     }
-    // tabela: lamba kutusunun üstünde
-    if (label) {
-      const yl = Math.round(D.y(D.DTOP - 27, um)), tw = p.textWidth(label) + 6;
-      if (xm + tw > 0 && xm - tw < S9.W) p.sign(g, Math.round(xm - tw / 2), yl, label, { bg: P.steel1, fg: P.frost });
+    // tabela: duvar düzleminde, perspektifle kısalır (karşıya dönük değil)
+    if (label) drawWallSign(g, xb, span, label, um);
+  }
+  const signCache = {};
+  function drawWallSign(g, xb, span, label, um) {
+    let sc = signCache[label];
+    if (!sc) {
+      const w = p.textWidth(label) + 6, c = S9.canvas(w, 11);
+      c.ctx.imageSmoothingEnabled = false; p.sign(c.ctx, 0, 0, label, { bg: P.steel1, fg: P.frost });
+      sc = signCache[label] = { c: c.c, w };
+    }
+    const du = Math.min(0.85, sc.w * 1.2 / Math.max(1, Math.abs(span))), ua = um - du / 2, ub = um + du / 2;   // tabelanın duvar boyunca kapladığı derinlik
+    const xa = xb + span * ua, xc = xb + span * ub, xs = Math.round(Math.min(xa, xc)), xe = Math.round(Math.max(xa, xc));
+    if (xe < 0 || xs > S9.W || xe === xs) return;
+    for (let x = xs; x < xe; x++) {
+      const u = (x + 0.5 - xb) / span;
+      let t = (u - ua) / (ub - ua); if (span < 0) t = 1 - t;
+      const col = S9.clamp(Math.floor(t * sc.w), 0, sc.w - 1);
+      const y0 = Math.round(D.y(D.DTOP - 27, u)), y1 = Math.round(D.y(D.DTOP - 16, u));
+      g.drawImage(sc.c, col, 0, 1, 11, x, y0, 1, Math.max(1, y1 - y0));
     }
   }
 
@@ -3060,8 +3076,8 @@ window.S9 = window.S9 || {};
     for (const wl of D.walls(W)) {
       if (!wl.door) continue;
       const { xL, xR } = D.geom(wl, camX);
-      if (cur.id === wl.door.from) out.push({ x0: Math.round(Math.max(D.front(xR), xR)), x1: S9.W, room: wl.door.to });
-      else if (cur.id === wl.door.to) out.push({ x0: 0, x1: Math.round(Math.min(D.front(xL), xL)), room: wl.door.from });
+      if (cur.id === wl.door.from) out.push({ x0: Math.round(Math.min(D.front(xL), xL)), x1: S9.W, room: wl.door.to });   // duvarın arka kenarından itibaren: altı ve üstü de dahil
+      else if (cur.id === wl.door.to) out.push({ x0: 0, x1: Math.round(Math.max(D.front(xR), xR)), room: wl.door.from });
     }
     D.use(null);
     return out.filter(r => r.x1 > r.x0 && r.x1 > 0 && r.x0 < S9.W);
@@ -3170,9 +3186,16 @@ window.S9 = window.S9 || {};
   };
 
   // kenar ışığı: odadaki en güçlü yakın ışığa göre (yalnızca görsel karakterlerde)
+  // Kenar ışığı. Önceden bütün kenarlar bütün karakterlerin üstüne basılıyordu: arkada kalan
+  // karakterin kenar çizgisi öndekinin gövdesinde "hayalet iz" gibi görünüyordu. Şimdi kenarlar ayrı
+  // bir katmanda derinlik sırasıyla toplanır; her karakter çizilmeden önce kendi silüeti, gerisinde
+  // kalanların kenar ışığını o katmandan siler.
   L.rims = function (g, W, actors, camX) {
-    g.save(); g.globalCompositeOperation = 'lighter';
-    for (const a of actors) {
+    if (!L.rimBuf) { L.rimBuf = S9.canvas(S9.W * S9.RES, S9.H * S9.RES); L.rimBuf.ctx.setTransform(S9.RES, 0, 0, S9.RES, 0, 0); L.rimBuf.ctx.imageSmoothingEnabled = false; }
+    const r = L.rimBuf.ctx; r.clearRect(0, 0, S9.W, S9.H);
+    let any = false;
+    for (const a of actors) {                       // actors: arkadan öne sıralı
+      if (any) { r.globalCompositeOperation = 'destination-out'; a.draw(r, camX); }
       if (!a.sprite || !a.sprite.drawRim) continue;
       const R = W.roomAt(a.x, a.strip);
       if (!R || !R.lights) continue;
@@ -3184,9 +3207,13 @@ window.S9 = window.S9 || {};
         if (w > bw && Math.abs(lx - a.x) > 6) { bw = w; best = { x: lx, color: Lt.color }; }
       }
       if (!best || bw < 0.08) continue;
-      a.drawRim(g, camX, best.x > a.x ? 1 : -1, best.color, S9.clamp(bw * 0.7, 0, 0.42));
+      r.globalCompositeOperation = 'lighter';
+      a.drawRim(r, camX, best.x > a.x ? 1 : -1, best.color, S9.clamp(bw * 0.7, 0, 0.42));
+      any = true;
     }
-    g.restore();
+    r.globalCompositeOperation = 'source-over';
+    if (!any) return;
+    g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(L.rimBuf.c, 0, 0, S9.W, S9.H); g.restore();
   };
 })(window.S9);
 </script>
@@ -4139,12 +4166,13 @@ window.S9 = window.S9 || {};
     const seen = (n) => { const R = W.roomAt(n.x, n.strip); return !R || R === cur || rv[R.id] > 0.5; };
     const actors = V.npcs.filter(n => n.strip === W.strip && n.visible && seen(n)).concat([V.player]).sort((a, b) => a.y - b.y);
     S9.Life.reflections(g, W, actors, camX);
+    // duvarlar sisin üstüne çizilir: yan yüz görünür kalır, ötesi (altı ve üstü dahil) karanlık
+    for (const r of fog) { g.globalAlpha = 1 - rv[r.room]; g.fillStyle = '#05070b'; g.fillRect(r.x0, 0, r.x1 - r.x0, S9.H); g.globalAlpha = 1; }
     for (const wl of S9.Depth.walls(W)) {
       if (!S9.Depth.geom(wl, camX).onScreen) continue;
       const fr = S9.Depth.facingRoom(wl, W, camX);
       W.drawFrontLit(g, vs, (f) => S9.Depth.drawWall(f, wl, camX, vs, fr), fr);
     }
-    for (const r of fog) { g.globalAlpha = 1 - rv[r.room]; g.fillStyle = '#05070b'; g.fillRect(r.x0, 0, r.x1 - r.x0, S9.H); g.globalAlpha = 1; }
     W.drawFrontLit(g, vs, (f) => actors.forEach(e => e.draw(f, camX)));
     g.save();
     if (fog.length) { g.beginPath(); let a = 0, b = S9.W; for (const r of fog) { if (r.x0 <= 0) a = Math.max(a, r.x1); else b = Math.min(b, r.x0); } g.rect(a, 0, b - a, S9.H); g.clip(); }

@@ -202,12 +202,13 @@
     const seen = (n) => { const R = W.roomAt(n.x, n.strip); return !R || R === cur || rv[R.id] > 0.5; };
     const actors = V.npcs.filter(n => n.strip === W.strip && n.visible && seen(n)).concat([V.player]).sort((a, b) => a.y - b.y);
     S9.Life.reflections(g, W, actors, camX);
+    // duvarlar sisin üstüne çizilir: yan yüz görünür kalır, ötesi (altı ve üstü dahil) karanlık
+    for (const r of fog) { g.globalAlpha = 1 - rv[r.room]; g.fillStyle = '#05070b'; g.fillRect(r.x0, 0, r.x1 - r.x0, S9.H); g.globalAlpha = 1; }
     for (const wl of S9.Depth.walls(W)) {
       if (!S9.Depth.geom(wl, camX).onScreen) continue;
       const fr = S9.Depth.facingRoom(wl, W, camX);
       W.drawFrontLit(g, vs, (f) => S9.Depth.drawWall(f, wl, camX, vs, fr), fr);
     }
-    for (const r of fog) { g.globalAlpha = 1 - rv[r.room]; g.fillStyle = '#05070b'; g.fillRect(r.x0, 0, r.x1 - r.x0, S9.H); g.globalAlpha = 1; }
     W.drawFrontLit(g, vs, (f) => actors.forEach(e => e.draw(f, camX)));
     g.save();
     if (fog.length) { g.beginPath(); let a = 0, b = S9.W; for (const r of fog) { if (r.x0 <= 0) a = Math.max(a, r.x1); else b = Math.min(b, r.x0); } g.rect(a, 0, b - a, S9.H); g.clip(); }

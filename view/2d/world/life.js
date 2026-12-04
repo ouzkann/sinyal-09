@@ -78,9 +78,16 @@
   };
 
   // kenar ışığı: odadaki en güçlü yakın ışığa göre (yalnızca görsel karakterlerde)
+  // Kenar ışığı. Önceden bütün kenarlar bütün karakterlerin üstüne basılıyordu: arkada kalan
+  // karakterin kenar çizgisi öndekinin gövdesinde "hayalet iz" gibi görünüyordu. Şimdi kenarlar ayrı
+  // bir katmanda derinlik sırasıyla toplanır; her karakter çizilmeden önce kendi silüeti, gerisinde
+  // kalanların kenar ışığını o katmandan siler.
   L.rims = function (g, W, actors, camX) {
-    g.save(); g.globalCompositeOperation = 'lighter';
-    for (const a of actors) {
+    if (!L.rimBuf) { L.rimBuf = S9.canvas(S9.W * S9.RES, S9.H * S9.RES); L.rimBuf.ctx.setTransform(S9.RES, 0, 0, S9.RES, 0, 0); L.rimBuf.ctx.imageSmoothingEnabled = false; }
+    const r = L.rimBuf.ctx; r.clearRect(0, 0, S9.W, S9.H);
+    let any = false;
+    for (const a of actors) {                       // actors: arkadan öne sıralı
+      if (any) { r.globalCompositeOperation = 'destination-out'; a.draw(r, camX); }
       if (!a.sprite || !a.sprite.drawRim) continue;
       const R = W.roomAt(a.x, a.strip);
       if (!R || !R.lights) continue;
@@ -92,8 +99,12 @@
         if (w > bw && Math.abs(lx - a.x) > 6) { bw = w; best = { x: lx, color: Lt.color }; }
       }
       if (!best || bw < 0.08) continue;
-      a.drawRim(g, camX, best.x > a.x ? 1 : -1, best.color, S9.clamp(bw * 0.7, 0, 0.42));
+      r.globalCompositeOperation = 'lighter';
+      a.drawRim(r, camX, best.x > a.x ? 1 : -1, best.color, S9.clamp(bw * 0.7, 0, 0.42));
+      any = true;
     }
-    g.restore();
+    r.globalCompositeOperation = 'source-over';
+    if (!any) return;
+    g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(L.rimBuf.c, 0, 0, S9.W, S9.H); g.restore();
   };
 })(window.S9);
