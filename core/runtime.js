@@ -11,6 +11,37 @@
     clockToMin(s) { const [h, m] = s.split(':').map(Number); return h * 60 + m; },
     minToClock(m) { return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); },
     clone: (o) => JSON.parse(JSON.stringify(o)),
+    now() { return Timers.manual ? Timers.t : Date.now(); },
+  };
+
+  // ---------------------------------------------------------------- zamanlayıcılar
+  // Gerçek zamanlı olaylar (geri sayım, telsiz aşamaları) buradan kurulur.
+  // Başsız testte manual=true: zaman yalnızca advance(ms) ile ilerler, sonuç her koşuda aynıdır.
+  const Timers = {
+    manual: false, t: 0, list: {},
+    add(id, ms, fn) {
+      this.cancel(id);
+      const at = Core.now() + ms;
+      const T = this.list[id] = { id, at, fn, h: null };
+      if (!this.manual) T.h = setTimeout(() => { if (this.list[id] === T) { delete this.list[id]; fn(); } }, Math.max(0, ms * Core.timeScale));
+      return at;
+    },
+    cancel(id) { const T = this.list[id]; if (T) { if (T.h) clearTimeout(T.h); delete this.list[id]; } },
+    shift(id, ms) { const T = this.list[id]; if (!T) return null; this.add(id, Math.max(0, T.at - Core.now() - ms), T.fn); return this.list[id] && this.list[id].at; },
+    left(id) { const T = this.list[id]; return T ? Math.max(0, T.at - Core.now()) : 0; },
+    has(id) { return !!this.list[id]; },
+    clear() { for (const id in this.list) this.cancel(id); },
+    async advance(ms) {   // yalnızca manual
+      const end = this.t + ms;
+      for (;;) {
+        const due = Object.values(this.list).filter(T => T.at <= end).sort((a, b) => a.at - b.at)[0];
+        if (!due) break;
+        this.t = Math.max(this.t, due.at); delete this.list[due.id]; due.fn();
+        await new Promise(r => setTimeout(r, 0));
+      }
+      this.t = end;
+      await new Promise(r => setTimeout(r, 0));
+    },
   };
 
   // ---------------------------------------------------------------- durum yöneticisi
@@ -21,17 +52,15 @@
     subs: [],
     init(DATA) {
       this.s = {
-        sceneId: 'S1',
-        clock: Core.clockToMin(DATA.settings.startClock),
-        flags: {
-          briefingDone: false, scene2Done: false, reportSent: false, calibErrorResolved: false,
-          informedAM6: false, jointFixPending: false, jointFixDone: false, tourDone: false, selinBusy: false,
-        },
-        world: { floor: 'A', cellRunning: false, consoleBusy: false, silentTrace: 0, recorderPlayed: false },
+        sceneId: null,
+        clock: Core.clockToMin(DATA.scenes.S0.clock),
+        flags: {},
+        world: { floor: 'A', mood: 'GECE', consoleBusy: false, recorderPlayed: false, generator: 'kapali', valve: 'closed', pump: 'running',
+          alarm: null, cell3: 'normal', jacket: false, cups: false },
         actors: {}, // { selin: { routine | goto | pose | engaged | floor | visible } } — görüntüye yönerge geçmişi
         notebook: [],
         archiveFound: [],
-        ui: { dialog: null, choice: null, panel: null, toast: null, locked: false, ended: false },
+        ui: { dialog: null, choice: null, panel: null, toast: null, locked: false, ended: false, objective: null, caption: null, hint: null, timeskip: null },
         history: [], // okunan tüm replikler (sağ panel sunumu için)
       };
       this.changes = [];
@@ -110,10 +139,12 @@
     if (c.all) return c.all.every(cond);
     if (c.any) return c.any.some(cond);
     if (c.scene) return State.s.sceneId === c.scene;
+    if (c.sceneIn) return c.sceneIn.includes(State.s.sceneId);
     return true;
   }
 
   S9.Core = Core;
+  S9.Timers = Timers;
   S9.State = State;
   S9.Cmd = Cmd;
   S9.Stage = Stage;
