@@ -601,6 +601,7 @@
     await Core.wait(T().readMs);
     world('gaugeReading', null);
     t.rows[g.id] = { value: g.now, via: 'read', diff: g.now !== g.prev, prev: g.prev };
+    setFlag('gread_' + g.id, true);
     const late = State.s.sceneId === 'S5';
     Log.record('TOUR_' + g.id, 'gauge_read', { id: g.id, prev: g.prev, now: g.now, diff: g.now !== g.prev, afterTransfer: !!prevRow, late });
     if (g.now !== g.prev) setFlag('tourDiffSeen', true);

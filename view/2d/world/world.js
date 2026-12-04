@@ -2,7 +2,7 @@
 (function (S9) {
   'use strict';
 
-  const STRIPS = { A: ['vardiya', 'son'] };   // şimdilik tek oda; kapının ötesi bölüm sonu
+  const STRIPS = { A: ['vardiya', 'hucre'] };   // iki oda: vardiya ve hücre odası
 
   const World = {
     strip: 'A', camX: 0, camTarget: 0, rooms: {}, list: { A: [] }, doors: [], entities: [],
@@ -38,13 +38,13 @@
     this.lighting = new S9.Lighting();
     // kapılar: iki oda arasındaki yan duvarda (S9.Depth çizer). x+22 = sınır, hareket ve açılma buna göre.
     // kapı kilidi mantıktan okunur (S9.Director.canPass); görüntü kendi karar vermez
-    const NAMES = { vardiya: 'VARDİYA', son: 'LAB' };   // tabela hikâyedeki adı gösterir
+    const NAMES = { vardiya: 'VARDİYA', hucre: 'HÜCRE' };   // tabela hikâyedeki adı gösterir
     const mk = (fromId, toId, logicTo) => {
       const R = this.rooms[fromId], X = R.x0 + R.w;
       this.doors.push({ strip: R.strip, X, x: X - 22, open: 0, from: fromId, to: toId, labelTo: NAMES[toId], labelFrom: NAMES[fromId],
         locked: () => !S9.Director.canPass(fromId, logicTo || toId) });
     };
-    mk('vardiya', 'son', 'lab');   // kilit mantıktaki vardiya→lab geçişinden okunur
+    mk('vardiya', 'hucre');   // kilit mantıktaki vardiya↔hücre geçişinden okunur
   };
 
   World.stripWidth = function (s) { const L = this.list[s || this.strip]; const last = L[L.length - 1]; return last.x0 + last.w; };

@@ -32,7 +32,7 @@
     if (o.npc) { const n = V.actor(o.npc); return n ? { x: n.x, my: Math.round(n.y - 70 * S9.Depth.actorScale(S9.World.roomAt(n.x, n.strip), n.y)), floor: n.strip, npc: n, range: o.range } : null; }
     return { x: room(o.room).x0 + o.x, my: o.my, floor: room(o.room).strip, range: o.range };
   };
-  const routineTasks = (name, a) => LAY().routines[name](a).map(t => {
+  const routineTasks = (name, a) => (LAY().routines[name] || LAY().routines.none)(a).map(t => {
     if (t.at) { const p = V.anchorPos(t.at); return Object.assign({}, t, { x: p.x, y: p.y, at: undefined }); }
     return t;
   });
@@ -55,7 +55,9 @@
       }
       case 'engage': a.engage(); a.restAnim = a.restAnim === 'point' ? 'idle' : a.restAnim; return;
       case 'release': a.release(); if (a.restAnim === 'point') a.restAnim = 'idle'; return;
-      case 'pose': a.engage(); a.restAnim = d.pose; a.face = V.player.x > a.x ? 1 : -1; return;
+      case 'pose':
+        if (a === V.player) { a.poseT = 0.6; return; }
+        a.engage(); a.restAnim = d.pose; if (a !== V.player) a.face = V.player.x > a.x ? 1 : -1; return;
       case 'speaking': if (a) a.speaking = d.on; return;
       case 'hide': a.visible = false; return;
       case 'timeskip': return V.timeskip(d);
@@ -295,9 +297,10 @@
     for (const id in LAY().objects) {
       const p = V.objectPos(id);
       if (!p || p.floor !== S9.World.strip || !D.isAvailable(id)) continue;
-      const top = p.npc ? p.npc.y - 62 * S9.Depth.actorScale(S9.World.roomAt(p.npc.x), p.npc.y) : p.my - 10, bottom = p.npc ? p.npc.y : 200;
+      const o = LAY().objects[id];
+      const top = p.npc ? p.npc.y - 62 * S9.Depth.actorScale(S9.World.roomAt(p.npc.x), p.npc.y) : p.my - (o.hit || 10), bottom = p.npc ? p.npc.y : (o.hit ? p.my + o.hit : 200);
       const d = Math.abs(p.x - wx);
-      if (d < 22 && wy > top && wy < bottom && d < bd) { bd = d; best = Object.assign({ id }, p); }
+      if (d < (o.hit ? o.hit + 2 : 22) && wy > top && wy < bottom && d < bd) { bd = d; best = Object.assign({ id }, p); }
     }
     return best;
   };

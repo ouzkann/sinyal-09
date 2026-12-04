@@ -80,14 +80,56 @@
     },
   };
 
-  // ===================== ÇIKIŞ (bölüm sonu) =====================
-  // Kapının ötesi: içerik yok. Oyuncu eşiği geçince bölüm biter. Sonraki odalar vardiya odasının
-  // tekniğiyle (üretilmiş arka plan + elle eşya + derinlik duvarı) yeniden yapılacak.
-  R.son = {
-    name: 'Çıkış', w: 160, ambient: '#0a0d12',
+  // ===================== HÜCRE ODASI =====================
+  // Üretilmiş arka plan (Seedream 5.5, vardiya odasından düzenleme; assets/kaynak/hucre_*). Vardiya
+  // odasıyla aynı kamera ve derinlik: karakterler iki odada aynı boyda durur.
+  // Ölçülen yerler (oda içi): sol kapı 35–60 · tablet 8–38 · sayaçlar 95–158 (2 sıra × 4) · cam 165–350 ·
+  // hücreler 206 / 256 / 306 · konsol 300–340 · valf kolu 370,135 · raf 390–445 · saat 416,83 · sağ kapı 462–505.
+  R.hucre = {
+    name: 'Hücre odası', w: 512, ambient: '#7c88a2',
+    image: 'hucre',
     depth: { FLOOR: 207, CEIL: 40, KF: 1.34 },
-    paint(g, r, w) { g.fillStyle = '#05070b'; g.fillRect(0, 0, w, S9.H); },
-    lights: [],
+    camExtraL: 60, camExtraR: 0,
+    actorBase: 1.9,
+    props(g) {
+      // görselde yanık çıkan acil lambalar: normalde sönük (alarmda S9.Mood yakar)
+      for (const [x, y] of [[111, 28], [424, 28]]) {
+        g.save(); g.globalCompositeOperation = 'multiply';
+        const gr = g.createRadialGradient(x, y, 0, x, y, 11);
+        gr.addColorStop(0, 'rgb(70,52,56)'); gr.addColorStop(0.6, 'rgb(130,110,118)'); gr.addColorStop(1, 'rgb(255,255,255)');
+        g.fillStyle = gr; g.fillRect(x - 12, y - 12, 24, 24); g.restore();
+      }
+    },
+    lights: [
+      { x: 256, y: 24, r: 240, color: '#dfe6ee', int: 1.0, type: 'cone', spread: 1.6, role: 'lamp', dim: 0.6 },   // floresan
+      { x: 256, y: 130, r: 170, color: '#7fc6c0', int: 0.6, role: 'cells' },                                    // hücre camı arkası
+      { x: 320, y: 150, r: 36, color: '#76d2ab', int: 0.6, role: 'screen' },                                   // konsol ekranı
+      { x: 23, y: 140, r: 20, color: '#9fb8d0', int: 0.4, role: 'screen' },                                    // sayaç tableti
+    ],
+    emergency: [{ x: 111, y: 28, r: 260, int: 0.42 }, { x: 424, y: 28, r: 260, int: 0.42 }],
+    cells: [{ id: '01', x: 188, w: 36 }, { id: '02', x: 238, w: 36 }, { id: '03', x: 288, w: 36 }],
+    dyn(g, t, ox, st) {
+      const M = S9.Mood.cur;
+      // hücre iç ışığı: çok yavaş dalgalanma (12 sn, ±%4); alarmda kısılır; hücre 03'ün amberi gece boyunca artar
+      const breathe = st && st.reduced ? 0 : 0.04 * Math.sin(t * 2 * Math.PI / 12);
+      const ci = M ? M.cellInt : 1;
+      for (const C of this.cells) {
+        const x = ox + C.x, y0 = 95, h = 70;
+        let a = S9.clamp((1 - ci) * 0.65 - breathe, 0, 0.8);
+        if (C.id === '03' && S9.State.s.world.cell3 === 'off') a = 0.78;
+        if (a > 0.01) { g.fillStyle = 'rgba(6,10,14,' + a.toFixed(3) + ')'; g.fillRect(x, y0, C.w, h); }
+        if (C.id === '03' && M) {
+          // görselde 03 amber; gece başında teal'e yakın, gece ilerledikçe amber (atmosfer, ipucu değil)
+          const teal = S9.clamp(0.55 - M.cell3 * 0.7, 0, 0.5);
+          if (teal > 0.01 && S9.State.s.world.cell3 !== 'off') { g.save(); g.globalCompositeOperation = 'color'; g.fillStyle = 'rgba(127,198,192,' + teal.toFixed(3) + ')'; g.fillRect(x, y0, C.w, h); g.restore(); }
+        } else if (breathe > 0) { g.fillStyle = 'rgba(127,198,192,' + (breathe * 0.6).toFixed(3) + ')'; g.fillRect(x, y0, C.w, h); }
+      }
+      S9.HucreParts && S9.HucreParts.draw(g, t, ox, st);
+    },
+    dynLights(st, t) {
+      const M = S9.Mood;
+      return [{ x: 256, y: 26, r: 60, color: '#e6ecf2', int: 0.5, k: (M.flickerOn() ? S9.Life.flicker(t * 0.7, 3.3, 0.04) : 1) * M.k('lamp'), glow: 18, glowInt: 0.35 }];
+    },
   };
 
   S9.ROOMS = R;
