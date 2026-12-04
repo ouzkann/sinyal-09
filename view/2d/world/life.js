@@ -34,7 +34,9 @@
   L.snow = function (g, R, t, ox, st) {
     if (!R.glass || !R.layer) return;
     const G = R.glass, m = glassMask(R), sp = st && st.reduced ? 0.4 : 1;
-    for (const f of flakes) {
+    const n = Math.round(flakes.length * (S9.Mood.cur ? S9.Mood.cur.snow : 1));
+    for (let i = 0; i < n; i++) {
+      const f = flakes[i];
       const y = ((f.y + t * 0.09 * f.s * sp) % 1) * G.h;
       const x = ((f.x + t * 0.03 * sp + Math.sin(t * 0.9 * f.s + f.ph) * 0.012) % 1 + 1) % 1 * G.w;
       const ix = x | 0, iy = y | 0;
@@ -49,10 +51,13 @@
   // lamba konisi içinde (tepe: cx,cy; aşağı doğru genişler)
   L.dust = function (g, t, cx, cy, st) {
     if (st && st.reduced) return;
+    const k = S9.Mood.cur ? S9.Mood.cur.dust * S9.Mood.cur.lamp : 1;   // S3'te yavaşlar, alarmda yok
+    if (k < 0.05) return;
+    t *= 0.4 + 0.6 * k;
     for (const m of motes) {
       const v = ((m.y + t * 0.012 * m.s) % 1), y = cy + 6 + v * 90;
       const x = cx + m.x * (8 + v * 34) + Math.sin(t * 0.6 * m.s + m.ph) * 3;
-      const a = 0.35 * Math.sin(v * Math.PI) * (0.6 + 0.4 * Math.sin(t * 1.7 + m.ph));
+      const a = 0.35 * k * Math.sin(v * Math.PI) * (0.6 + 0.4 * Math.sin(t * 1.7 + m.ph));
       if (a <= 0.02) continue;
       g.fillStyle = 'rgba(255,214,150,' + a.toFixed(3) + ')';
       g.fillRect(Math.round(x), Math.round(y), 1, 1);
@@ -93,14 +98,14 @@
       if (!R || !R.lights) continue;
       let best = null, bw = 0;
       const chest = a.y - 40;
-      for (const Lt of R.lights) {
+      for (const Lt of S9.Mood.rimLights(R)) {
         const lx = R.x0 + Lt.x, d = Math.hypot(lx - a.x, (Lt.y - chest) * 0.6);
         const w = (Lt.int || 1) * Math.max(0, 1 - d / (Lt.r * 0.9));
-        if (w > bw && Math.abs(lx - a.x) > 6) { bw = w; best = { x: lx, color: Lt.color }; }
+        if (w > bw && Math.abs(lx - a.x) > 6) { bw = w; best = { x: lx, color: Lt.color, max: Lt.rimMax || 0.42 }; }
       }
       if (!best || bw < 0.08) continue;
       r.globalCompositeOperation = 'lighter';
-      a.drawRim(r, camX, best.x > a.x ? 1 : -1, best.color, S9.clamp(bw * 0.7, 0, 0.42));
+      a.drawRim(r, camX, best.x > a.x ? 1 : -1, best.color, S9.clamp(bw * 0.7, 0, best.max));
       any = true;
     }
     r.globalCompositeOperation = 'source-over';

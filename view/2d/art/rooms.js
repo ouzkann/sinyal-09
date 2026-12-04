@@ -51,11 +51,13 @@
       p.rect(g, cx + 3, cy + ch - 4, cw - 8, 1, '#5b5d58');                       // son satır: kurşun kalem notu
     },
     lights: [
-      { x: 100, y: 96, r: 190, color: '#8aa0c4', int: 0.6, squash: 0.8 },                       // pencere
-      { x: 228, y: 99, r: 150, color: '#ffbd68', int: 1.25, type: 'cone', spread: 1.2 },         // masa lambası
-      { x: 456, y: 92, r: 110, color: '#ffa84e', int: 1.1 },                                     // dinlenme köşesi feneri
-      { x: 116, y: 151, r: 40, color: '#76d2ab', int: 0.5 },                                     // terminal ekranı
+      { x: 100, y: 96, r: 190, color: '#8aa0c4', int: 0.6, squash: 0.8, role: 'window', dim: 0.35 },   // pencere
+      { x: 228, y: 99, r: 150, color: '#ffbd68', int: 1.25, type: 'cone', spread: 1.2, role: 'lamp', dim: 0.75 }, // masa lambası
+      { x: 456, y: 92, r: 110, color: '#ffa84e', int: 1.1, role: 'alcove', dim: 0.7 },                // dinlenme köşesi feneri
+      { x: 116, y: 151, r: 40, color: '#76d2ab', int: 0.5, role: 'screen' },                          // terminal ekranı
     ],
+    // alarmda kırmızı nabız: tavandaki iki acil lamba hizası (oda içi)
+    emergency: [{ x: 150, y: 30, r: 280, int: 0.38 }, { x: 400, y: 30, r: 260, int: 0.34 }],
     glass: { x: 0, y: 49, w: 196, h: 89 },        // pencere camı (kar yalnızca camın parlak kısmına düşer)
     wetFloor: { y0: 208, y1: 237 },               // ıslak zemin: karakterlerin yansıması
     dyn(g, t, ox, st) {
@@ -69,7 +71,8 @@
       S9.Life.dust(g, t, ox + 228, 106, st);
     },
     dynLights(st, t) {
-      const lamp = S9.Life.flicker(t, 1.3, 0.1), fire = S9.Life.flicker(t * 2.4, 7.1, 0.22);
+      const M = S9.Mood, fl = M.flickerOn();
+      const lamp = (fl ? S9.Life.flicker(t, 1.3, 0.1) : 0.95) * M.k('lamp'), fire = (fl ? S9.Life.flicker(t * 2.4, 7.1, 0.22) : 0.9) * M.k('alcove');
       return [
         { x: 228, y: 101, r: 46, color: '#ffc27a', int: 0.75, k: lamp, glow: 14, glowInt: 0.55 },     // masa lambası ampulü
         { x: 456, y: 94, r: 34, color: '#ff9a3c', int: 0.8, k: fire, glow: 10, glowInt: 0.6 },        // dinlenme köşesi feneri

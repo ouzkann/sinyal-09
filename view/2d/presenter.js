@@ -58,7 +58,38 @@
       case 'pose': a.engage(); a.restAnim = d.pose; a.face = V.player.x > a.x ? 1 : -1; return;
       case 'speaking': if (a) a.speaking = d.on; return;
       case 'hide': a.visible = false; return;
+      case 'timeskip': return V.timeskip(d);
+      case 'intro': return V.intro();
     }
+  };
+
+  // Zaman atlaması: 1 sn'de %70 karartma (tam siyah değil), ortada saat; ışık durumu karanlıkta
+  // değişir; 1,2 sn sonra karartma kalkar. Toplam ≈2,5 sn. Görsel efektleri azaltta yalnız çapraz geçiş.
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  V.timeskip = async function (d) {
+    const el = document.getElementById('timeskip');
+    el.querySelector('.ts-clock').textContent = d.clock.replace(':', '.');
+    const quick = V.settings.reduced;
+    el.style.transitionDuration = quick ? '.4s' : '1s';
+    el.classList.remove('hidden'); void el.offsetWidth; el.classList.add('on');
+    await sleep(quick ? 400 : 1000);
+    V.moodOverride = d.mood;
+    await sleep(quick ? 500 : 1200);
+    el.style.transitionDuration = quick ? '.4s' : '.3s';
+    el.classList.remove('on');
+    await sleep(quick ? 400 : 300);
+    el.classList.add('hidden');
+    V.moodOverride = null;
+  };
+  // Açılış: karartı, kapı sürgüsü, ışık 1,5 sn'de açılır
+  V.intro = async function () {
+    const el = document.getElementById('curtain');
+    el.style.transition = 'none'; el.style.opacity = 1; el.classList.remove('hidden');
+    S9.audio.door && S9.audio.door();
+    await sleep(500);
+    el.style.transition = 'opacity 1.5s ease-out'; el.style.opacity = 0;
+    await sleep(1500);
+    el.classList.add('hidden');
   };
 
   // ---------------------------------------------------------------- kurulum
@@ -134,6 +165,8 @@
     pl.update(dt, V.locked()); pl.strip = W.strip;
     V.npcs.forEach(n => n.update(dt, pl));
     V.vs = V.viewState();
+    const ms = V.moodOverride ? Object.assign({}, s, { world: Object.assign({}, s.world, { mood: V.moodOverride }) }) : s;
+    S9.Mood.update(dt, ms, V.settings.reduced);
     W.updateDoors(dt, pl, V.vs);
     // bölüm sonu: oyun şimdilik tek oda; oyuncu kapının eşiğini geçince biter
     if (!V.sliceShown && W.roomAt(pl.x, W.strip) && W.roomAt(pl.x, W.strip).id === 'son') {
@@ -199,6 +232,8 @@
       W.drawFrontLit(g, vs, (f) => S9.Depth.drawWall(f, wl, camX, vs, fr), fr);
     }
     W.drawFrontLit(g, vs, (f) => actors.forEach(e => e.draw(f, camX)));
+    // ışık durumu: renk notu (çarpım) + duruma özgü eklemeli ışıklar (şafak, kırmızı nabız, ekranlar)
+    W.lightRooms(vs, (R, cx, dyn, x0, x1) => { S9.Mood.grade(g, R, cx, x0, x1); S9.Mood.add(g, R, cx, x0, x1); });
     g.save();
     if (fog.length) { g.beginPath(); let a = 0, b = S9.W; for (const r of fog) { if (r.x0 <= 0) a = Math.max(a, r.x1); else b = Math.min(b, r.x0); } g.rect(a, 0, b - a, S9.H); g.clip(); }
     W.drawLighting(g, vs, 'glow');

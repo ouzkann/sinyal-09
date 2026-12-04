@@ -78,6 +78,11 @@ body { display: flex; align-items: center; justify-content: center; }
 @media (prefers-reduced-motion: reduce) { #dlg-more { animation: none; } }
 
 #game { cursor: pointer; }
+/* açılış karartısı ve zaman atlaması */
+#curtain { position: absolute; inset: 0; background: #05070b; pointer-events: none; }
+#timeskip { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(5,7,11,.7); opacity: 0; transition: opacity 1s ease; pointer-events: none; }
+#timeskip.on { opacity: 1; }
+.ts-clock { font-family: 'Pixelify Sans', 'Segoe UI', system-ui, sans-serif; font-weight: 700; font-size: 2.6em; letter-spacing: .12em; color: var(--warm); text-shadow: 0 .1em 0 #000; }
 
 </style>
 </head>
@@ -101,6 +106,8 @@ body { display: flex; align-items: center; justify-content: center; }
     </div>
   </div>
 
+  <div id="curtain" class="hidden"></div>
+  <div id="timeskip" class="hidden"><div class="ts-clock"></div></div>
   <div id="toast"></div>
 
   <div id="dialog" class="hidden">
@@ -147,6 +154,7 @@ body { display: flex; align-items: center; justify-content: center; }
 <script src="view/2d/engine/audio.js"></script>
 <script src="view/2d/world/depth.js"></script>
 <script src="view/2d/world/life.js"></script>
+<script src="view/2d/world/mood.js"></script>
 <script src="view/2d/world/world.js"></script>
 <script src="view/2d/world/entities.js"></script>
 <script src="view/2d/layout.js"></script>
