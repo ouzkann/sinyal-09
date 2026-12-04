@@ -1,0 +1,105 @@
+"""Yeni kurgu: tek geceyi tarayıcıda baştan sona oynatır (dürüst ve özenli aday).
+Diyaloglar ve seçimler klavyeyle, cihaz ekranlarının düğmeleri gerçek tıklamayla. Odalar arası geçişte
+oyuncu kapıdan yürütülmez, yerine konur (kapı ayrı testte). Her ekranın görüntüsü alınır.
+  python3 tests/gece_oynanis.py [URL] [çıktı klasörü]"""
+import sys, os, json
+from playwright.sync_api import sync_playwright
+URL = sys.argv[1] if len(sys.argv) > 1 else 'file:///home/claude/sinyal-09/index.html'
+OUT = sys.argv[2] if len(sys.argv) > 2 else '/home/claude/work/shots/gece'
+os.makedirs(OUT, exist_ok=True)
+ANS = {'S1_SK': 'SK1', 'ARA_YAN': 'Y1', 'S2_JN': 'JN1', 'S2_IT': 'IT1', 'S4_MR1': 'MR1a', 'S4_EL': 'ELa', 'S4_MR2': 'MR2b', 'S4_MR3': 'MR3a', 'S5_DV': 'DV1', 'S5_KR': 'KR3'}
+n = [0]
+
+def shot(pg, name):
+    n[0] += 1; pg.locator('#wrap').screenshot(path=f'{OUT}/{n[0]:02d}_{name}.png')
+
+def S(pg, js): return pg.evaluate(js)
+
+def drain(pg, limit=80):
+    """diyaloğu ilerlet; seçim çıkınca kişiliğin cevabının numarasına bas"""
+    for _ in range(limit):
+        st = S(pg, "() => ({ d: !!S9.State.s.ui.dialog, c: S9.State.s.ui.choice && { q: S9.State.s.ui.choice.qid, o: S9.State.s.ui.choice.options.map(x=>x.id) }, busy: S9.Director.busy || S9.Director.ovBusy })")
+        if st['c']:
+            q = st['c']['q']; i = st['c']['o'].index(ANS.get(q, st['c']['o'][0])) + 1
+            pg.wait_for_timeout(300); pg.keyboard.press(f'Digit{i}'); pg.wait_for_timeout(350)
+        elif st['d']:
+            pg.keyboard.press('Space'); pg.wait_for_timeout(120)
+            if S(pg, "!!S9.State.s.ui.dialog"): pg.keyboard.press('Space')
+            pg.wait_for_timeout(200)
+        elif st['busy']: pg.wait_for_timeout(250)
+        else: return
+
+def act(pg, oid, wait=400):
+    S(pg, f"S9.Cmd.dispatch({{type:'interact', objectId:'{oid}'}})"); pg.wait_for_timeout(wait)
+
+def place(pg, room, x):
+    S(pg, f"() => {{ const P = S9.View.player; P.x = S9.World.rooms['{room}'].x0 + {x}; P.y = 226; P.target = null; }}"); pg.wait_for_timeout(700)
+
+def click(pg, a, extra=''):
+    pg.locator(f'#panel [data-a="{a}"]{extra}').first.click(); pg.wait_for_timeout(350)
+
+def wait_until(pg, js, ms=20000):
+    pg.wait_for_function(js, timeout=ms)
+
+with sync_playwright() as p:
+    b = p.chromium.launch(); pg = b.new_page(viewport={'width': 1536, 'height': 864})
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.on('console', lambda m: m.type == 'error' and 'fonts.g' not in m.text and errs.append(m.text))
+    pg.goto(URL); pg.wait_for_function("S9.World && S9.World.rooms.hucre && S9.World.rooms.hucre.baked", timeout=60000)
+    shot(pg, 'baslik'); pg.click('#btn-start'); pg.wait_for_timeout(2300)
+    shot(pg, 's0_selin'); drain(pg); shot(pg, 's0_gorev')
+    act(pg, 'terminal'); click(pg, 'open'); shot(pg, 's0_arsiv'); click(pg, 'close')
+    act(pg, 'burak'); drain(pg); act(pg, 'selin'); drain(pg)
+    # Sahne 1
+    place(pg, 'hucre', 250); drain(pg); shot(pg, 's1_hucre')
+    act(pg, 'sevgi_note'); shot(pg, 's1_not'); click(pg, 'close')
+    act(pg, 'console'); shot(pg, 's1_konsol')
+    click(pg, 'openChecklist'); click(pg, 'measure'); pg.wait_for_timeout(1200); shot(pg, 's1_olcum'); pg.wait_for_timeout(1200)
+    click(pg, 'measure'); pg.wait_for_timeout(2400); click(pg, 'closeChecklist'); click(pg, 'toReport'); shot(pg, 's1_rapor')
+    click(pg, 'redo'); pg.wait_for_timeout(2900)
+    pg.fill('#calib-note', "Sevgi'nin girdiği gerilim 4,28 idi, yeniden ölçtüm: 4,82."); pg.wait_for_timeout(200)
+    shot(pg, 's1_rapor_duzeltildi'); click(pg, 'send')
+    place(pg, 'vardiya', 260); pg.wait_for_timeout(600); drain(pg)
+    # Ara + Sahne 2 başı
+    wait_until(pg, "S9.State.s.sceneId === 'ARA' || S9.State.s.sceneId === 'S2'"); shot(pg, 'ara'); drain(pg)
+    wait_until(pg, "S9.State.s.flags.genOpen", 30000); shot(pg, 's2_serbest')
+    act(pg, 'burak'); drain(pg); act(pg, 'elif'); drain(pg)
+    act(pg, 'generator'); pg.wait_for_timeout(300)
+    pg.locator('#gen-slider').fill('20'); pg.wait_for_timeout(300); shot(pg, 's2_panel'); click(pg, 'confirm')
+    wait_until(pg, "!!S9.State.s.ui.dialog || !!S9.State.s.ui.choice", 15000); drain(pg); shot(pg, 's2_sonuc')
+    act(pg, 'burak'); drain(pg)
+    act(pg, 'window'); drain(pg)
+    # Sahne 3
+    wait_until(pg, "S9.State.s.flags.tourOpen", 15000); drain(pg)
+    place(pg, 'hucre', 120)
+    for g in ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8']: act(pg, 'gauge_' + g, 1300)
+    act(pg, 'label')
+    act(pg, 'tablet'); click(pg, 'help', '[data-id="S2"]'); shot(pg, 's3_tablet')
+    click(pg, 'note', '[data-id="S3"]'); click(pg, 'note', '[data-id="S6"]'); click(pg, 'send'); drain(pg)
+    place(pg, 'vardiya', 260); drain(pg); act(pg, 'window'); drain(pg)
+    # Sahne 4
+    wait_until(pg, "S9.State.s.flags.alarmActive", 20000); pg.wait_for_timeout(1500); shot(pg, 's4_alarm_vardiya'); drain(pg)
+    place(pg, 'hucre', 300); pg.wait_for_timeout(500); drain(pg)
+    act(pg, 'console'); click(pg, 'openProcedure'); click(pg, 'select', '[data-id="A3"]'); shot(pg, 's4_konsol')
+    click(pg, 'closeProcedure'); click(pg, 'pumpStop'); click(pg, 'close'); drain(pg)
+    act(pg, 'valve', 1200); drain(pg)
+    act(pg, 'console'); click(pg, 'pumpStart'); pg.wait_for_timeout(500); drain(pg)
+    wait_until(pg, "S9.State.s.flags.alarmDone", 30000); shot(pg, 's4_sonrasi')
+    act(pg, 'recorder'); click(pg, 'play'); shot(pg, 's4_kayit'); click(pg, 'close')
+    place(pg, 'vardiya', 100); act(pg, 'window'); drain(pg)
+    # Sahne 5
+    wait_until(pg, "S9.State.s.sceneId === 'S5' && !S9.Director.busy", 20000); shot(pg, 's5_safak')
+    act(pg, 'devir')
+    for f, v in [('calib', 'fixed'), ('tour', 'all'), ('alarm', 'fixed')]: click(pg, 'set', f'[data-field="{f}"][data-value="{v}"]')
+    for f, v in [('affected', 'elif'), ('diffs', 'S3'), ('diffs', 'S6')]: click(pg, 'toggle', f'[data-field="{f}"][data-value="{v}"]')
+    shot(pg, 's5_form'); click(pg, 'sign')
+    drain(pg); pg.wait_for_timeout(500); drain(pg); shot(pg, 's5_son')
+    wait_until(pg, "S9.State.s.flags.canLeave", 30000)
+    act(pg, 'exit', 3200); pg.wait_for_timeout(800); shot(pg, 'kapanis')
+    ev = S(pg, "S9.Rules.summarize(S9.Rules.evaluate(S9.EventLog.events)).map(s => s.trait + ' ' + s.score)")
+    res = S(pg, "({ ended: S9.State.s.ui.ended, scene: S9.State.s.sceneId, clock: S9.State.clockStr(), errors: S9.EventLog.events.filter(e => e.kind === 'script_error').map(e => e.eventId + ': ' + e.data.message) })")
+    print(json.dumps(res, ensure_ascii=False)); print(ev)
+    print('sayfa hataları:', errs)
+    b.close()
+    sys.exit(0 if res['ended'] and not res['errors'] and not errs else 1)

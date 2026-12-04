@@ -95,9 +95,13 @@
       // görselde yanık çıkan acil lambalar: normalde sönük (alarmda S9.Mood yakar)
       for (const [x, y] of [[111, 28], [424, 28]]) {
         g.save(); g.globalCompositeOperation = 'multiply';
-        const gr = g.createRadialGradient(x, y, 0, x, y, 11);
-        gr.addColorStop(0, 'rgb(70,52,56)'); gr.addColorStop(0.6, 'rgb(130,110,118)'); gr.addColorStop(1, 'rgb(255,255,255)');
-        g.fillStyle = gr; g.fillRect(x - 12, y - 12, 24, 24); g.restore();
+        const gr = g.createRadialGradient(x, y, 0, x, y, 24);
+        gr.addColorStop(0, 'rgb(46,44,52)'); gr.addColorStop(0.3, 'rgb(70,72,84)'); gr.addColorStop(0.6, 'rgb(150,160,175)'); gr.addColorStop(1, 'rgb(255,255,255)');
+        g.fillStyle = gr; g.fillRect(x - 25, y - 25, 50, 50);
+        // halenin kırmızısını duvar rengine çek (doygunluğu düşür)
+        g.globalCompositeOperation = 'saturation'; g.fillStyle = 'rgba(128,128,128,0.6)'; g.beginPath(); g.arc(x, y, 22, 0, Math.PI * 2); g.fill();
+        // kafesin sönük kırmızı camı (gövde seçilsin)
+        g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(90,30,34,0.55)'; g.fillRect(x - 2, y - 2, 5, 4); g.restore();
       }
     },
     lights: [

@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<title>SİNYAL 09 · Dikey kesit</title>
+<title>SİNYAL 09 · İlk gece</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root { --px: 3; --warm: #ffd884; --warm2: #f2b049; --ink: #0a0d13; --panel: rgba(14, 18, 26, 0.92); --line: #3b4656; }
@@ -78,6 +78,72 @@ body { display: flex; align-items: center; justify-content: center; }
 @media (prefers-reduced-motion: reduce) { #dlg-more { animation: none; } }
 
 #game { cursor: pointer; }
+/* arayüz belirteçleri (tarif §7.1) */
+:root { --text: #e6ebf1; --muted: #9aa7b8; --ok: #6fcf97; --warn: #e8c547; --crit: #e0565b; --info: #8aa0c4; --mono: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.muted { color: var(--muted); }
+.mono { font-family: var(--mono); }
+.st i { font-style: normal; } .st-ok { color: var(--ok); } .st-warn { color: var(--warn); } .st-crit { color: var(--crit); } .st-info { color: var(--info); }
+/* görev satırı, ipucu, ses altyazısı */
+#objective { position: absolute; left: 2%; top: 2.5%; font-size: .8em; color: var(--muted); background: rgba(10,13,19,.55); padding: .2em .6em; pointer-events: none; }
+#hint { position: absolute; left: 50%; bottom: 30%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); padding: .4em 1em; font-size: .85em; pointer-events: none; }
+#caption { position: absolute; left: 7%; bottom: 25%; font-size: .78em; color: #c4cdd8; background: rgba(10,13,19,.75); padding: .15em .6em; pointer-events: none; }
+/* diyalog: iç ses ve telsiz */
+#dialog.inner #dlg-text { font-style: italic; color: #cfd8e3; }
+#dialog.radio { padding-left: 7.6em; }
+#dialog.radio::before { content: ''; position: absolute; left: 2.2em; top: 50%; width: 2.2em; height: 3.2em; transform: translateY(-50%); background: #2a3442; border: .2em solid #5c6a7d; box-shadow: inset 0 .5em 0 #1b222d, 0 -1.4em 0 -.85em #8a97a8; }
+#dialog.radio::after { content: ''; position: absolute; left: 3em; top: calc(50% - .9em); width: .5em; height: .5em; background: #ff4a3c; }
+/* cihaz ekranları */
+.panel.dev { background: #0e131b; border: 1px solid var(--line); box-shadow: 0 0 0 1px #000, 0 1em 2.5em rgba(0,0,0,.6); min-width: 30em; max-width: 86%; padding: .7em 1em .8em; font-size: .86em; color: var(--text); }
+.panel.dev.wide { min-width: 44em; }
+.dev-head { display: flex; justify-content: space-between; align-items: center; gap: 1em; border-bottom: 1px solid var(--line); padding-bottom: .45em; margin-bottom: .55em; font-family: var(--mono); letter-spacing: .04em; }
+.tbl { width: 100%; border-collapse: collapse; margin-bottom: .5em; }
+.tbl th { text-align: left; color: var(--muted); font-weight: 500; font-size: .85em; padding: .2em .4em; }
+.tbl td { padding: .3em .4em; border-top: 1px solid #1f2733; vertical-align: top; }
+.tbl tr.xfer td { color: #a8b3c2; }
+.sbtn { font: inherit; background: #222b37; color: var(--text); border: 1px solid #4b596b; padding: .35em 1em; cursor: pointer; }
+.sbtn:hover:not([disabled]) { border-color: var(--warm2); }
+.sbtn[disabled] { opacity: .45; cursor: default; }
+.sbtn.small { font-size: .8em; padding: .15em .5em; }
+.row-eq { display: flex; gap: .6em; margin-top: .5em; } .row-eq .sbtn { flex: 1; }
+.row-foot, .row-end { display: flex; gap: .6em; justify-content: flex-end; margin-top: .5em; }
+.fld { display: block; margin: .5em 0; color: var(--muted); font-size: .9em; }
+.fld textarea, .note-in { display: block; width: 100%; margin-top: .25em; font: inherit; color: var(--text); background: #0a0e14; border: 1px solid var(--line); padding: .35em .5em; resize: none; }
+.note-in { display: inline-block; width: 12em; margin: 0; }
+.sign { margin: .3em 0; }
+.busy, .msg { margin-top: .4em; color: var(--muted); }
+.notes { display: flex; flex-wrap: wrap; gap: .3em; margin-top: .3em; }
+.qmark { font: inherit; font-size: .75em; background: none; color: var(--info); border: 1px solid #3b4656; border-radius: 50%; width: 1.5em; height: 1.5em; cursor: pointer; margin-left: .3em; }
+.help { color: var(--muted); font-size: .85em; margin-top: .2em; }
+.panel.dev.gen { min-width: 36em; font-size: .95em; }
+.gen-row { display: grid; grid-template-columns: 9em 1fr 7em; gap: .6em; align-items: center; margin: .35em 0; }
+.gen-row span:last-child { text-align: right; }
+.gen-row input[type=range] { width: 100%; accent-color: var(--warm2); }
+.bar { height: .55em; background: #1b222d; border: 1px solid var(--line); flex: 1; min-width: 8em; }
+.bar .fill { height: 100%; background: var(--info); transition: width .5s linear, background-color .4s; }
+.bar .fill.late { background: var(--warm2); }
+.cut { display: flex; align-items: center; gap: .5em; font-family: inherit; }
+.alist { display: flex; flex-direction: column; gap: .2em; }
+.arow { font: inherit; text-align: left; background: #121923; color: var(--text); border: 1px solid #222b37; padding: .35em .6em; cursor: pointer; }
+.arow:hover, .arow.on { border-color: var(--warm2); }
+.detail { margin-top: .5em; padding: .5em .6em; background: #121923; border: 1px solid #222b37; }
+.side-paper { position: absolute; right: -1em; top: 1em; transform: translateX(100%); width: 15em; background: #e8d6a8; color: #2a2119; padding: .6em .8em; box-shadow: .3em .3em 0 rgba(0,0,0,.45); font-size: .9em; }
+.side-paper ol { margin: .3em 0 .5em; padding-left: 1.2em; line-height: 1.5; }
+.paper-title { font-weight: 700; }
+.side-paper .sbtn { background: #d9c79c; color: #2a2119; border-color: #9e8f7b; }
+.panel.paper { background: #e8d6a8; color: #2a2119; padding: 1em 1.2em; width: 26em; box-shadow: .4em .4em 0 rgba(0,0,0,.45); font-size: .95em; line-height: 1.55; }
+.panel.paper .sbtn { background: #d9c79c; color: #2a2119; border-color: #9e8f7b; }
+.paper-sign { text-align: right; margin-top: .4em; }
+.form .cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .5em; }
+.card { border: 1px solid #222b37; margin: 0; padding: .4em .5em .5em; display: flex; flex-direction: column; gap: .2em; }
+.card legend { color: var(--muted); font-size: .85em; padding: 0 .3em; }
+.opt { font: inherit; text-align: left; background: none; border: none; color: var(--text); cursor: pointer; padding: .1em 0; }
+.opt i { font-style: normal; color: var(--muted); } .opt.on i { color: var(--warm); }
+/* kapanış */
+#whiteout { position: absolute; inset: 0; background: #f4efe6; opacity: 0; pointer-events: none; }
+#endcard { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #f4efe6; }
+#endcard .t-card { text-align: left; max-width: 34em; font-size: .9em; line-height: 1.55; }
+#endcard .t-card h2 { font-family: 'Pixelify Sans', 'Segoe UI', system-ui, sans-serif; }
+#endcard .t-card p { max-width: 60ch; }
 /* açılış karartısı ve zaman atlaması */
 #curtain { position: absolute; inset: 0; background: #05070b; pointer-events: none; }
 #timeskip { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(5,7,11,.7); opacity: 0; transition: opacity 1s ease; pointer-events: none; }
@@ -120,13 +186,11 @@ body { display: flex; align-items: center; justify-content: center; }
   <div id="panel" class="panel hidden"></div>
   <div id="history" class="hidden"></div>
 
-  <div id="slicecard" class="hidden">
-    <div class="t-card">
-      <h2>Bölüm sonu</h2>
-      <p class="t-sub">Vardiya odası tamamlandı. Devamı yapım aşamasında.</p>
-      <div class="t-row"><button id="slice-restart">Baştan oyna</button></div>
-    </div>
-  </div>
+  <div id="objective" class="hidden"></div>
+  <div id="hint" class="hidden"></div>
+  <div id="caption" class="hidden"></div>
+  <div id="whiteout" class="hidden"></div>
+  <div id="endcard" class="hidden"><div class="t-card"></div></div>
 </div>
 
 <div id="dev" class="hidden">
@@ -160,6 +224,7 @@ body { display: flex; align-items: center; justify-content: center; }
 <script src="view/2d/world/entities.js"></script>
 <script src="view/2d/layout.js"></script>
 <script src="view/2d/ui.js"></script>
+<script src="view/2d/ui_screens.js"></script>
 <script src="view/2d/log-export.js"></script>
 <!-- 4) GİRDİ: cihaz olayları → komutlar -->
 <script src="input/input.js"></script>

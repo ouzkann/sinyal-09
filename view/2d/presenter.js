@@ -62,6 +62,7 @@
       case 'hide': a.visible = false; return;
       case 'timeskip': return V.timeskip(d);
       case 'intro': return V.intro();
+      case 'exit': return V.exitDoor();
     }
   };
 
@@ -82,6 +83,14 @@
     await sleep(quick ? 400 : 300);
     el.classList.add('hidden');
     V.moodOverride = null;
+  };
+  // Kapanış: aday kapıya yürür, kapının ardı karanlık değil, 2 sn'de beyaza açılır
+  V.exitDoor = async function () {
+    await V.player.walkTo(LAY().anchors['vardiya.entry'] ? V.anchorPos('vardiya.entry').x : 26, V.player.y, -1);
+    const el = document.getElementById('whiteout');
+    el.classList.remove('hidden'); el.style.transition = 'none'; el.style.opacity = 0; void el.offsetWidth;
+    el.style.transition = 'opacity ' + (V.settings.reduced ? '.6s' : '2s') + ' ease-in'; el.style.opacity = 1;
+    await sleep(V.settings.reduced ? 600 : 2000);
   };
   // Açılış: karartı, kapı sürgüsü, ışık 1,5 sn'de açılır
   V.intro = async function () {
@@ -170,15 +179,6 @@
     const ms = V.moodOverride ? Object.assign({}, s, { world: Object.assign({}, s.world, { mood: V.moodOverride }) }) : s;
     S9.Mood.update(dt, ms, V.settings.reduced);
     W.updateDoors(dt, pl, V.vs);
-    // bölüm sonu: oyun şimdilik tek oda; oyuncu kapının eşiğini geçince biter
-    if (!V.sliceShown && W.roomAt(pl.x, W.strip) && W.roomAt(pl.x, W.strip).id === 'son') {
-      V.sliceShown = V.sliceCard = true;
-      const c = document.getElementById('slicecard');
-      if (c) {
-        c.classList.remove('hidden');
-        document.getElementById('slice-restart').onclick = () => location.reload();
-      }
-    }
     W.updateCamera(dt, pl.x);
     if (!V.started) return;
     // bölgeleri bildir

@@ -36,8 +36,8 @@
         if (e.code === 'KeyH' && !State.s.ui.panel) { S9.UI.toggleHistory(); return; }
         if (e.code === 'Space' || e.code === 'KeyE' || e.code === 'Enter') {
           e.preventDefault();
+          if (State.s.ui.dialog) { S9.UI.advance(); return; }   // telsiz repliği panel açıkken de ilerler
           if (State.s.ui.panel) return;
-          if (State.s.ui.dialog) { S9.UI.advance(); return; }
           if (view.focus) Cmd.dispatch({ type: 'interact', objectId: view.focus.id });
         }
       };

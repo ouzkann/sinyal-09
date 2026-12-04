@@ -23,6 +23,10 @@
     else if (path === 'ui.choice') UI.renderChoice(s.ui.choice);
     else if (path === 'ui.panel') UI.renderPanel(s.ui.panel);
     else if (path === 'ui.toast' && s.ui.toast) UI.toast(s.ui.toast.text);
+    else if (path === 'ui.objective') S9.Screens.objective(s.ui.objective);
+    else if (path === 'ui.hint') S9.Screens.hint(s.ui.hint);
+    else if (path === 'ui.caption') S9.Screens.caption(s.ui.caption);
+    else if (path === 'ui.ended' && s.ui.ended) S9.Screens.ended();
   };
 
   // ---------------------------------------------------------------- diyalog
@@ -31,15 +35,17 @@
     if (!d) { UI.dlg.classList.add('hidden'); UI.typing = false; return; }
     UI.dlg.classList.remove('hidden');
     UI.dlg.dataset.who = d.who;
-    UI.name.textContent = d.speaker;
-    // konuşanın portresi (varsa)
-    const pic = S9.IMAGES && S9.IMAGES['portre_' + d.who];
+    // iç ses: isim "SEN", italik, portre yok · telsiz: isim yanında "(telsiz)", portre yerine telsiz piktogramı
+    UI.name.textContent = d.inner ? 'SEN' : d.speaker + (d.radio ? ' (telsiz)' : '');
+    UI.dlg.classList.toggle('inner', !!d.inner);
+    UI.dlg.classList.toggle('radio', !!d.radio);
+    const pic = !d.inner && !d.radio && S9.IMAGES && S9.IMAGES['portre_' + d.who];
     const pe = document.getElementById('dlg-portrait');
     if (pe) { if (pic) { if (pe.src !== pic) pe.src = pic; UI.dlg.classList.add('has-portrait'); } else UI.dlg.classList.remove('has-portrait'); }
     UI.more.style.visibility = 'hidden';
     UI.full = d.text; UI.typing = true;
     let i = 0;
-    const pitch = { selin: 330, burak: 240, player: 280 }[d.who] || 300;
+    const pitch = { selin: 330, burak: 240, player: 280, elif: 360, hasan: 190, murat: 220 }[d.who] || 300;
     const tick = () => {
       i++; UI.txt.textContent = UI.full.slice(0, i);
       if (i % 3 === 0) S9.audio.voiceTick(pitch + Math.random() * 30);
@@ -97,21 +103,23 @@
   // ---------------------------------------------------------------- cihaz ekranları
   const send = (o) => { S9.audio.ui(); Cmd.dispatch(Object.assign({ type: 'panel' }, o)); };
   UI.renderPanel = function (p) {
-    if (!p) { UI.panel.classList.add('hidden'); UI.panelSig = null; S9.audio.stopSpeak(); return; }
-    // yalnızca not alanı değiştiyse yeniden çizme (yazı imleci kaybolmasın)
-    const sig = JSON.stringify(Object.assign({}, p, { note: undefined, clock: undefined }));
+    if (!p) { UI.panel.classList.add('hidden'); UI.panelSig = null; S9.Screens.stop(); S9.audio.stopSpeak(); return; }
+    // yalnızca yazı alanı değiştiyse yeniden çizme (yazı imleci kaybolmasın)
+    const sig = JSON.stringify(Object.assign({}, p, { note: undefined, clock: undefined, next: undefined, free: undefined }));
     if (sig === UI.panelSig) return;
     UI.panelSig = sig;
     UI.panel.classList.remove('hidden');
     if (p.type === 'archive') renderArchive(p);
+    else if (S9.Screens[p.type]) S9.Screens[p.type](UI.panel, p);
   };
   UI.closePanel = () => { if (State.s.ui.panel) send({ action: 'close' }); };
 
   function renderArchive(p) {
     const A = DATA().archive[p.archiveId];
     UI.panel.className = 'panel crt';
-    UI.panel.innerHTML = '<div class="crt-head">ARŞİV · eski saha kayıtları</div><div class="crt-list">' +
-      (p.opened ? '<div class="crt-text">' + esc(A.text) + '</div>' : '<button class="crt-item" data-a="open">▸ ' + esc(p.title) + '</button>') +
+    const audio = p.medium === 'audio';
+    UI.panel.innerHTML = '<div class="crt-head">' + (audio ? 'KAYIT CİHAZI' : 'ARŞİV · eski saha kayıtları') + '</div><div class="crt-list">' +
+      (p.opened ? '<div class="crt-text">' + esc(A.text) + '</div>' : '<button class="crt-item" data-a="' + (audio ? 'play' : 'open') + '">' + (audio ? '▶ Oynat · ' : '▸ ') + esc(p.title) + '</button>') +
       '<button class="crt-item" data-a="close">✕ Kapat</button></div><div class="crt-foot">Esc: kapat</div>';
     if (p.opened && UI.view.settings.tts) S9.audio.speak(A.text);
     UI.panel.querySelectorAll('[data-a]').forEach(b => b.onclick = () => send({ action: b.dataset.a }));
