@@ -17,7 +17,7 @@
   // ---------------------------------------------------------------- konum çözümleme
   const room = (id) => S9.World.rooms[id];
   V.anchorPos = function (name) {
-    const a = LAY().anchors[name]; if (!a) return null;
+    const a = LAY().anchors[name]; if (!a || !room(a.room)) return null;
     return { x: room(a.room).x0 + a.x, y: a.y, floor: room(a.room).strip };
   };
   V.resolve = function (target, self) {
@@ -29,6 +29,7 @@
   V.actor = (id) => (id === 'player' ? V.player : V.npcs.find(n => n.id === id));
   V.objectPos = function (id) {
     const o = LAY().objects[id]; if (!o) return null;
+    if (!o.npc && !room(o.room)) return null;   // kaldırılmış odadaki nesne
     if (o.npc) { const n = V.actor(o.npc); return n ? { x: n.x, my: Math.round(n.y - 70 * S9.Depth.actorScale(S9.World.roomAt(n.x, n.strip), n.y)), floor: n.strip, npc: n, range: o.range } : null; }
     return { x: room(o.room).x0 + o.x, my: o.my, floor: room(o.room).strip, range: o.range };
   };
@@ -40,6 +41,7 @@
   // ---------------------------------------------------------------- sahne yönergeleri (S9.Stage.presenter)
   V.direct = async function (d) {
     const a = d.actor ? V.actor(d.actor) : null;
+    if (d.actor && !a) return;   // aktör şimdilik sahnede yok (odası kaldırıldı)
     switch (d.type) {
       case 'routine': a.setRoutine(routineTasks(d.name, a)); a.visible = true; return;
       case 'place': { const p = V.resolve(d.target); a.strip = p.floor; a.x = p.x; a.y = p.y; a.visible = true; return; }
@@ -80,6 +82,7 @@
     const sp = LAY().spawn, pos = (s) => ({ x: room(s.room).x0 + s.x, y: s.y });
     const p0 = pos(sp.player); V.player = new S9.Player(p0.x, p0.y); V.player.face = 1;
     ['selin', 'burak', 'elif', 'hasan'].forEach(id => {
+      if (!room(sp[id].room)) return;   // odası şimdilik yok
       const p = pos(sp[id]);
       const n = new S9.NPC(id, S9.CAST[id], p.x, p.y, sp[id].floor, window.S9DATA.speakers[id]);
       if (id === 'selin') { n.face = -1; n.restAnim = 'hold'; }
@@ -140,14 +143,13 @@
     V.npcs.forEach(n => n.update(dt, pl));
     V.vs = V.viewState();
     W.updateDoors(dt, pl, V.vs);
-    // bölüm sonu: yenilenmiş görünüm şimdilik vardiya odasında; oyuncu laboratuvara ilk geçtiğinde kart çıkar
-    if (!V.sliceShown && W.roomAt(pl.x, W.strip) && W.roomAt(pl.x, W.strip).id === 'lab') {
+    // bölüm sonu: oyun şimdilik tek oda; oyuncu kapının eşiğini geçince biter
+    if (!V.sliceShown && W.roomAt(pl.x, W.strip) && W.roomAt(pl.x, W.strip).id === 'son') {
       V.sliceShown = V.sliceCard = true;
       const c = document.getElementById('slicecard');
       if (c) {
         c.classList.remove('hidden');
         document.getElementById('slice-restart').onclick = () => location.reload();
-        document.getElementById('slice-continue').onclick = () => { c.classList.add('hidden'); V.sliceCard = false; };
       }
     }
     W.updateCamera(dt, pl.x);
@@ -245,7 +247,7 @@
     g.drawImage(V.fogBuf.c, 0, 0, S9.W, S9.H);
     // derinleşen karanlık: duvara yakın taraf odanın soğuk tonunda, uzaklaştıkça koyulaşır
     const gr = g.createLinearGradient(near, 0, r.x0 > 0 ? r.x1 : r.x0, 0);
-    gr.addColorStop(0, 'rgba(8,12,20,0.22)'); gr.addColorStop(0.08, 'rgba(8,12,20,0.6)'); gr.addColorStop(0.4, 'rgba(6,9,15,0.84)'); gr.addColorStop(1, 'rgba(4,6,10,0.97)');
+    gr.addColorStop(0, 'rgba(8,12,20,0.55)'); gr.addColorStop(0.08, 'rgba(8,12,20,0.78)'); gr.addColorStop(0.4, 'rgba(6,9,15,0.9)'); gr.addColorStop(1, 'rgba(4,6,10,0.97)');
     g.fillStyle = gr; g.fillRect(r.x0, 0, w, S9.H);
     // dikey: tavan ve zemin kenarı biraz daha seçilir, orta kısım (duvar arkası boşluk) daha koyu
     const gv = g.createLinearGradient(0, 0, 0, S9.H);
@@ -365,6 +367,7 @@
   };
   // Farklı dalları hızlıca görmek için: hikâye durumunu kurup asansöre bindirir.
   V.devJump = function (variant) {
+    if (!room('koridor')) return;   // sonraki odalar şimdilik yok
     if (!V.started) V.start();
     const DATA = window.S9DATA, set = (k, v) => State.set('flags.' + k, v);
     DATA.triggers.forEach(t => { if (t.id === 'briefing' || t.id === 'enterLab') t.done = true; });

@@ -6,10 +6,10 @@
   'use strict';
   const P = S9.PAL, p = S9.paint;
 
-  const STRIPS = { A: ['vardiya', 'lab', 'koridor'], B: ['altgecit', 'hucre', 'kazan'] };
+  const STRIPS = { A: ['vardiya', 'son'] };   // şimdilik tek oda; kapının ötesi bölüm sonu
 
   const World = {
-    strip: 'A', camX: 0, camTarget: 0, rooms: {}, list: { A: [], B: [] }, doors: [], entities: [],
+    strip: 'A', camX: 0, camTarget: 0, rooms: {}, list: { A: [] }, doors: [], entities: [],
     lighting: null, snow: null, outside: null, t: 0, cinematic: null,
   };
 
@@ -51,14 +51,14 @@
     this.lighting = new S9.Lighting();
     // kapılar: iki oda arasındaki yan duvarda (S9.Depth çizer). x+22 = sınır, hareket ve açılma buna göre.
     // kapı kilidi mantıktan okunur (S9.Director.canPass); görüntü kendi karar vermez
-    const NAMES = { vardiya: 'VARDİYA', lab: 'LAB', koridor: 'KORİDOR', altgecit: 'ALT GEÇİT', hucre: 'HÜCRE', kazan: 'KAZAN' };
-    const mk = (fromId, toId) => {
+    const NAMES = { vardiya: 'VARDİYA', son: 'LAB' };   // tabela hikâyedeki adı gösterir
+    const mk = (fromId, toId, logicTo) => {
       const R = this.rooms[fromId], X = R.x0 + R.w;
       this.doors.push({ strip: R.strip, X, x: X - 22, open: 0, from: fromId, to: toId, labelTo: NAMES[toId], labelFrom: NAMES[fromId],
-        locked: () => !S9.Director.canPass(fromId, toId) });
+        locked: () => !S9.Director.canPass(fromId, logicTo || toId) });
     };
-    mk('vardiya', 'lab'); mk('lab', 'koridor'); mk('altgecit', 'hucre'); mk('hucre', 'kazan');
-    this.elev = { A: { x: this.rooms.koridor.x0 + 530, open: 0 }, B: { x: this.rooms.altgecit.x0 + 30, open: 0 } };
+    mk('vardiya', 'son', 'lab');   // kilit mantıktaki vardiya→lab geçişinden okunur
+    this.elev = {};
   };
 
   World.stripWidth = function (s) { const L = this.list[s || this.strip]; const last = L[L.length - 1]; return last.x0 + last.w; };
