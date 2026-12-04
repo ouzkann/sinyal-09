@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""index.html + modülleri tek dosyaya birleştirir: dist/sinyal09_dikey_kesit.html
+"""index.html + modülleri tek dosyaya birleştirir: dist/sinyal09_ilk_gece.html
 
   python3 tools/build.py            okunur çıktı (modüller olduğu gibi)
   python3 tools/build.py --kucult   kod ve CSS sıkıştırılır (terser gerekir: TERSER=/yol/terser ya da PATH'te)
@@ -26,5 +26,5 @@ if kucult:
     out = re.sub(r'<style>(.*?)</style>', lambda m: '<style>' + re.sub(r'\s*([{};:,>])\s*', r'\1', re.sub(r'/\*.*?\*/', '', m.group(1), flags=re.S)).replace(';}', '}').strip() + '</style>', out, flags=re.S)
     out = re.sub(r'<!--(?!\[).*?-->', '', out, flags=re.S)
 os.makedirs(os.path.join(root, 'dist'), exist_ok=True)
-open(os.path.join(root, 'dist', 'sinyal09_dikey_kesit.html'), 'w', encoding='utf-8').write(out)
-print('dist/sinyal09_dikey_kesit.html yazıldı' + (' (sıkıştırılmış)' if kucult else ''))
+open(os.path.join(root, 'dist', 'sinyal09_ilk_gece.html'), 'w', encoding='utf-8').write(out)
+print('dist/sinyal09_ilk_gece.html yazıldı' + (' (sıkıştırılmış)' if kucult else ''))
