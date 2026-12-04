@@ -1,8 +1,8 @@
 // Işık sistemi. Sahne önce düz boyanır, sonra:
 //   1) çarpım (multiply) katmanı: ortam karanlığı + ışıkların aydınlattığı alanlar,
 //   2) ekleme (lighter) katmanı: lamba parıltıları, zemindeki ıslak yansımalar.
-// Durağan ışıklar oda başına bir kez "pişirilir"; hikâyeye bağlı ışıklar (sessiz iz, hücre,
-// arıza, acil durum) her karede yoğunluk çarpanıyla çizilir. Tüm geçişler Bayer ile basamaklanır.
+// Durağan ışıklar oda başına bir kez "pişirilir"; titreyen lambalar (dynLights) her karede
+// yoğunluk çarpanıyla çizilir. Tüm geçişler Bayer ile basamaklanır.
 (function (S9) {
   'use strict';
   const LEVELS = 14;
@@ -22,33 +22,12 @@
     return f;
   }
 
-  // Bir ışığın piksel katkısını hesaplayan ortak fonksiyon.
-  // Yön katmanı varsa (nrm): ışığın yüzeye geliş açısı hesaba katılır (Lambert).
-  // NM.lit: açının etkisi (0 = yok, 1 = tam). NM.gain: ortalama parlaklığı eskisine yakın tutar.
-  const NM = { lit: 1.0, gain: 2.2, z: 26, ambUp: 0.55, amb: 0.75, flatAmb: 0.82 };
-  S9.NM = NM;
-  function lambert(nrm, x, y, w, L) {
-    const i = (y * w + x) * 3;
-    let dx = L.x - x, dy = L.y - y, dz = L.z == null ? NM.z : L.z;
-    const d = Math.hypot(dx, dy, dz) || 1;
-    const dot = (nrm[i] * dx + nrm[i + 1] * dy + nrm[i + 2] * dz) / d;
-    return ((1 - NM.lit) + NM.lit * Math.max(0, dot)) * NM.gain;
-  }
-
-  function bakeInto(buf, w, h, lights, ambient, mode, nrm) {
+  function bakeInto(buf, w, h, lights, ambient, mode) {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       let R = mode === 'mul' ? ambient[0] : 0, G = mode === 'mul' ? ambient[1] : 0, B = mode === 'mul' ? ambient[2] : 0;
-      if (nrm && mode === 'mul') {
-        // ortam ışığı yukarıdan ve önden gelir: yukarı bakan yüzeyler biraz daha aydınlık
-        const i = (y * w + x) * 3;
-        const up = Math.max(0, -nrm[i + 1] * 0.55 + nrm[i + 2] * 0.835);
-        const k = (1 - NM.ambUp) + NM.ambUp * up * 1.15;
-        R *= k; G *= k; B *= k;
-      }
       for (const L of lights) {
         if (mode === 'mul') {
           let f = falloff(L, x - L.x, y - L.y) * L.int;
-          if (nrm && f > 0) f *= lambert(nrm, x, y, w, L);
           if (f > 0) { R += L.c[0] * f; G += L.c[1] * f; B += L.c[2] * f; }
         } else {
           // çekirdek parıltı
@@ -76,20 +55,12 @@
     }
   }
 
-  S9.bakeLights = function (w, h, lights, ambient, windows, nrm) {
+  S9.bakeLights = function (w, h, lights, ambient) {
     const L = lights.map(l => Object.assign({}, l, { c: S9.hex(l.color) }));
     const mul = S9.canvas(w, h), add = S9.canvas(w, h);
     const im1 = mul.ctx.createImageData(w, h), im2 = add.ctx.createImageData(w, h);
-    bakeInto(im1.data, w, h, L, S9.hex(ambient).map(c => nrm ? c * NM.amb : c), 'mul', nrm);
+    bakeInto(im1.data, w, h, L, S9.hex(ambient), 'mul');
     bakeInto(im2.data, w, h, L, null, 'add');
-    // pencere camı: dış dünya kendi ışığıyla görünür, iç lambalar cama vurmaz
-    (windows || []).forEach(wd => {
-      for (let y = wd.y; y < wd.y + wd.h; y++) for (let x = wd.x; x < wd.x + wd.w; x++) {
-        const i = (y * w + x) * 4;
-        im1.data[i] = 196; im1.data[i + 1] = 204; im1.data[i + 2] = 218;
-        im2.data[i] = im2.data[i + 1] = im2.data[i + 2] = 0;
-      }
-    });
     mul.ctx.putImageData(im1, 0, 0); add.ctx.putImageData(im2, 0, 0);
     return { mul, add };
   };
@@ -120,15 +91,14 @@
     this.glow = S9.canvas(S9.W, S9.H);
   };
   // room.baked = {mul, add}; dyn = [{x,y,r,color,int,k}] (k: 0..1 anlık yoğunluk)
-  // Çarpım tamponunu hazırlar. baked: hangi pişirme kullanılacak (oda yüzeyi için yön katmanlı,
-  // karakterler ve öndeki duvarlar için düz). Oda dışında kalan alan ortam rengiyle doldurulur.
-  S9.Lighting.prototype.mulBuf = function (room, camX, dyn, darkness, baked) {
+  // Çarpım tamponu; oda dışında kalan alan ortam rengiyle doldurulur.
+  S9.Lighting.prototype.mulBuf = function (room, camX, dyn) {
     const b = this.buf.ctx;
     b.globalCompositeOperation = 'source-over';
     b.globalAlpha = 1;
     b.fillStyle = S9.rgb(S9.hex(room.ambient).map(c => c * 0.8));
     b.fillRect(0, 0, S9.W, S9.H);
-    b.drawImage(baked.mul.c, -Math.round(camX - room.x0), 0);
+    b.drawImage(room.baked.mul.c, -Math.round(camX - room.x0), 0);
     b.globalCompositeOperation = 'lighter';
     for (const L of dyn) {
       if (L.k <= 0.01) continue;
@@ -137,12 +107,6 @@
       b.drawImage(sp.c, Math.round(L.x - camX - L.r), Math.round(L.y - L.r));
     }
     b.globalAlpha = 1;
-    // ek karartma (elektrik kesintisi vb.)
-    if (darkness > 0) {
-      b.globalCompositeOperation = 'multiply';
-      b.fillStyle = S9.rgb([255 * (1 - darkness), 255 * (1 - darkness * 0.92), 255 * (1 - darkness * 0.8)]);
-      b.fillRect(0, 0, S9.W, S9.H);
-    }
     b.globalCompositeOperation = 'source-over';
     return this.buf.c;
   };

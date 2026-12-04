@@ -3,7 +3,7 @@
 // Konumlar oda içi koordinattır; dünya koordinatı = oda.x0 + yerel x.
 (function (S9) {
   'use strict';
-  const P = S9.PAL, p = S9.paint, K = S9.KIT;
+  const p = S9.paint;
   const R = {};
 
   // ===================== VARDİYA ODASI =====================

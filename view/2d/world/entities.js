@@ -4,11 +4,9 @@
 (function (S9) {
   'use strict';
 
-  function Actor(id, spec, x, y, strip) {
-    this.id = id; this.sprite = new S9.CharSprites(spec);
-    // elle türetilmiş / üretilmiş görsel karakter varsa onu kullan (assets/images.js)
-    const M = S9.SPRITE_META && S9.SPRITE_META[id];
-    if (M && S9.IMG[id]) this.sprite = new S9.ImageSprites(S9.IMG[id], M, M.heightU);
+  function Actor(id, x, y, strip) {
+    const M = S9.SPRITE_META[id];   // karakter şeridi (assets/images.js)
+    this.id = id; this.sprite = new S9.ImageSprites(S9.IMG[id], M, M.heightU);
     this.x = x; this.y = y; this.strip = strip;
     this.face = 1; this.anim = 'idle'; this.t = Math.random() * 3; this.speed = 44;
     this.tasks = []; this.loop = null; this.busy = false; this.talking = false; this.visible = true;
@@ -37,7 +35,7 @@
   // ---- Oyuncu ----
   // Girdiyi doğrudan okumaz: komut veri yolundan gelen moveDir / moveTo / stop komutlarını uygular.
   S9.Player = function (x, y) {
-    Actor.call(this, 'player', S9.CAST.player, x, y, 'A');
+    Actor.call(this, 'player', x, y, 'A');
     this.speed = 54; this.dir = { dx: 0, dy: 0 }; this.target = null; };
   S9.Player.prototype = Object.create(Actor.prototype);
   S9.Player.prototype.command = function (c) {
@@ -82,7 +80,7 @@
   };
 
   // ---- NPC ----
-  S9.NPC = function (id, spec, x, y, strip, name) { Actor.call(this, id, spec, x, y, strip); this.name = name; this.restAnim = 'idle'; };
+  S9.NPC = function (id, x, y, strip, name) { Actor.call(this, id, x, y, strip); this.name = name; this.restAnim = 'idle'; };
   S9.NPC.prototype = Object.create(Actor.prototype);
   S9.NPC.prototype.setRoutine = function (tasks) { this.loop = tasks; this.tasks = tasks.slice(); this.cur = null; };
   S9.NPC.prototype.goTo = function (x, y, face) { // betikten tek seferlik görev

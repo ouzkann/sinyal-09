@@ -33,7 +33,6 @@
           e.preventDefault(); return;
         }
         if (e.code === 'Escape') { if (!S9.UI.closeOverlay()) S9.UI.closePanel(); return; }
-        if (e.code === 'KeyN' && !State.s.ui.panel) { S9.UI.toggleNotebook(); return; }
         if (e.code === 'KeyH' && !State.s.ui.panel) { S9.UI.toggleHistory(); return; }
         if (e.code === 'Space' || e.code === 'KeyE' || e.code === 'Enter') {
           e.preventDefault();

@@ -1,16 +1,12 @@
-// Dünya: kat şeritleri (A: laboratuvar katı, B: kazan katı), odalar, kapılar, asansör,
-// kamera ve katmanlı çizim sırası.
-//   dış dünya (paralaks) + kar → oda statik katmanı → oda hareketli ayrıntıları → kapılar
-//   → karakterler (derinliğe göre sıralı) → ışık (çarpım + parıltı) → etkileşim işaretleri
+// Dünya: oda şeridi, kapılar, kamera, ışık geçişleri. Çizim sırası presenter.js render'da.
 (function (S9) {
   'use strict';
-  const P = S9.PAL, p = S9.paint;
 
   const STRIPS = { A: ['vardiya', 'son'] };   // şimdilik tek oda; kapının ötesi bölüm sonu
 
   const World = {
     strip: 'A', camX: 0, camTarget: 0, rooms: {}, list: { A: [] }, doors: [], entities: [],
-    lighting: null, snow: null, outside: null, t: 0, cinematic: null,
+    lighting: null, t: 0,
   };
 
   World.init = function (progress) {
@@ -27,27 +23,18 @@
           const im = S9.IMG[R.image];
           if (im) { L.ctx.imageSmoothingEnabled = true; L.ctx.imageSmoothingQuality = 'high'; L.ctx.drawImage(im, 0, 0, R.w, S9.H); L.ctx.imageSmoothingEnabled = false; }
           R.props && R.props(L.ctx, S9.rng(seed++ * 977));
-          R.windows = [];
         } else {
           L = S9.canvas(R.w, S9.H);
           R.paint(L.ctx, S9.rng(seed++ * 977), R.w);
         }
         R.layer = L;
-        // Yön katmanlı ışık denemesi: şimdilik yalnızca vardiya odası. Adrese ?isik=eski eklenirse kapalı.
-        R.normals = (S9.NORMAL_ROOMS.includes(id) && S9.normalLightOn()) ? S9.buildNormals(L.c, R.w, S9.H) : null;
-        R.baked = S9.bakeLights(R.w, S9.H, R.lights, R.ambient, R.windows, R.normals);
-        // düz ışık: karakterler ve öndeki yan duvarlar bununla aydınlanır (oda kabartması üzerlerine basılmasın)
-        R.bakedFlat = R.normals ? S9.bakeLights(R.w, S9.H, R.lights, S9.rgb(S9.hex(R.ambient).map(c => c * S9.NM.flatAmb)), R.windows) : R.baked;
-        // karşılaştırma için (L tuşu): oda yüzeyinde bugünkü ışık
-        if (R.normals) R.bakedAlt = S9.bakeLights(R.w, S9.H, R.lights, R.ambient, R.windows);
+        R.baked = S9.bakeLights(R.w, S9.H, R.lights, R.ambient);
         x += R.w;
         this.list[s].push(R);
         this.rooms[id] = R;
         progress && progress(id);
       });
     }
-    this.outside = S9.paintOutside(1100, 120, 31);
-    this.snow = new S9.Snow(140, 9);
     this.lighting = new S9.Lighting();
     // kapılar: iki oda arasındaki yan duvarda (S9.Depth çizer). x+22 = sınır, hareket ve açılma buna göre.
     // kapı kilidi mantıktan okunur (S9.Director.canPass); görüntü kendi karar vermez
@@ -58,7 +45,6 @@
         locked: () => !S9.Director.canPass(fromId, logicTo || toId) });
     };
     mk('vardiya', 'son', 'lab');   // kilit mantıktaki vardiya→lab geçişinden okunur
-    this.elev = {};
   };
 
   World.stripWidth = function (s) { const L = this.list[s || this.strip]; const last = L[L.length - 1]; return last.x0 + last.w; };
@@ -109,7 +95,6 @@
   };
 
   World.updateCamera = function (dt, focusX) {
-    if (this.cinematic) return;
     const R = this.roomAt(focusX);
     const E = S9.Depth.CAM_EXTRA; // yan duvar ve kapısı görünsün diye oda kenarını biraz aşar
     const eL = R.camExtraL == null ? E : R.camExtraL, eR = R.camExtraR == null ? E : R.camExtraR;
@@ -118,22 +103,6 @@
     this.camX += (want - this.camX) * Math.min(1, dt * 4.2);
     if (Math.abs(want - this.camX) < 0.3) this.camX = want;
   };
-
-  function drawElevatorDoors(g, x, open, camX) {
-    const X = Math.round(x - camX) + 6, y = 92, w = 68, h = 108, half = w / 2;
-    const s = Math.round(half * S9.smooth(open) * 0.96);
-    g.save(); g.beginPath(); g.rect(X, y, w, h); g.clip();
-    // kabin içi
-    p.rect(g, X, y, w, h, '#2b2620'); p.rect(g, X + 4, y + 6, w - 8, 2, P.warm3);
-    p.rect(g, X, y + h - 8, w, 8, '#3a332a');
-    for (let i = 0; i < 2; i++) {
-      const lx = i === 0 ? X - s : X + half + s;
-      p.rect(g, lx, y, half, h, P.steel5); p.rect(g, lx, y, half, 1, P.steel8);
-      p.rect(g, lx + (i ? 0 : half - 1), y, 1, h, P.steel2);
-      for (let yy = y + 8; yy < y + h; yy += 16) p.rect(g, lx + 3, yy, half - 6, 1, P.steel4);
-    }
-    g.restore();
-  }
 
   World.drawRoomsBack = function (g, st) {
     const camX = Math.round(this.camX);
@@ -144,22 +113,11 @@
     for (const R of L) {
       const ox = R.x0 - camX;
       if (ox > S9.W || ox + R.w < 0) continue;
-      if (R.windows) for (const w of R.windows) {
-        const wx = ox + w.x;
-        if (wx > S9.W || wx + w.w < 0) continue;
-        g.save(); g.beginPath(); g.rect(wx, w.y, w.w, w.h); g.clip();
-        const par = Math.round(-(R.x0 + w.x) * 0.25 - camX * 0.08) % 600;
-        g.drawImage(this.outside.c, par - 20, w.y - 8);
-        this.snow.draw(g, this.t, wx, w.y, w.w, w.h, camX, st.reduced);
-        g.restore();
-      }
       g.drawImage(R.layer.c, ox, 0, R.w, S9.H);
       R.dyn && R.dyn(g, this.t, ox, st);
     }
     S9.Depth.drawFloorLines(g, L, camX);
     S9.Depth.drawUnderframe(g, L, camX);
-    const e = this.elev[this.strip];
-    if (e) drawElevatorDoors(g, e.x, e.open, camX);
   };
 
   // Işık üç geçişte uygulanır:
@@ -193,14 +151,12 @@
       g.save(); g.beginPath(); g.rect(x0, 0, x1 - x0, S9.H); g.clip();
       if (R.image && mode === 'bg') {
         // üretilmiş görselin ışığı kendi içinde: yalnızca hikâyedeki karartma uygulanır
-        const dk = st.roomDark && st.roomDark[R.id] || 0;
-        if (dk > 0) { g.globalCompositeOperation = 'multiply'; g.fillStyle = S9.rgb([255 * (1 - dk), 255 * (1 - dk * 0.92), 255 * (1 - dk * 0.8)]); g.fillRect(x0, 0, x1 - x0, S9.H); }
       } else if (mode === 'glow') {
         g.globalCompositeOperation = 'lighter';
         g.drawImage(lt.glowBuf(R, camX, dyn), 0, 0);
       } else {
         g.globalCompositeOperation = 'multiply';
-        g.drawImage(lt.mulBuf(R, camX, dyn, st.roomDark && st.roomDark[R.id] || 0, mode === 'front' ? R.bakedFlat : R.baked), 0, 0);
+        g.drawImage(lt.mulBuf(R, camX, dyn), 0, 0);
       }
       g.restore();
     }, only);

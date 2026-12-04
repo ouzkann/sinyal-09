@@ -1,5 +1,5 @@
 // Koddan üretilen sesler (Web Audio) ve tarayıcı konuşma sentezi.
-// Ortam: oda uğultusu, pencereli odalarda rüzgâr, kazan dairesinde ateş, sessiz izde ince uğultu.
+// Ortam: oda uğultusu, rüzgâr, telsiz cızırtısı.
 // Her sesin yazılı eşdeğeri ekranda bulunur; ses kapalıyken oyun aynı bilgiyi verir.
 (function (S9) {
   'use strict';
@@ -25,10 +25,7 @@
     bed('wind', g => { const s = ctx.createBufferSource(); s.buffer = this.brown; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 0.6;
       const lfo = ctx.createOscillator(); lfo.frequency.value = 0.13; const lg = ctx.createGain(); lg.gain.value = 180; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
       s.connect(f); f.connect(g); s.start(); });
-    bed('fire', g => { const s = ctx.createBufferSource(); s.buffer = this.brown; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260; s.connect(f); f.connect(g); s.start(); });
-    bed('trace', g => { const o = ctx.createOscillator(); o.frequency.value = 118; const o2 = ctx.createOscillator(); o2.frequency.value = 121; const gg = ctx.createGain(); gg.gain.value = 0.03; o.connect(gg); o2.connect(gg); gg.connect(g); o.start(); o2.start(); });
     bed('radio', g => { const s = ctx.createBufferSource(); s.buffer = this.brown; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1800; s.connect(f); f.connect(g); s.start(); });
-    bed('motor', g => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 48; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 160; o.connect(f); f.connect(g); o.start(); });
   };
 
   A.setBed = function (name, level, rate) {
@@ -55,10 +52,8 @@
   A.step = () => burst(0.09, 900 + Math.random() * 300, 0.18, 2);
   A.door = () => { burst(0.5, 1400, 0.12, 0.7); blip(220, 0.25, 'sine', 0.03, 140); };
   A.ui = () => blip(880, 0.05, 'square', 0.025);
-  A.type = () => blip(1400 + Math.random() * 300, 0.025, 'square', 0.015);
   A.confirm = () => { blip(660, 0.08, 'square', 0.03); setTimeout(() => blip(990, 0.1, 'square', 0.03), 70); };
   A.thunk = () => { burst(0.3, 120, 0.4, 1); };
-  A.power = () => blip(90, 1.4, 'sawtooth', 0.05, 220);
   A.voiceTick = (pitch) => blip(pitch || 300, 0.03, 'triangle', 0.02);
 
   // Tarayıcı konuşma sentezi (isteğe bağlı). Türkçe ses yoksa sessiz kalır; metin her zaman ekranda.

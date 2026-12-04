@@ -18,111 +18,6 @@
   };
 
   // Aşağı doğru akan pas / kir izleri.
-  paint.streaks = function (g, r, x, y, w, h, col, count) {
-    for (let i = 0; i < count; i++) {
-      const sx = x + Math.floor(r() * w), len = 3 + Math.floor(r() * h * 0.6);
-      const sy = y + Math.floor(r() * h * 0.3);
-      for (let j = 0; j < len; j++) {
-        if (r() < 0.18) continue;
-        g.globalAlpha = 0.55 * (1 - j / len);
-        paint.px(g, sx + (r() < 0.08 ? 1 : 0), sy + j, col);
-      }
-    }
-    g.globalAlpha = 1;
-  };
-
-  // Perçinli metal panel: üst-sol ışık, alt-sağ gölge, ek yeri, doku.
-  paint.panel = function (g, r, x, y, w, h, o) {
-    o = o || {};
-    const base = o.base || P.steel3;
-    paint.rect(g, x, y, w, h, base);
-    paint.grain(g, r, x, y, w, h, base, o.grain == null ? 0.1 : o.grain);
-    paint.rect(g, x, y, w, 1, S9.shade(base, 1.18));
-    paint.rect(g, x, y, 1, h, S9.shade(base, 1.1));
-    paint.rect(g, x, y + h - 1, w, 1, S9.shade(base, 0.62));
-    paint.rect(g, x + w - 1, y, 1, h, S9.shade(base, 0.72));
-    if (o.rivets !== false) {
-      const rc = S9.shade(base, 1.3), rs = S9.shade(base, 0.6);
-      const pts = [[2, 2], [w - 4, 2], [2, h - 4], [w - 4, h - 4]];
-      pts.forEach(([a, b]) => { paint.px(g, x + a, y + b, rc); paint.px(g, x + a + 1, y + b + 1, rs); });
-    }
-    if (o.rust) paint.streaks(g, r, x + 1, y + 1, w - 2, h - 2, o.rustCol || P.rust2, o.rust);
-  };
-
-  // Yatay boru: üst parlak çizgi, gövde, alt gölge, düzenli kelepçeler.
-  paint.hpipe = function (g, r, x, y, len, th, col, o) {
-    o = o || {};
-    const c = S9.hex(col);
-    for (let i = 0; i < th; i++) {
-      const t = i / (th - 1 || 1);
-      const k = t < 0.2 ? 1.35 : t < 0.45 ? 1.08 : t < 0.8 ? 0.85 : 0.6;
-      paint.rect(g, x, y + i, len, 1, S9.shade(c, k));
-    }
-    // ince parlama noktaları
-    for (let i = 0; i < len; i += 6 + Math.floor(r() * 10)) paint.px(g, x + i, y + 1, S9.shade(c, 1.6));
-    paint.grain(g, r, x, y + 1, len, th - 2, col, 0.06);
-    const step = o.clampEvery || 46;
-    if (step > 0) for (let cx = x + 10 + Math.floor(r() * 12); cx < x + len - 4; cx += step) {
-      paint.rect(g, cx, y - 1, 4, th + 2, S9.shade(P.steel5, 1));
-      paint.rect(g, cx, y - 1, 4, 1, S9.shade(P.steel6, 1.15));
-      paint.rect(g, cx + 3, y - 1, 1, th + 2, P.steel2);
-      paint.px(g, cx + 1, y + (th >> 1), P.steel8);
-    }
-  };
-
-  paint.vpipe = function (g, r, x, y, len, th, col, o) {
-    o = o || {};
-    const c = S9.hex(col);
-    for (let i = 0; i < th; i++) {
-      const t = i / (th - 1 || 1);
-      const k = t < 0.2 ? 1.3 : t < 0.45 ? 1.06 : t < 0.8 ? 0.84 : 0.58;
-      paint.rect(g, x + i, y, 1, len, S9.shade(c, k));
-    }
-    paint.grain(g, r, x + 1, y, th - 2, len, col, 0.06);
-    const step = o.clampEvery || 40;
-    if (step > 0) for (let cy = y + 8 + Math.floor(r() * 10); cy < y + len - 4; cy += step) {
-      paint.rect(g, x - 1, cy, th + 2, 3, P.steel5);
-      paint.rect(g, x - 1, cy, th + 2, 1, P.steel7);
-      paint.rect(g, x - 1, cy + 2, th + 2, 1, P.steel2);
-    }
-  };
-
-  // Çeyrek dirsek: (x,y) köşe noktası, yön: 'dr' = sağdan gelip aşağı iner vb.
-  paint.elbow = function (g, x, y, th, col, dir) {
-    const c = S9.hex(col);
-    const R = th + 3;
-    for (let a = 0; a <= 90; a += 2) {
-      const rad = a * Math.PI / 180;
-      for (let i = 0; i < th; i++) {
-        const rr = R - i;
-        const t = i / (th - 1 || 1);
-        const k = t < 0.2 ? 1.3 : t < 0.45 ? 1.06 : t < 0.8 ? 0.84 : 0.6;
-        let px, py;
-        if (dir === 'rd') { px = x - R + Math.sin(rad) * rr; py = y + R - Math.cos(rad) * rr; }
-        else if (dir === 'ld') { px = x + R - Math.sin(rad) * rr; py = y + R - Math.cos(rad) * rr; }
-        else if (dir === 'ru') { px = x - R + Math.sin(rad) * rr; py = y - R + Math.cos(rad) * rr; }
-        else { px = x + R - Math.sin(rad) * rr; py = y - R + Math.cos(rad) * rr; }
-        paint.px(g, Math.round(px), Math.round(py), S9.shade(c, k));
-      }
-    }
-  };
-
-  // Sarkık kablo (zincir eğrisi yaklaşık).
-  paint.cable = function (g, x0, y0, x1, y1, sag, col, th) {
-    th = th || 1;
-    const n = Math.max(2, Math.abs(x1 - x0) + Math.abs(y1 - y0));
-    let lx = null, ly = null;
-    for (let i = 0; i <= n; i++) {
-      const t = i / n;
-      const x = S9.lerp(x0, x1, t), y = S9.lerp(y0, y1, t) + Math.sin(t * Math.PI) * sag;
-      const X = Math.round(x), Y = Math.round(y);
-      if (X === lx && Y === ly) continue;
-      paint.rect(g, X, Y, 1, th, col);
-      if (th > 1) paint.px(g, X, Y, S9.shade(col, 1.4));
-      lx = X; ly = Y;
-    }
-  };
-
   paint.line = function (g, x0, y0, x1, y1, w, col) {
     const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
     for (let i = 0; i <= n; i++) {
@@ -132,15 +27,6 @@
   };
 
   // Yuvarlatılmış köşeli dikdörtgen (kapı çerçeveleri, pencereler için).
-  paint.rrect = function (g, x, y, w, h, rad, col) {
-    for (let j = 0; j < h; j++) {
-      let inset = 0;
-      if (j < rad) inset = rad - Math.round(Math.sqrt(rad * rad - (rad - j) * (rad - j)));
-      else if (j >= h - rad) { const d = j - (h - rad - 1); inset = rad - Math.round(Math.sqrt(Math.max(0, rad * rad - d * d))); }
-      paint.rect(g, x + inset, y + j, w - inset * 2, 1, col);
-    }
-  };
-
   // 3x5 piksel yazı (tabelalar için). Türkçe harfler noktalı/çengelli.
   const F = {
     A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111',

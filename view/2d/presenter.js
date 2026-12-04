@@ -1,5 +1,5 @@
 // 2B sunucu: çekirdeğin durumunu OKUR ve çizer; mantığa yalnızca komut gönderir.
-//   - S9.Stage.presenter olarak sahne yönergelerini (goto, routine, engage, elevatorRide…) uygular
+//   - S9.Stage.presenter olarak sahne yönergelerini (goto, routine, engage…) uygular
 //   - oyuncunun bulunduğu bölgeleri ve görünen fırsatları komut olarak bildirir
 //   - hareket komutlarını (moveDir/moveTo) karakter denetleyicisine iletir
 // İzometrik 3B sürümde bu dosyanın yerine aynı arayüzü uygulayan yeni bir sunucu yazılır.
@@ -9,7 +9,7 @@
   const LAY = () => S9.LAYOUT;
 
   const V = {
-    npcs: [], player: null, focus: null, cinematic: null, silentTrace: 0, lastZones: '',
+    npcs: [], player: null, focus: null, lastZones: '',
     settings: { reduced: false, tts: false, sound: true },
     dev: /[?&]dev=1/.test(location.search),
   };
@@ -17,7 +17,7 @@
   // ---------------------------------------------------------------- konum çözümleme
   const room = (id) => S9.World.rooms[id];
   V.anchorPos = function (name) {
-    const a = LAY().anchors[name]; if (!a || !room(a.room)) return null;
+    const a = LAY().anchors[name]; if (!a) return null;
     return { x: room(a.room).x0 + a.x, y: a.y, floor: room(a.room).strip };
   };
   V.resolve = function (target, self) {
@@ -29,7 +29,6 @@
   V.actor = (id) => (id === 'player' ? V.player : V.npcs.find(n => n.id === id));
   V.objectPos = function (id) {
     const o = LAY().objects[id]; if (!o) return null;
-    if (!o.npc && !room(o.room)) return null;   // kaldırılmış odadaki nesne
     if (o.npc) { const n = V.actor(o.npc); return n ? { x: n.x, my: Math.round(n.y - 70 * S9.Depth.actorScale(S9.World.roomAt(n.x, n.strip), n.y)), floor: n.strip, npc: n, range: o.range } : null; }
     return { x: room(o.room).x0 + o.x, my: o.my, floor: room(o.room).strip, range: o.range };
   };
@@ -59,7 +58,6 @@
       case 'pose': a.engage(); a.restAnim = d.pose; a.face = V.player.x > a.x ? 1 : -1; return;
       case 'speaking': if (a) a.speaking = d.on; return;
       case 'hide': a.visible = false; return;
-      case 'elevatorRide': return V.elevatorRide(d.to);
     }
   };
 
@@ -81,10 +79,9 @@
     // aktörler
     const sp = LAY().spawn, pos = (s) => ({ x: room(s.room).x0 + s.x, y: s.y });
     const p0 = pos(sp.player); V.player = new S9.Player(p0.x, p0.y); V.player.face = 1;
-    ['selin', 'burak', 'elif', 'hasan'].forEach(id => {
-      if (!room(sp[id].room)) return;   // odası şimdilik yok
+    Object.keys(sp).filter(id => id !== 'player').forEach(id => {
       const p = pos(sp[id]);
-      const n = new S9.NPC(id, S9.CAST[id], p.x, p.y, sp[id].floor, window.S9DATA.speakers[id]);
+      const n = new S9.NPC(id, p.x, p.y, sp[id].floor, window.S9DATA.speakers[id]);
       if (id === 'selin') { n.face = -1; n.restAnim = 'hold'; }
       V.npcs.push(n);
     });
@@ -108,20 +105,16 @@
     V.settings.sound = document.getElementById('opt-sound').checked;
     S9.audio.init(); S9.audio.on = V.settings.sound; S9.audio.tts = V.settings.tts;
     document.getElementById('title').classList.add('hidden');
-    document.getElementById('hud').classList.remove('hidden');
     V.started = true;
     D.start({ client: 'web-2d' }); // erişilebilirlik ayarları günlüğe yazılmaz
   };
 
   // Durum değişikliklerine görüntü tepkisi (ses, efekt). Mantığa geri yazmaz.
   V.onState = function (path, s) {
-    if (path === 'world.cellRunning' && s.world.cellRunning) S9.audio.power();
-    if (path === 'world.floor') S9.World.strip = s.world.floor;
-    if (path === 'ui.ended' && s.ui.ended) { S9.UI.showEnd(); if (V.dev) V.renderDev(); }
     S9.UI.onState(path, s);
   };
 
-  V.locked = () => !V.started || V.sliceCard || State.s.ui.locked || !!State.s.ui.dialog || !!State.s.ui.choice || !!State.s.ui.panel || !!V.cinematic;
+  V.locked = () => !V.started || V.sliceCard || State.s.ui.locked || !!State.s.ui.dialog || !!State.s.ui.choice || !!State.s.ui.panel;
 
   // ---------------------------------------------------------------- döngü
   V.loop = function (now) {
@@ -132,14 +125,13 @@
 
   V.viewState = function () {
     const s = State.s;
-    return { clock: s.clock, cellRunning: s.world.cellRunning, consoleBusy: s.world.consoleBusy, silentTrace: V.silentTrace,
-      elevFloor: s.world.floor, rec3Played: s.world.recorderPlayed, reduced: V.settings.reduced, roomDark: {} };
+    return { clock: s.clock, reduced: V.settings.reduced };
   };
 
   V.update = function (dt) {
     const W = S9.World, pl = V.player, s = State.s;
     W.t += dt; V.lastDt = dt;
-    if (!V.cinematic) { pl.update(dt, V.locked()); pl.strip = W.strip; }
+    pl.update(dt, V.locked()); pl.strip = W.strip;
     V.npcs.forEach(n => n.update(dt, pl));
     V.vs = V.viewState();
     W.updateDoors(dt, pl, V.vs);
@@ -153,10 +145,7 @@
       }
     }
     W.updateCamera(dt, pl.x);
-    // sessiz iz: mantık 0/1 der, görüntü yumuşak geçirir (yanıp sönme yok)
-    const tr = s.world.silentTrace;
-    V.silentTrace += (tr - V.silentTrace) * Math.min(1, dt * (tr > V.silentTrace ? 0.9 : 0.6));
-    if (!V.started || V.cinematic) return;
+    if (!V.started) return;
     // bölgeleri bildir
     const R = W.roomAt(pl.x), zones = [R.id];
     for (const z in LAY().subzones) { const Z = LAY().subzones[z]; if (Z.room === R.id && pl.x > R.x0 + Z.fromX) zones.push(z); }
@@ -181,18 +170,15 @@
     }
     // ses yatakları
     const A = S9.audio;
-    A.setBed('hum', R.id === 'kazan' ? 0.9 : 0.55);
+    A.setBed('hum', 0.55);
     A.setBed('wind', R.outside ? 0.22 : 0.06);
-    A.setBed('fire', R.id === 'kazan' ? 0.35 : 0);
     A.setBed('radio', R.id === 'vardiya' ? Math.max(0, 0.05 - Math.abs(pl.x - (R.x0 + 276)) / 6000) : 0);
-    A.setBed('trace', R.id === 'hucre' ? V.silentTrace * 0.8 : 0);
     if (V.dev && (W.t % 0.5 < dt)) V.renderDev();
   };
 
   V.render = function () {
     const g = V.ctx, W = S9.World, vs = V.vs || V.viewState();
     g.setTransform(S9.RES, 0, 0, S9.RES, 0, 0); g.imageSmoothingEnabled = false;
-    if (V.cinematic) { V.cinematic.draw(g); return; }
     g.fillStyle = '#05070b'; g.fillRect(0, 0, S9.W, S9.H);
     W.drawRoomsBack(g, vs);
     W.drawLighting(g, vs, 'bg');
@@ -299,86 +285,15 @@
     return L;
   }
 
-  // ---------------------------------------------------------------- asansör (siyah ekransız geçiş)
-  V.elevatorRide = async function (to) {
-    const W = S9.World, pl = V.player, from = W.strip, eA = W.elev[from], eB = W.elev[to];
-    const anim = async (e, a, b) => { const st = b > a ? 0.04 : -0.04; for (let t = a; st > 0 ? t < b : t > b; t += st) { e.open = t; await S9.wait(16); } e.open = b; };
-    await anim(eA, 0, 1); S9.audio.door();
-    await pl.walkTo(eA.x + 40, 216, 1); pl.face = -1;
-    await anim(eA, 1, 0); S9.audio.thunk();
-    await S9.wait(300);
-    const shaft = V.shaft || (V.shaft = paintShaft());
-    const t0 = performance.now(), dur = 3200;
-    S9.audio.setBed('motor', 0.25, 0.2);
-    await new Promise(res => {
-      V.cinematic = { draw: (g) => {
-        const k = Math.min(1, (performance.now() - t0) / dur);
-        const ease = k < 0.2 ? k * k / 0.4 : k > 0.8 ? 1 - (1 - k) * (1 - k) / 0.4 : k - 0.1;
-        drawShaft(g, shaft, (to === 'B' ? 1 : -1) * Math.round(ease * 520), pl, W.t);
-        if (k >= 1) res();
-      } };
-    });
-    S9.audio.setBed('motor', 0, 0.3); S9.audio.thunk();
-    W.strip = to; pl.x = eB.x + 40; pl.y = 216; pl.strip = to;
-    W.camX = W.roomAt(pl.x).x0; V.cinematic = null;
-    await S9.wait(250);
-    await anim(eB, 0, 1); S9.audio.door();
-    await pl.walkTo(eB.x + 110, 226, 1);
-    await anim(eB, 1, 0);
-  };
-
-  function paintShaft() {
-    const P = S9.PAL, p = S9.paint, r = S9.rng(404);
-    const L = S9.canvas(S9.W, 520), g = L.ctx;
-    p.rect(g, 0, 0, S9.W, 520, '#121820');
-    for (let x = 0; x < S9.W; x += 64) for (let y = 0; y < 520; y += 52) p.panel(g, r, x + 2, y + 2, 60, 48, { base: '#1d2530', rust: r() < 0.4 ? 3 : 0 });
-    [150, 362].forEach(x => { p.rect(g, x, 0, 12, 520, P.steel2); p.rect(g, x, 0, 1, 520, P.steel4); for (let y = 0; y < 520; y += 26) p.rect(g, x - 2, y, 16, 3, P.steel3); });
-    p.vpipe(g, r, 60, 0, 520, 8, P.rust2, { clampEvery: 52 }); p.vpipe(g, r, 440, 0, 520, 6, P.steel5, { clampEvery: 52 });
-    p.rect(g, 0, 250, S9.W, 18, P.steel3); p.rect(g, 0, 250, S9.W, 2, P.steel6); p.rect(g, 0, 266, S9.W, 2, P.ink);
-    for (let x = 0; x < S9.W; x += 8) p.rect(g, x, 256, 4, 3, x % 16 ? P.ink : P.warm1);
-    return L;
-  }
-  function drawShaft(g, L, off, pl, t) {
-    const P = S9.PAL, p = S9.paint;
-    const y = ((-off % 520) + 520) % 520;
-    g.drawImage(L.c, 0, -y); g.drawImage(L.c, 0, 520 - y);
-    p.rect(g, 250, 0, 1, 60, '#4a5262'); p.rect(g, 262, 0, 1, 60, '#4a5262');
-    const cx = 196, cy = 60, cw = 120, ch = 170;
-    p.rect(g, cx - 4, cy - 6, cw + 8, 6, P.steel4); p.rect(g, cx - 4, cy - 6, cw + 8, 1, P.steel7);
-    p.rect(g, cx, cy, cw, ch, '#3a3128');
-    for (let i = 0; i < cw; i += 10) p.rect(g, cx + i, cy, 1, ch, '#33291f');
-    p.rect(g, cx + 10, cy + 4, cw - 20, 3, P.warm4);
-    p.rect(g, cx, cy + ch - 12, cw, 12, P.steel3); p.rect(g, cx, cy + ch - 12, cw, 1, P.steel6);
-    p.rect(g, cx - 4, cy, 4, ch, P.steel2); p.rect(g, cx + cw, cy, 4, ch, P.steel2);
-    pl.sprite.draw(g, 'idle', t, cx + cw / 2, cy + ch - 10, true, 2);
-    g.globalCompositeOperation = 'multiply';
-    g.fillStyle = 'rgb(120,130,160)'; g.fillRect(0, 0, cx - 4, S9.H); g.fillRect(cx + cw + 4, 0, S9.W, S9.H);
-    g.globalCompositeOperation = 'source-over';
-  }
-
   // ---------------------------------------------------------------- geliştirici paneli (adaya görünmez)
   V.toggleDev = function () { V.dev = !V.dev; document.getElementById('dev').classList.toggle('hidden', !V.dev); if (V.dev) V.renderDev(); };
   V.renderDev = function () {
     const d = document.getElementById('dev-body'); if (!d) return;
     const s = State.s, ev = S9.EventLog.events, evid = S9.Rules.evaluate(ev);
-    d.innerHTML = '<h4>Hikâye durumu</h4><pre>' + JSON.stringify({ sceneId: s.sceneId, clock: State.clockStr(), world: s.world, flags: s.flags, notebook: s.notebook.map(n => n.id), archive: s.archiveFound }, null, 1) + '</pre>' +
+    d.innerHTML = '<h4>Hikâye durumu</h4><pre>' + JSON.stringify({ sceneId: s.sceneId, clock: State.clockStr(), world: s.world, flags: s.flags, archive: s.archiveFound }, null, 1) + '</pre>' +
       '<h4>Olay günlüğü (' + ev.length + ')</h4><pre class="ev">' + ev.slice(-14).map(e => e.seq + ' ' + e.sceneId + ' ' + e.kind + ' ' + e.eventId + ' ' + JSON.stringify(e.data)).join('\n') + '</pre>' +
       '<h4>Kanıtlar (Sahne 2 kuralları; güçler yer tutucu)</h4><pre>' + evid.map(x => x.trait + ' ' + x.dir + ' ' + x.strength + (x.flag ? ' [' + x.flag + ']' : '') + ' ← ' + x.rule).join('\n') + '</pre>';
   };
-  // Farklı dalları hızlıca görmek için: hikâye durumunu kurup asansöre bindirir.
-  V.devJump = function (variant) {
-    if (!room('koridor')) return;   // sonraki odalar şimdilik yok
-    if (!V.started) V.start();
-    const DATA = window.S9DATA, set = (k, v) => State.set('flags.' + k, v);
-    DATA.triggers.forEach(t => { if (t.id === 'briefing' || t.id === 'enterLab') t.done = true; });
-    ['briefingDone', 'scene2Done', 'reportSent'].forEach(k => set(k, true));
-    set('calibErrorResolved', variant === 'fixed'); set('informedAM6', variant === 'am6'); set('jointFixPending', variant === 'am6');
-    State.set('world.cellRunning', true); State.set('sceneId', 'S2');
-    S9.EventLog.record('DEV_JUMP', 'dev_jump', { variant });
-    const k = room('koridor'); V.player.x = k.x0 + 540; V.player.y = 226; S9.World.camX = k.x0 + 128;
-    setTimeout(() => Cmd.dispatch({ type: 'interact', objectId: 'elevatorA' }), 100);
-  };
-
   S9.View = V;
   window.addEventListener('load', () => V.boot());
 })(window.S9);

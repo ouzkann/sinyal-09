@@ -32,7 +32,6 @@ window.S9 = window.S9 || {};
       return (s >>> 0) / 4294967296;
     };
     f.int = (a, b) => a + Math.floor(f() * (b - a + 1));
-    f.pick = (arr) => arr[Math.floor(f() * arr.length)];
     return f;
   };
 
@@ -68,27 +67,11 @@ window.S9 = window.S9 || {};
     return { c, ctx, w, h };
   };
 
-  // Ana palet: soğuk mavi-gri gövde, sıcak sarı-turuncu ışık.
+  // Palet (yalnız kodla çizilen parçalar: yan duvar, kapı, tabela, panolar)
   S9.PAL = {
-    ink: '#0a0d13', deep: '#10151d', night: '#161c26', steel0: '#1b222d', steel1: '#222b37',
-    steel2: '#2a3442', steel3: '#333f4f', steel4: '#3e4b5c', steel5: '#4b596b', steel6: '#5c6a7d',
-    steel7: '#738193', steel8: '#8f9caf', frost: '#b9c6d6', snow: '#dde6f0', white: '#eef3f8',
-    rust0: '#3d2419', rust1: '#5a3020', rust2: '#7a4428', rust3: '#9a5a32', copper: '#a8693a',
-    warm0: '#6e3d16', warm1: '#a8601f', warm2: '#d98a2b', warm3: '#f2b049', warm4: '#ffd884', warm5: '#fff1c4',
-    green0: '#26302d', green1: '#33403b', green2: '#43534c', green3: '#566a61',
-    red0: '#4a1712', red1: '#7d2318', red2: '#b23a25', red3: '#e0573a',
-    cyan0: '#1d3a44', cyan1: '#2d6170', cyan2: '#4fa3b3', cyan3: '#9fe3ea',
-    wood0: '#3b2416', wood1: '#5a3820', wood2: '#7d5230', wood3: '#a06c40',
-    fabric0: '#5d2a22', fabric1: '#8a3a2c', fabric2: '#b8574a',
+    ink: '#0a0d13', deep: '#10151d', night: '#161c26',
+    steel0: '#1b222d', steel1: '#222b37', steel2: '#2a3442', steel3: '#333f4f', steel4: '#3e4b5c', steel5: '#4b596b', steel6: '#5c6a7d', frost: '#b9c6d6',
   };
 
-  // Basit olay yayıcı (sahne betikleri, kayıt sistemleri arası haberleşme).
-  S9.bus = {
-    h: {},
-    on(e, f) { (this.h[e] = this.h[e] || []).push(f); },
-    emit(e, d) { (this.h[e] || []).forEach(f => f(d)); },
-  };
-
-  S9.wait = (ms) => new Promise(r => setTimeout(r, ms));
 })(window.S9);
 
