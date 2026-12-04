@@ -84,14 +84,27 @@
     return S9.clamp(toX, minX, maxX);
   };
 
+  // Kapı: kilitliyken kırmızı lamba. Biri yaklaşınca amber yanıp söner, kilit açılır (kısa bekleme),
+  // lamba yeşile döner ve ağır kanatlar yavaş başlayıp hızlanarak açılır; uzaklaşınca amber yanarak kapanır.
+  // Yalnız görüntü: kilidin kendisi mantıktan okunur (d.locked).
   World.updateDoors = function (dt, player, st) {
     for (const d of this.doors) {
       if (d.strip !== this.strip) continue;
       const near = Math.abs(player.x - (d.x + 22)) < 44 && !d.locked(st);
       const npcNear = S9.View.npcs.some(e => e.visible && e.strip === this.strip && Math.abs(e.x - (d.x + 22)) < 34);
       const want = near || npcNear ? 1 : 0;
-      if (want !== d.want) { d.want = want; S9.audio && S9.audio.door(); }
-      d.open = S9.clamp(d.open + (want ? 2.6 : -2.2) * dt, 0, 1);
+      if (want !== d.want) { d.want = want; d.wait = want ? 0.45 : 0; if (want) S9.audio && S9.audio.ui(); }
+      if (d.wait > 0) { d.wait -= dt; d.state = 'unlock'; continue; }      // kilit açılıyor: amber yanıp söner
+      const before = d.open;
+      d.vel = S9.clamp((d.vel || 0) + (want ? 1 : -1) * dt * 3.2, -1.4, 1.1);  // ağır: yavaş başlar, hızlanır
+      d.open = S9.clamp(d.open + d.vel * dt, 0, 1);
+      if (d.open === 0 || d.open === 1) d.vel = 0;
+      const moving = d.open !== before;
+      if (moving && (before === 0 || before === 1)) { S9.audio && S9.audio.door(); if (before === 0) d.dust = 1; }
+      if (!moving && d.wasMoving) S9.audio && S9.audio.thunk();
+      d.wasMoving = moving; d.moving = moving;
+      d.dust = Math.max(0, (d.dust || 0) - dt * 0.9);
+      d.state = d.locked(st) ? 'locked' : moving ? (want ? 'opening' : 'closing') : d.open > 0.99 ? 'open' : 'idle';
     }
   };
 

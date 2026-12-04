@@ -135,7 +135,7 @@
 
   V.update = function (dt) {
     const W = S9.World, pl = V.player, s = State.s;
-    W.t += dt;
+    W.t += dt; V.lastDt = dt;
     if (!V.cinematic) { pl.update(dt, V.locked()); pl.strip = W.strip; }
     V.npcs.forEach(n => n.update(dt, pl));
     V.vs = V.viewState();
@@ -195,15 +195,24 @@
     W.drawRoomsBack(g, vs);
     W.drawLighting(g, vs, 'bg');
     const camX = Math.round(W.camX);
-    const actors = V.npcs.filter(n => n.strip === W.strip && n.visible).concat([V.player]).sort((a, b) => a.y - b.y);
+    // bulunulan oda; öbür odalar kapıdan geçilene kadar karanlık (açılma yumuşak)
+    const cur = W.roomAt(V.player.x, W.strip), rv = V.reveal || (V.reveal = {});
+    for (const id in W.rooms) rv[id] = S9.clamp((rv[id] == null ? (id === cur.id ? 1 : 0) : rv[id]) + (id === cur.id ? 1 : -1) * (V.lastDt || 0.016) * 2.5, 0, 1);
+    const fog = S9.Depth.beyond(W, camX, cur);
+    const seen = (n) => { const R = W.roomAt(n.x, n.strip); return !R || R === cur || rv[R.id] > 0.5; };
+    const actors = V.npcs.filter(n => n.strip === W.strip && n.visible && seen(n)).concat([V.player]).sort((a, b) => a.y - b.y);
     S9.Life.reflections(g, W, actors, camX);
     for (const wl of S9.Depth.walls(W)) {
       if (!S9.Depth.geom(wl, camX).onScreen) continue;
       const fr = S9.Depth.facingRoom(wl, W, camX);
       W.drawFrontLit(g, vs, (f) => S9.Depth.drawWall(f, wl, camX, vs, fr), fr);
     }
+    for (const r of fog) { g.globalAlpha = 1 - rv[r.room]; g.fillStyle = '#05070b'; g.fillRect(r.x0, 0, r.x1 - r.x0, S9.H); g.globalAlpha = 1; }
     W.drawFrontLit(g, vs, (f) => actors.forEach(e => e.draw(f, camX)));
+    g.save();
+    if (fog.length) { g.beginPath(); let a = 0, b = S9.W; for (const r of fog) { if (r.x0 <= 0) a = Math.max(a, r.x1); else b = Math.min(b, r.x0); } g.rect(a, 0, b - a, S9.H); g.clip(); }
     W.drawLighting(g, vs, 'glow');
+    g.restore();
     S9.Life.rims(g, W, actors, camX);
     if (V.focus) drawMarker(g, Math.round(V.focus.x - camX), V.focus.my, W.t);
     g.imageSmoothingEnabled = true; g.drawImage(V.vignette.c, 0, 0); g.imageSmoothingEnabled = false;

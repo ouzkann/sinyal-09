@@ -15,9 +15,9 @@ REG = {6: 'sac', 7: 'sac', 17: 'sac', 4: 'atki', 8: 'atki', 9: 'ten', 12: 'canta
 def hx(c): return np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], float) / 255
 
 LOOK = {
-    'selin': {'sac': hx('#2a1a14'), 'atki': hx('#5f6873'), 'ceket': hx('#8e3f2a'), 'pantolon': hx('#55543f'),
+    'selin': {'sac': hx('#2a1a14'), 'atki': hx('#5f6873'), 'ceket': hx('#8e3f2a'), 'pantolon': hx('#4a4a3a'),
               'ten': hx('#c08a66'), 'bot': None, 'koyu': None, 'bun': True, 'headset': False, 'stubble': False, 'earring': True, 'curls': True},
-    'burak': {'sac': hx('#17120f'), 'atki': hx('#2c3a2f'), 'ceket': hx('#4f6150'), 'pantolon': hx('#2f343b'),
+    'burak': {'sac': hx('#17120f'), 'atki': hx('#2c3a2f'), 'ceket': hx('#3a5e40'), 'pantolon': hx('#2a2f38'),
               'ten': hx('#b07a5a'), 'bot': hx('#3e3129'), 'koyu': None, 'bun': False, 'headset': True, 'stubble': True, 'brows': True},
 }[who]
 
@@ -108,6 +108,13 @@ for fi in range(N):
         if tgt is None or not sel.any(): continue
         ref = np.median(rgb[sel], axis=0)
         rgb[sel] = recolor(rgb[sel], tgt, ref)
+    # kontrast: türetilen renkler odanın mavi-grisine karışmasın (gölgeler derin, ışıklar parlak, renk canlı)
+    cloth = np.isin(reg, ['ceket', 'atki', 'pantolon', 'sac', 'bot']) & (f[..., 3] > 0)
+    if cloth.any():
+        c = rgb[cloth]; mx = c.max(-1, keepdims=True); mn = c.min(-1, keepdims=True); mid = (mx + mn) / 2
+        c = mid + (c - mid) * 1.15                                  # doygunluk
+        lum = c.mean(-1, keepdims=True); c = c + (np.clip(0.5 + (lum - 0.5) * 1.22, 0, 1) - lum)  # değer S eğrisi
+        rgb[cloth] = np.clip(c, 0, 1)
     f[..., :3] = np.clip(rgb * 255, 0, 255).astype(np.uint8)
     # yüz: göz, kulak ve çene yerleri (ten bölgesinden)
     face = (reg == 'ten') & (rel < 0.3)

@@ -89,6 +89,116 @@
   // Bir sütunun rengi: derinliğe göre hafif açılır (ön taraf odaya daha yakın, daha aydınlık).
   function faceCol(u) { return S9.shade(P.steel2, 0.78 + 0.42 * u); }
 
+  // ---------------------------------------------------------------- kapı
+  // Ağır sürgülü çift kanat. Kanat dokusu kanadın kendi koordinatına (lu) bağlı: kanat açılırken
+  // nervürler, pencere ve ikaz şeridi kanatla birlikte kayar. yb: arka düzlem ölçüsünde yükseklik.
+  const HAZ_Y = '#d6a53a', HAZ_K = '#17161a';
+  function leafColor(lu, yb, u, sh) {
+    const D0 = D.DTOP;
+    if (lu > 0.965) return '#0b0d12';                                                      // birleşme contası
+    if (lu > 0.84) return (Math.floor(yb * 0.5 + lu * 18) % 4 < 2) ? HAZ_Y : HAZ_K;       // ikaz şeridi
+    if (lu < 0.05) return S9.shade(P.steel2, sh * 0.8);                                    // dış kenar
+    if (yb > D.FLOOR - 12) {                                                                // tekme sacı
+      if (yb > D.FLOOR - 12 && yb < D.FLOOR - 11) return S9.shade(P.steel6, sh);
+      if (Math.abs(lu - 0.15) < 0.03 || Math.abs(lu - 0.7) < 0.03) return (Math.round(yb) % 6 === 0) ? S9.shade(P.steel6, sh) : S9.shade(P.steel2, sh);
+      return S9.shade(P.steel2, sh * 0.95);
+    }
+    if (lu > 0.28 && lu < 0.74 && yb > D0 + 15 && yb < D0 + 33) {                         // pencere
+      if (yb < D0 + 16.5 || yb > D0 + 31.5 || lu < 0.3 || lu > 0.72) return S9.shade(P.steel1, sh);
+      const diag = ((yb - D0) * 0.06 + lu) % 0.5;
+      return diag < 0.05 ? '#5d7a94' : S9.shade('#1d2b3a', 0.9 + 0.2 * (lu - 0.28));
+    }
+    for (const r of [D0 + 9, D0 + 44, D0 + 66]) {                                         // yatay nervürler
+      if (yb >= r && yb < r + 1.2) return S9.shade(P.steel5, sh * 1.05);
+      if (yb >= r + 1.2 && yb < r + 2.6) return S9.shade(P.steel1, sh);
+    }
+    if (Math.abs(lu - 0.1) < 0.025 && Math.round(yb) % 11 === 0) return S9.shade(P.steel6, sh); // perçin
+    return S9.shade(P.steel4, sh * (0.9 + 0.12 * Math.sin(lu * 3.1)));
+  }
+  function drawDoorColumn(g, x, u, dTop, bot, door) {
+    const t = S9.World.t || 0, k = D.k(u);
+    const o = S9.smooth(door.open || 0), mid = (D.U0 + D.U1) / 2, half = (D.U1 - D.U0) / 2;
+    // aralık: karanlık geçit, karşı odanın soğuk ışığı açıklıkla artar
+    const lit = o * 0.55;
+    for (let y = dTop; y < bot; y++) {
+      const yb = D.VPY + (y - D.VPY) / k, fl = yb > D.FLOOR - 14 ? (yb - (D.FLOOR - 14)) / 14 : 0;
+      p.px(g, x, y, S9.mix('#080b10', '#6fa9bd', S9.clamp(lit * (0.35 + 0.65 * fl) + lit * 0.18, 0, 0.75)));
+    }
+    let lu = -1;
+    if (u < mid && u < D.U0 + half * (1 - o)) lu = (u - (D.U0 - half * o)) / half;
+    else if (u >= mid && u > D.U1 - half * (1 - o)) lu = (D.U1 + half * o - u) / half;
+    if (lu < 0) return;
+    const shake = door.moving && (Math.floor(t * 26) % 2) ? 1 : 0;   // ağır kanat titreşimi
+    const sh = 1.05 + 0.4 * u;
+    for (let y = dTop; y < bot; y++) {
+      const yb = D.VPY + (y - D.VPY) / k + shake * 0.6;
+      p.px(g, x, y, leafColor(S9.clamp(lu, 0, 1), yb, u, sh));
+    }
+  }
+  function drawDoorFrame(g, xb, span, door, st, label) {
+    const t = S9.World.t || 0;
+    const X = (u) => xb + span * u;
+    // dikmeler: kalın, iç kenarı koyu (gövde hissi)
+    for (const [ua, ub] of [[D.U0 - 0.045, D.U0], [D.U1, D.U1 + 0.045]]) {
+      const x0 = Math.round(Math.min(X(ua), X(ub))), x1 = Math.round(Math.max(X(ua), X(ub)));
+      for (let x = x0; x <= x1; x++) {
+        const u = span ? S9.clamp((x - xb) / span, 0, 1) : ua;
+        const yt = Math.round(D.y(D.DTOP - 5, u)), yf = Math.round(D.y(D.FLOOR, u));
+        const inner = (ua < D.U0 ? x === (span > 0 ? x1 : x0) : x === (span > 0 ? x0 : x1));
+        p.rect(g, x, yt, 1, yf - yt, inner ? P.ink : S9.shade(P.steel5, 0.85 + 0.3 * u));
+        p.px(g, x, yt, P.steel6);
+      }
+    }
+    // lento: ikaz şeritli kiriş
+    const xa = Math.round(X(D.U0 - 0.045)), xc = Math.round(X(D.U1 + 0.045));
+    for (let x = Math.min(xa, xc); x <= Math.max(xa, xc); x++) {
+      const u = span ? S9.clamp((x - xb) / span, 0, 1) : 0.5;
+      const y0 = Math.round(D.y(D.DTOP - 6, u)), y1 = Math.round(D.y(D.DTOP, u));
+      for (let y = y0; y < y1; y++) p.px(g, x, y, y === y0 ? P.steel6 : (Math.floor(x * 0.5 + y) % 4 < 2 ? HAZ_Y : HAZ_K));
+      p.px(g, x, y1, P.ink);
+    }
+    // durum lambası kutusu (lentonun üstünde, ortada)
+    const um = (D.U0 + D.U1) / 2, xm = Math.round(X(um)), ym = Math.round(D.y(D.DTOP - 13, um));
+    p.rect(g, xm - 5, ym, 11, 7, P.steel1); p.rect(g, xm - 5, ym, 11, 1, P.steel5); p.rect(g, xm - 5, ym + 6, 11, 1, P.ink);
+    const s = door.state || 'idle', blink = Math.floor(t * 6) % 2 === 0;
+    const lamp = s === 'locked' ? '#d8483a' : s === 'unlock' ? (blink ? '#ffb347' : '#8a5a1c') : s === 'closing' ? (blink ? '#ffb347' : '#8a5a1c')
+      : (s === 'opening' || s === 'open') ? '#56e08f' : '#c48a2e';
+    p.rect(g, xm - 3, ym + 2, 7, 3, lamp); p.px(g, xm - 2, ym + 2, S9.mix(lamp, '#ffffff', 0.6));
+    if (s !== 'idle' && !(blink === false && (s === 'unlock' || s === 'closing'))) {   // lamba hâlesi
+      g.globalAlpha = 0.28; p.rect(g, xm - 6, ym - 1, 13, 9, lamp); g.globalAlpha = 0.14; p.rect(g, xm - 8, ym - 3, 17, 13, lamp); g.globalAlpha = 1;
+    }
+    // açıkken eşikten odaya sızan soğuk ışık (zeminde, kameraya doğru açılan yelpaze)
+    const oo = S9.smooth(door.open || 0);
+    if (oo > 0.02) {
+      const ax = X(D.U0), bx = X(D.U1), ay = D.y(D.FLOOR, D.U0), by = D.y(D.FLOOR, D.U1), dir = Math.sign(span || 1);
+      for (let i = 0; i < 4; i++) {
+        const k = (i + 1) / 4;
+        g.globalAlpha = oo * 0.13 * (1 - k * 0.6); g.fillStyle = '#8fd0e6';
+        g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.lineTo(bx - dir * 28 * k, by + 14 * k); g.lineTo(ax - dir * 18 * k, ay + 12 * k); g.closePath(); g.fill();
+      }
+      g.globalAlpha = 1;
+    }
+    // eşik
+    for (let x = Math.min(Math.round(X(D.U0)), Math.round(X(D.U1))); x <= Math.max(Math.round(X(D.U0)), Math.round(X(D.U1))); x++) {
+      const u = span ? S9.clamp((x - xb) / span, 0, 1) : 0.5;
+      p.px(g, x, Math.round(D.y(D.FLOOR, u)) - 1, P.steel6);
+    }
+    // açılırken eşikten kalkan toz
+    if (door.dust > 0) {
+      for (let i = 0; i < 14; i++) {
+        const f = (i * 0.618) % 1, life = 1 - door.dust;
+        const u = D.U0 + (D.U1 - D.U0) * f, x = Math.round(X(u) + (f - 0.5) * 10 * life * Math.sign(span || 1));
+        const y = Math.round(D.y(D.FLOOR - 2 - life * (6 + 8 * ((i * 0.37) % 1)), u));
+        g.globalAlpha = door.dust * 0.55; p.px(g, x, y, '#b9c3cf'); g.globalAlpha = 1;
+      }
+    }
+    // tabela: lamba kutusunun üstünde
+    if (label) {
+      const yl = Math.round(D.y(D.DTOP - 27, um)), tw = p.textWidth(label) + 6;
+      if (xm + tw > 0 && xm - tw < S9.W) p.sign(g, Math.round(xm - tw / 2), yl, label, { bg: P.steel1, fg: P.frost });
+    }
+  }
+
   // Görünen yan yüz: arka kenarı xb (ekran) olan düzlem. door: kapı nesnesi ya da null.
   function drawFace(g, xb, door, st, label) {
     const xf = D.front(xb), span = xf - xb;
@@ -105,19 +215,7 @@
       const col = faceCol(u);
       if (inDoor) {
         p.rect(g, x, top, 1, dTop - top, col);
-        // kapı kanatları: ortadan iki yana kayar
-        const o = S9.smooth(door.open || 0), mid = (D.U0 + D.U1) / 2, half = (D.U1 - D.U0) / 2;
-        const leafL = u < mid && u < D.U0 + half * (1 - o);
-        const leafR = u >= mid && u > D.U1 - half * (1 - o);
-        if (leafL || leafR) {
-          const lc = S9.shade(P.steel4, 0.85 + 0.3 * u);
-          p.rect(g, x, dTop, 1, bot - dTop, lc);
-          // kanat penceresi ve tehlike şeridi
-          const wy0 = Math.round(D.y(D.DTOP + 20, u)), wy1 = Math.round(D.y(D.DTOP + 38, u));
-          p.rect(g, x, wy0, 1, wy1 - wy0, '#24313f');
-          const sy = Math.round(D.y(D.FLOOR - 6, u));
-          p.rect(g, x, sy, 1, bot - sy, (Math.floor(u * 40) % 2) ? P.ink : P.warm1);
-        }
+        drawDoorColumn(g, x, u, dTop, bot, door);
       } else {
         p.rect(g, x, top, 1, bot - top, col);
         // doku: sütun başına sabit (titremesin), duvar boyamasındaki kumlanmaya benzer
@@ -135,26 +233,7 @@
       for (const s of [0.12, 0.95]) if (prevU >= 0 && (prevU - s) * (u - s) <= 0) p.rect(g, x, top, 1, (inDoor ? dTop : bot) - top, S9.shade(P.steel1, 0.8));
       prevU = u;
     }
-    if (door) {
-      // kapı kasası: iki dikme ve üst lento
-      const ua = D.U0, ub = D.U1;
-      const xa = Math.round(xb + span * ua), xc = Math.round(xb + span * ub);
-      const xs = Math.min(xa, xc), xe = Math.max(xa, xc);
-      p.line(g, xa, Math.round(D.y(D.DTOP, ua)), xa, Math.round(D.y(D.FLOOR, ua)), 2, P.steel5);
-      p.line(g, xc, Math.round(D.y(D.DTOP, ub)), xc, Math.round(D.y(D.FLOOR, ub)), 2, P.steel5);
-      p.line(g, xa, Math.round(D.y(D.DTOP, ua)), xc, Math.round(D.y(D.DTOP, ub)), 2, P.steel6);
-      // durum lambası (kilitli kırmızı, açık yeşil) kapının ön tarafında
-      const locked = door.locked(st);
-      const ul = Math.min(1, D.U1 + 0.04), xl = Math.round(xb + span * ul), yl = Math.round(D.y(D.DTOP + 10, ul));
-      p.rect(g, xl - 2, yl, 5, 7, P.steel1);
-      p.rect(g, xl - 1, yl + 1, 3, 3, locked ? P.red2 : '#3fbf7f');
-      // tabela: kapının üstünde
-      if (label && xe > 0 && xs < S9.W) {
-        const um = (ua + ub) / 2, xm = xb + span * um, ym = Math.round(D.y(D.DTOP - 16, um));
-        const tw = p.textWidth(label) + 6;
-        p.sign(g, Math.round(xm - tw / 2), ym, label, { bg: P.steel1, fg: P.frost });
-      }
-    }
+    if (door) drawDoorFrame(g, xb, span, door, st, label);
   }
 
   // Duvarın kamera önündeki kesiti: tavan çizgisinden zeminin ön kenarına kadar koyu, taralı.
@@ -185,6 +264,21 @@
     if (wl.end === 'R') return L[L.length - 1];
     const gm = D.geom(wl, camX);
     return W.rooms[gm.side === 'right' ? wl.door.to : wl.door.from];
+  };
+
+  // Geçilmemiş kapının ötesi: oyuncunun bulunduğu odadan bakınca duvarın öbür yanı karanlıkta kalır.
+  // [{x0,x1,room}] ekran aralıkları döner; açıklık (reveal) oyuncu geçince yumuşakça açılır.
+  D.beyond = function (W, camX, cur) {
+    const out = [];
+    D.use(cur);
+    for (const wl of D.walls(W)) {
+      if (!wl.door) continue;
+      const { xL, xR } = D.geom(wl, camX);
+      if (cur.id === wl.door.from) out.push({ x0: Math.round(Math.max(D.front(xR), xR)), x1: S9.W, room: wl.door.to });
+      else if (cur.id === wl.door.to) out.push({ x0: 0, x1: Math.round(Math.min(D.front(xL), xL)), room: wl.door.from });
+    }
+    D.use(null);
+    return out.filter(r => r.x1 > r.x0 && r.x1 > 0 && r.x0 < S9.W);
   };
 
   // Yan duvarlar düz ışıkla aydınlanan ön katmana çizilir, böylece arkalarındaki odanın
