@@ -276,6 +276,7 @@
   A.note = async function (o) {
     const N = DATA.calibration.note;
     Log.record(N.id, 'note_opened', {});
+    setFlag('noteRead', true);
     ui('panel', { type: 'note', text: N.text, sign: N.sign });
     for (;;) { const c = await panelCmd(); if (c.action === 'close') break; }
     ui('panel', null);
