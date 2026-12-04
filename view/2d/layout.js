@@ -47,6 +47,8 @@
       player: { room: V, x: 30, y: 228, floor: 'A' },
       selin: { room: V, x: 214, y: 220, floor: 'A' },
       burak: { room: V, x: 300, y: 218, floor: 'A' },
+      elif: { room: V, x: 470, y: 211, floor: 'A', hidden: true, speed: 50 },
+      hasan: { room: V, x: 470, y: 211, floor: 'A', hidden: true, speed: 30 },   // yavaş, omuzlar düşük
     },
     // rutin adı (mantık verir) → görev kuyruğu
     routines: {

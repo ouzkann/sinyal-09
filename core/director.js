@@ -409,7 +409,7 @@
     await D.sayAll([DATA.choices.S1_SK.replies[sk], 'S1_SEL_LEAVE']);
     await Stage.direct({ type: 'release', actor: 'selin' });
     setFlag('skDone', true);
-    await Stage.direct({ type: 'routine', actor: 'selin', name: 'leave' });
+    await Stage.direct({ type: 'goto', actor: 'selin', target: 'vardiya.entry' });
     Stage.direct({ type: 'hide', actor: 'selin' });
     await Core.wait(1500);
     await S.ara();
@@ -432,7 +432,7 @@
     await D.sayAll([DATA.choices.ARA_YAN.replies[y]]);
     await Stage.direct({ type: 'release', actor: 'hasan' });
     world('cups', 'placed');
-    await Stage.direct({ type: 'routine', actor: 'hasan', name: 'leave.coldDoor' });
+    await Stage.direct({ type: 'goto', actor: 'hasan', target: 'vardiya.coldDoor' });
     Stage.direct({ type: 'hide', actor: 'hasan' });
     await Core.wait(1500);
     await S.s2Start();
@@ -872,7 +872,7 @@
     world('torch', false);
     Stage.direct({ type: 'release', actor: 'elif' });
     await D.sayAll(['S4_ELF_AFTER']);
-    await Stage.direct({ type: 'routine', actor: 'elif', name: 'leave.coldDoor' });
+    await Stage.direct({ type: 'goto', actor: 'elif', target: 'vardiya.coldDoor' });
     Stage.direct({ type: 'hide', actor: 'elif' });
     setFlag('alarmDone', true);
     setFlag('canWait', true);

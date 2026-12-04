@@ -50,7 +50,8 @@
         a.talking = false;
         // uzaktaki karakter ekran dışından, en yakın kapıdan girer (görüntüye özgü kısaltma)
         if (d.via && a.strip === S9.World.strip && Math.abs(a.x - p.x) > 320) { const v = V.anchorPos(d.via); a.x = v.x; a.y = v.y; }
-        a.speed = 58; await a.goTo(p.x, p.y, Math.sign(V.player.x - p.x) || -1); a.speed = 44;
+        const base = a.baseSpeed || 44;
+        a.speed = d.fast ? base * 1.6 : Math.max(base, a.baseSpeed ? base : 58); await a.goTo(p.x, p.y, Math.sign(V.player.x - p.x) || -1); a.speed = base;
         return;
       }
       case 'engage': a.engage(); a.restAnim = a.restAnim === 'point' ? 'idle' : a.restAnim; return;
@@ -125,6 +126,8 @@
       const p = pos(sp[id]);
       const n = new S9.NPC(id, p.x, p.y, sp[id].floor, window.S9DATA.speakers[id]);
       if (id === 'selin') { n.face = -1; n.restAnim = 'hold'; }
+      if (sp[id].hidden) n.visible = false;
+      if (sp[id].speed) n.baseSpeed = sp[id].speed;
       V.npcs.push(n);
     });
     S9.Stage.presenter = V;

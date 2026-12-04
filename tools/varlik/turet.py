@@ -1,5 +1,5 @@
 """Oyuncu karelerinden NPC türetir (bölge bölge yeniden boyama + parça düzenleme).
-Kullanım: python3 turet.py selin|burak"""
+Kullanım: python3 turet.py selin|burak|elif|hasan"""
 import sys, json, colorsys
 import numpy as np
 from PIL import Image
@@ -19,6 +19,13 @@ LOOK = {
               'ten': hx('#c08a66'), 'bot': None, 'koyu': None, 'bun': True, 'headset': False, 'stubble': False, 'earring': True, 'curls': True},
     'burak': {'sac': hx('#17120f'), 'atki': hx('#2c3a2f'), 'ceket': hx('#3a5e40'), 'pantolon': hx('#2a2f38'),
               'ten': hx('#b07a5a'), 'bot': hx('#3e3129'), 'koyu': None, 'bun': False, 'headset': True, 'stubble': True, 'brows': True},
+    # Dr. Elif: açık gri önlük, koyu lacivert pantolon, koyu kahve saç ve ensede topuz; atkı yerine önlük yakası
+    'elif': {'sac': hx('#3a2418'), 'atki': hx('#c9ced5'), 'ceket': hx('#d9dde2'), 'pantolon': hx('#2c3446'),
+             'ten': hx('#c99878'), 'bot': hx('#2e2a28'), 'koyu': None, 'bun': True, 'headset': False, 'stubble': False},
+    # Hasan Usta: koyu lacivert iş tulumu, kahve-bordo yün bere (saç bölgesi, topuz kesilir), gri kumlu sakal
+    'hasan': {'sac': hx('#6b3a32'), 'atki': hx('#3a4252'), 'ceket': hx('#2c3a52'), 'pantolon': hx('#2c3a52'),
+              'ten': hx('#b88a6a'), 'bot': hx('#3e3129'), 'koyu': None, 'bun': False, 'headset': False, 'stubble': True,
+              'beard': hx('#9a9690'), 'brows': False, 'beanie': hx('#6b3a32'), 'greyhair': hx('#5a5652')},
 }[who]
 
 def recolor(rgb, target, ref):
@@ -131,13 +138,50 @@ for fi in range(N):
         cand = eye_zone & (lum < 70) & (f[..., 3] > 0) & (np.arange(Wf)[None, :] > fx_med - 5)
         ey_, ex_ = np.nonzero(cand)
         eye = (int(np.median(ey_)), int(np.median(ex_))) if len(ey_) else None
+        if LOOK.get('beanie') is not None:
+            # bere: saçın üst kısmı (alına kadar) örgü dokulu kubbe, alt kenarda kıvrık bant; berenin altı gri saç
+            ty = int(top_y); yb = ty + 10
+            hairm = (reg == 'sac') & (f[..., 3] > 0)
+            hys = np.nonzero(hairm)[0]
+            if len(hys):
+                hy0 = hys.min(); B = LOOK['beanie'] * 255
+                for y in range(hy0, yb + 1):
+                    xs = np.nonzero(hairm[y] | ((reg[y] == 'ten') & (f[y, :, 3] > 0)))[0] if y > ty else np.nonzero(hairm[y])[0]
+                    if not len(xs): continue
+                    x0, x1 = xs.min(), xs.max()
+                    if y > ty: x1 = min(x1, int(fx_med) + 14)          # alnın önü biraz açık kalsın
+                    for x in range(x0, x1 + 1):
+                        rib = 0.82 if (x // 3) % 2 == 0 else 1.0          # dikey örgü
+                        top = 0.85 + 0.25 * min(1, (y - hy0) / 12)          # tepe daha koyu
+                        band = 1.22 if y >= yb - 5 else 1.0                 # kıvrık kenar
+                        f[y, x, :3] = np.clip(B * rib * top * band, 0, 255).astype(np.uint8); f[y, x, 3] = 255
+                        reg[y, x] = 'bere'
+                    f[y, x0, :3] = (f[y, x0, :3] * 0.6).astype(np.uint8)
+                low = (reg == 'sac') & (f[..., 3] > 0) & (np.arange(Hh)[:, None] > ty + 34)   # atkıya düşen uzun saç → atkı
+                if low.any():
+                    rgb3 = f[..., :3].astype(float) / 255
+                    rgb3[low] = recolor(rgb3[low], LOOK['atki'], np.median(rgb3[low], axis=0))
+                    f[..., :3] = np.clip(rgb3 * 255, 0, 255).astype(np.uint8); reg[low] = 'atki'
+                rest = (reg == 'sac') & (f[..., 3] > 0) & (np.arange(Hh)[:, None] > yb)
+                if rest.any():
+                    rgb2 = f[..., :3].astype(float) / 255
+                    rgb2[rest] = recolor(rgb2[rest], LOOK['greyhair'], np.median(rgb2[rest], axis=0))
+                    f[..., :3] = np.clip(rgb2 * 255, 0, 255).astype(np.uint8)
         if LOOK['stubble']:
-            jaw = frontface & (np.arange(Hh)[:, None] > top_y + (bot_y - top_y) * 0.62)
+            fb = min(bot_y, top_y + 55)   # el de 'ten' sayılabiliyor: yüz yüksekliği baş boyuyla sınırlı
+            jaw = frontface & (np.arange(Hh)[:, None] > top_y + (fb - top_y) * 0.62) & (np.arange(Hh)[:, None] <= fb)
             jy, jx = np.nonzero(jaw)
             for y, x in zip(jy, jx):
-                depth = (y - (top_y + (bot_y - top_y) * 0.62)) / max(1, (bot_y - top_y) * 0.38)
-                if ((x // 3 + y // 3) % 2 == 0) or depth > 0.55:
-                    f[y, x, :3] = (f[y, x, :3] * np.array([0.68, 0.68, 0.76])).astype(np.uint8)
+                depth = (y - (top_y + (fb - top_y) * 0.62)) / max(1, (fb - top_y) * 0.38)
+                if LOOK.get('beard') is not None and (depth > 0.2 or (x // 3 + y // 3) % 2 == 0):
+                    k = f[y, x, :3].astype(float).mean() / 160
+                    f[y, x, :3] = np.clip(LOOK['beard'] * 255 * (0.72 + 0.35 * k), 0, 255).astype(np.uint8)
+                elif ((x // 3 + y // 3) % 2 == 0) or depth > 0.55:
+                    if LOOK.get('beard') is not None:   # gri sakal: kumlu, derinleştikçe sık, tonu korunur
+                        k = f[y, x, :3].astype(float).mean() / 160
+                        f[y, x, :3] = np.clip(LOOK['beard'] * 255 * (0.75 + 0.35 * k), 0, 255).astype(np.uint8)
+                    else:
+                        f[y, x, :3] = (f[y, x, :3] * np.array([0.68, 0.68, 0.76])).astype(np.uint8)
         if LOOK.get('brows') and ear.any() and not front:
             # kaş: göz kulakla aynı hizada; yüzün önünden geriye
             ery = int(np.median(np.nonzero(ear)[0]))

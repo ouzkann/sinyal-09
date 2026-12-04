@@ -62,7 +62,8 @@ with sync_playwright() as p:
     shot(pg, 's1_rapor_duzeltildi'); click(pg, 'send')
     place(pg, 'vardiya', 260); pg.wait_for_timeout(600); drain(pg)
     # Ara + Sahne 2 başı
-    wait_until(pg, "S9.State.s.sceneId === 'ARA' || S9.State.s.sceneId === 'S2'"); shot(pg, 'ara'); drain(pg)
+    wait_until(pg, "S9.State.s.sceneId === 'ARA' && !!S9.State.s.ui.dialog", 30000); pg.wait_for_timeout(300); shot(pg, 'ara'); drain(pg)
+    wait_until(pg, "S9.State.s.sceneId === 'S2' && !!S9.State.s.ui.dialog", 30000); pg.wait_for_timeout(300); shot(pg, 's2_elif'); drain(pg)
     wait_until(pg, "S9.State.s.flags.genOpen", 30000); shot(pg, 's2_serbest')
     act(pg, 'burak'); drain(pg); act(pg, 'elif'); drain(pg)
     act(pg, 'generator'); pg.wait_for_timeout(300)
@@ -71,7 +72,7 @@ with sync_playwright() as p:
     act(pg, 'burak'); drain(pg)
     act(pg, 'window'); drain(pg)
     # Sahne 3
-    wait_until(pg, "S9.State.s.flags.tourOpen", 15000); drain(pg)
+    wait_until(pg, "S9.State.s.flags.tourOpen", 15000); drain(pg); pg.wait_for_timeout(1500); shot(pg, 's3_burak_uyku')
     place(pg, 'hucre', 120)
     for g in ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8']: act(pg, 'gauge_' + g, 1300)
     act(pg, 'label')
