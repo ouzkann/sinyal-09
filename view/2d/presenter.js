@@ -201,9 +201,10 @@
     const fog = S9.Depth.beyond(W, camX, cur);
     const seen = (n) => { const R = W.roomAt(n.x, n.strip); return !R || R === cur || rv[R.id] > 0.5; };
     const actors = V.npcs.filter(n => n.strip === W.strip && n.visible && seen(n)).concat([V.player]).sort((a, b) => a.y - b.y);
+    if (fog.length) shadowCopy(g, fog);   // kapının ötesi için odanın kendisinden karanlık devam (yansımalardan önce)
     S9.Life.reflections(g, W, actors, camX);
     // duvarlar sisin üstüne çizilir: yan yüz görünür kalır, ötesi (altı ve üstü dahil) karanlık
-    for (const r of fog) { g.globalAlpha = 1 - rv[r.room]; g.fillStyle = '#05070b'; g.fillRect(r.x0, 0, r.x1 - r.x0, S9.H); g.globalAlpha = 1; }
+    for (const r of fog) drawBeyond(g, r, 1 - rv[r.room]);
     for (const wl of S9.Depth.walls(W)) {
       if (!S9.Depth.geom(wl, camX).onScreen) continue;
       const fr = S9.Depth.facingRoom(wl, W, camX);
@@ -218,6 +219,40 @@
     if (V.focus) drawMarker(g, Math.round(V.focus.x - camX), V.focus.my, W.t);
     g.imageSmoothingEnabled = true; g.drawImage(V.vignette.c, 0, 0); g.imageSmoothingEnabled = false;
   };
+
+  // Geçilmemiş kapının ötesi düz siyah değil: bulunulan odanın tavan, boru ve zemin yapısı
+  // kapı duvarının arkasında aynalanarak karanlığa doğru sürer. Öbür oda hiç çizilmez.
+  function shadowCopy(g, fog) {
+    const R = S9.RES;
+    if (!V.fogBuf) { V.fogBuf = S9.canvas(S9.W * R, S9.H * R); V.fogBuf.ctx.imageSmoothingEnabled = false; }
+    const f = V.fogBuf.ctx; f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, S9.W * R, S9.H * R);
+    for (const r of fog) {
+      const w = r.x1 - r.x0;
+      // kaynak: duvarın bu yanındaki aynı genişlikte şerit, ters çevrilerek öbür yana
+      const sx = r.x0 > 0 ? r.x0 - w : r.x1;
+      const s0 = Math.max(0, sx), s1 = Math.min(S9.W, sx + w); if (s1 <= s0) continue;
+      const m = r.x0 > 0 ? r.x0 : r.x1;   // ayna ekseni: duvarın arka kenarı
+      f.save(); f.translate(2 * m * R, 0); f.scale(-1, 1);
+      f.drawImage(g.canvas, s0 * R, 0, (s1 - s0) * R, S9.H * R, s0 * R, 0, (s1 - s0) * R, S9.H * R);
+      f.restore();
+    }
+  }
+  function drawBeyond(g, r, k) {
+    if (k <= 0.001) return;
+    const w = r.x1 - r.x0, near = r.x0 > 0 ? r.x0 : r.x1;
+    g.save(); g.globalAlpha = k;
+    g.beginPath(); g.rect(r.x0, 0, w, S9.H); g.clip();
+    g.drawImage(V.fogBuf.c, 0, 0, S9.W, S9.H);
+    // derinleşen karanlık: duvara yakın taraf odanın soğuk tonunda, uzaklaştıkça koyulaşır
+    const gr = g.createLinearGradient(near, 0, r.x0 > 0 ? r.x1 : r.x0, 0);
+    gr.addColorStop(0, 'rgba(8,12,20,0.22)'); gr.addColorStop(0.08, 'rgba(8,12,20,0.6)'); gr.addColorStop(0.4, 'rgba(6,9,15,0.84)'); gr.addColorStop(1, 'rgba(4,6,10,0.97)');
+    g.fillStyle = gr; g.fillRect(r.x0, 0, w, S9.H);
+    // dikey: tavan ve zemin kenarı biraz daha seçilir, orta kısım (duvar arkası boşluk) daha koyu
+    const gv = g.createLinearGradient(0, 0, 0, S9.H);
+    gv.addColorStop(0, 'rgba(0,0,0,0)'); gv.addColorStop(0.3, 'rgba(3,5,9,0.35)'); gv.addColorStop(0.62, 'rgba(3,5,9,0.35)'); gv.addColorStop(0.75, 'rgba(0,0,0,0)');
+    g.fillStyle = gv; g.fillRect(r.x0, 0, w, S9.H);
+    g.restore();
+  }
 
   function drawMarker(g, x, y, t) {
     const bob = V.settings.reduced ? 0 : Math.round(Math.sin(t * 3));

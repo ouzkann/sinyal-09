@@ -27,6 +27,8 @@
     objects: {
       terminal: { room: 'vardiya', x: 116, my: 128, range: 22 },
       coffee: { room: 'vardiya', x: 160, my: 134, range: 16 },
+      pano_ilan: { room: 'vardiya', x: 242, my: 104, range: 18 },
+      pano_cizelge: { room: 'vardiya', x: 310, my: 82, range: 16 },
       burak: { npc: 'burak', range: 22 },
       selin: { npc: 'selin', range: 22 },
       elif: { npc: 'elif', range: 22 },
@@ -40,7 +42,7 @@
       'hucre.cell': { room: 'hucre', fromX: 120 },
     },
     // İsteğe bağlı fırsatlar: kamera görüş alanına girince mantığa bildirilir
-    opportunities: { ARS_1_TERMINAL: 'terminal', ARS_3_RECORDER: 'recorder' },
+    opportunities: { ARS_1_TERMINAL: 'terminal', ARS_3_RECORDER: 'recorder', PANO_ILAN: 'pano_ilan', PANO_CIZELGE: 'pano_cizelge' },
     // Başlangıç yerleri
     spawn: {
       player: { room: 'vardiya', x: 30, y: 228, floor: 'A' },

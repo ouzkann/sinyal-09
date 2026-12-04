@@ -157,15 +157,35 @@
       for (let y = y0; y < y1; y++) p.px(g, x, y, y === y0 ? P.steel6 : (Math.floor(x * 0.5 + y) % 4 < 2 ? HAZ_Y : HAZ_K));
       p.px(g, x, y1, P.ink);
     }
-    // durum lambası kutusu (lentonun üstünde, ortada)
-    const um = (D.U0 + D.U1) / 2, xm = Math.round(X(um)), ym = Math.round(D.y(D.DTOP - 13, um));
-    p.rect(g, xm - 5, ym, 11, 7, P.steel1); p.rect(g, xm - 5, ym, 11, 1, P.steel5); p.rect(g, xm - 5, ym + 6, 11, 1, P.ink);
+    // durum lambası kutusu: lentonun üstünde, duvara yapışık; duvarla birlikte derinliğe doğru daralır
+    const um = (D.U0 + D.U1) / 2;
     const s = door.state || 'idle', blink = Math.floor(t * 6) % 2 === 0;
     const lamp = s === 'locked' ? '#d8483a' : s === 'unlock' ? (blink ? '#ffb347' : '#8a5a1c') : s === 'closing' ? (blink ? '#ffb347' : '#8a5a1c')
       : (s === 'opening' || s === 'open') ? '#56e08f' : '#c48a2e';
-    p.rect(g, xm - 3, ym + 2, 7, 3, lamp); p.px(g, xm - 2, ym + 2, S9.mix(lamp, '#ffffff', 0.6));
-    if (s !== 'idle' && !(blink === false && (s === 'unlock' || s === 'closing'))) {   // lamba hâlesi
-      g.globalAlpha = 0.28; p.rect(g, xm - 6, ym - 1, 13, 9, lamp); g.globalAlpha = 0.14; p.rect(g, xm - 8, ym - 3, 17, 13, lamp); g.globalAlpha = 1;
+    const halo = s !== 'idle' && !(blink === false && (s === 'unlock' || s === 'closing'));
+    const hw = Math.min(0.22, 11 * 0.6 / Math.max(1, Math.abs(span))), la = um - hw, lb = um + hw;
+    const lxs = Math.round(Math.min(X(la), X(lb))), lxe = Math.round(Math.max(X(la), X(lb)));
+    for (let x = lxs; x < lxe; x++) {
+      const u = (x + 0.5 - xb) / span, tt = (u - la) / (lb - la);
+      const y0 = Math.round(D.y(D.DTOP - 13, u)), y1 = Math.round(D.y(D.DTOP - 6, u)), hh = y1 - y0;
+      if (halo) {
+        g.globalAlpha = 0.16; p.rect(g, x, y0 - 3, 1, hh + 6, lamp);
+        g.globalAlpha = 0.22; p.rect(g, x, y0 - 1, 1, hh + 2, lamp); g.globalAlpha = 1;
+      }
+      p.rect(g, x, y0, 1, hh, P.steel1); p.px(g, x, y0, P.steel5); p.px(g, x, y1 - 1, P.ink);
+      if (tt > 0.18 && tt < 0.82 && hh >= 4) {
+        const a = y0 + Math.round(hh * 0.3), b = y0 + Math.round(hh * 0.72);
+        p.rect(g, x, a, 1, Math.max(1, b - a), lamp);
+        if (tt < 0.36) p.px(g, x, a, S9.mix(lamp, '#ffffff', 0.6));
+      }
+    }
+    if (halo) {   // halenin duvarın üstüne vuran ince parıltısı (ön kenara doğru)
+      const xe = Math.round(X(lb + hw * 1.6)), xs2 = Math.round(X(lb));
+      for (let x = Math.min(xs2, xe); x < Math.max(xs2, xe); x++) {
+        const u = (x + 0.5 - xb) / span, k = 1 - Math.abs((u - lb) / (hw * 1.6));
+        g.globalAlpha = 0.12 * S9.clamp(k, 0, 1); p.rect(g, x, Math.round(D.y(D.DTOP - 14, u)), 1, Math.round(D.y(D.DTOP - 5, u) - D.y(D.DTOP - 14, u)), lamp);
+      }
+      g.globalAlpha = 1;
     }
     // açıkken eşikten odaya sızan soğuk ışık (zeminde, kameraya doğru açılan yelpaze)
     const oo = S9.smooth(door.open || 0);

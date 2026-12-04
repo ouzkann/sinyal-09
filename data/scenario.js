@@ -43,6 +43,10 @@
       ELF_1: { who: 'elif', src: 'taslak', text: 'Soğuk odanın kapısını açık bırakmayalım, olur mu? Sıcaklık hemen kaçıyor.' },
       SEL_B1: { who: 'selin', src: 'taslak', text: 'Laboratuvar seni bekliyor.' },
       OBJ_COFFEE: { who: 'player', src: 'taslak', text: 'Üstüne "arızalı" yazılmış. Bandın kenarları sararmış.' },
+      PANO_ILAN_1: { who: 'player', src: 'taslak', text: 'Duyurular. "Jeneratör testi salı 06.00. Siren çalarsa panik yok, çay demleyin."' },
+      PANO_ILAN_2: { who: 'player', src: 'taslak', text: 'Altında solmuş eski bir nöbet listesi var, on dört isim. Kemal\'in adının yanına küçük bir nota çizilmiş.' },
+      PANO_CIZ_1: { who: 'player', src: 'taslak', text: 'Eski bir sıcaklık çizelgesi. Hücre üçün eğrisi her gün biraz daha yukarı tırmanmış.' },
+      PANO_CIZ_2: { who: 'player', src: 'taslak', text: 'Son satır boş. Kenarına kurşun kalemle "Ferit saati kurdu mu?" yazılmış.' },
 
       S2_SEL_Q: { who: 'selin', src: 'belge', text: 'Bu arada, kalibrasyonda bir sorun çıktı mı? Umarım çıkmamıştır, bugün başıma ekstra iş istemiyorum.' },
       S2_SEL_R1: { who: 'selin', src: 'taslak', text: 'Peki. Bir dahakine girişi iki kez kontrol et, olur mu?' },
@@ -137,6 +141,8 @@
     objects: {
       terminal: { zone: 'vardiya', action: 'archive', archive: 'ARS_1', opportunity: 'ARS_1_TERMINAL' },
       coffee: { zone: 'vardiya', action: 'lines', lines: ['OBJ_COFFEE'] },
+      pano_ilan: { zone: 'vardiya', action: 'lines', lines: ['PANO_ILAN_1', 'PANO_ILAN_2'] },
+      pano_cizelge: { zone: 'vardiya', action: 'lines', lines: ['PANO_CIZ_1', 'PANO_CIZ_2'] },
       burak: { zone: 'vardiya', npc: true, action: 'bark', lines: ['BRK_1'], when: { flag: 'briefingDone' } },
       selin: { zone: 'vardiya', npc: true, action: 'bark', lines: ['SEL_B1'], when: { all: [{ flag: 'briefingDone' }, { not: { flag: 'scene2Done' } }, { not: { flag: 'selinBusy' } }] } },
       elif: { zone: 'lab', npc: true, action: 'bark', lines: ['ELF_1'] },
