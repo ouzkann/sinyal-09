@@ -48,6 +48,11 @@
       case 'place': { const p = V.resolve(d.target); a.strip = p.floor; a.x = p.x; a.y = p.y; a.visible = true; a.resetView(); return; }
       case 'goto': {
         const p = V.resolve(d.target);
+        // yalnız görüntü: yemek odasında Hasan oyuncunun dibine girip üst üste binmesin (mantıktaki hedef aynı)
+        if (d.actor === 'hasan' && d.target && d.target.actor === 'player') {
+          const R = S9.World.roomAt(V.player.x, V.player.strip);
+          if (R.id === 'yemek') p.x = Math.min(R.x0 + R.w - 20, Math.max(R.x0 + 20, V.player.x + Math.sign(d.target.offset || 1) * 46));
+        }
         if (a === V.player) return V.player.walkTo(p.x, p.y, Math.sign(p.x - V.player.x) || 1);
         a.talking = false;
         // başka şeritteki hedefe önce kapılardan geçerek varır
