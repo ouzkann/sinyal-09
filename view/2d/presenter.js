@@ -310,8 +310,11 @@
 
   // ---------------------------------------------------------------- döngü
   V.loop = function (now) {
-    const dt = Math.min(0.05, (now - (V.last || now)) / 1000); V.last = now;
+    const ham = now - (V.last || now), dt = Math.min(0.05, ham / 1000); V.last = now;
+    const t0 = V.dev ? performance.now() : 0;
     if (V.running) { V.update(dt); V.render(); }
+    // F9 kare süresi göstergesi (yalnız panel açıkken ölçülür; günlüğe yazılmaz)
+    if (V.dev && V.running) { const K = V.kare || (V.kare = { aralik: [], cizim: [], i: 0 }); K.aralik[K.i] = ham; K.cizim[K.i] = performance.now() - t0; K.i = (K.i + 1) % 120; }
     requestAnimationFrame(V.loop);
   };
 
@@ -487,10 +490,20 @@
 
   // ---------------------------------------------------------------- geliştirici paneli (adaya görünmez)
   V.toggleDev = function () { V.dev = !V.dev; document.getElementById('dev').classList.toggle('hidden', !V.dev); if (V.dev) V.renderDev(); };
+  // son 120 karenin aralığı (rAF arası) ve çizim süresi; 50 ms üstü kareler dt kırpmasına takılır (oyun saati yavaşlar)
+  function karePanel() {
+    const K = V.kare; if (!K || !K.aralik.length) return '<h4>Kare süresi</h4><pre>ölçülüyor…</pre>';
+    const yuzde = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
+    const ort = K.aralik.reduce((s, v) => s + v, 0) / K.aralik.length, kirp = K.aralik.filter(v => v > 50).length / K.aralik.length;
+    return '<h4>Kare süresi (son ' + K.aralik.length + ')</h4><pre>' +
+      'FPS ' + (1000 / ort).toFixed(0) + '   aralık p50 ' + yuzde(K.aralik, 0.5).toFixed(1) + ' / p95 ' + yuzde(K.aralik, 0.95).toFixed(1) + ' ms\n' +
+      'çizim p50 ' + yuzde(K.cizim, 0.5).toFixed(1) + ' / p95 ' + yuzde(K.cizim, 0.95).toFixed(1) + ' ms   kırpılan kare %' + (kirp * 100).toFixed(0) +
+      (kirp > 0.1 ? '  ⚠ oyun saati yavaşlıyor' : '') + '</pre>';
+  }
   V.renderDev = function () {
     const d = document.getElementById('dev-body'); if (!d) return;
     const s = State.s, ev = S9.EventLog.events, evid = S9.Rules.evaluate(ev);
-    d.innerHTML = '<h4>Hikâye durumu</h4><pre>' + JSON.stringify({ sceneId: s.sceneId, clock: State.clockStr(), world: s.world, flags: s.flags, archive: s.archiveFound }, null, 1) + '</pre>' +
+    d.innerHTML = karePanel() + '<h4>Hikâye durumu</h4><pre>' + JSON.stringify({ sceneId: s.sceneId, clock: State.clockStr(), world: s.world, flags: s.flags, archive: s.archiveFound }, null, 1) + '</pre>' +
       '<h4>Olay günlüğü (' + ev.length + ')</h4><pre class="ev">' + ev.slice(-14).map(e => e.seq + ' ' + e.sceneId + ' ' + e.kind + ' ' + e.eventId + ' ' + JSON.stringify(e.data)).join('\n') + '</pre>' +
       '<h4>Kanıtlar (Sahne 2 kuralları; güçler yer tutucu)</h4><pre>' + evid.map(x => x.trait + ' ' + x.dir + ' ' + x.strength + (x.flag ? ' [' + x.flag + ']' : '') + ' ← ' + x.rule).join('\n') + '</pre>';
   };
