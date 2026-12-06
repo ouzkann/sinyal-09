@@ -17,16 +17,18 @@ Bu yüzden yalnız `scenario.js`'i değiştirilebilir yapmak yeni bir kurgu içi
 
 ## 2. Önerilen yapı: kurgu paketi
 
+Onaylanan biçim (Kural 1: kod `data/` altına girmez; paket içinde de veri / mantık / görüntü ayrı):
+
 ```
-data/kurgu/
-  secim.js                 ← TEK YER: hangi paket yüklenecek (ör. S9.KURGU = 'ilk_gece'); ?kurgu=ad ile geçici değişir
+kurgu/
+  secim.js                 ← TEK YER: hangi paket yüklenecek (S9.KURGU = 'ilk_gece'); ?kurgu=ad ile geçici değişir
   ilk_gece/
-    veri.js                ← bugünkü data/scenario.js (S9DATA), olduğu gibi
-    betik.js               ← director'daki sahne betikleri (S.*, A.*): D.betikEkle({...}) ile kaydolur
-    kurallar.js            ← kanıt kuralı TABLOSU (hangi seçim → hangi özellik, yön, güç)
-    yerlesim.js            ← bugünkü view/2d/layout.js
-    odalar.js              ← bugünkü rooms.js + hucre_parts.js (oda çizimleri)
-  motor_test/              ← bkz. §3
+    data/veri.js           ← bugünkü data/scenario.js (S9DATA), olduğu gibi; yalnız veri
+    core/betik.js          ← director'daki sahne betikleri (S.*, A.*): kaydolur, motor çağırır
+    core/kurallar.js       ← kanıt kuralı TABLOSU (4. adım: hikâye kararını bekliyor, rules.js'e dokunulmuyor)
+    view/yerlesim.js       ← bugünkü view/2d/layout.js
+    view/odalar.js         ← bugünkü rooms.js + hucre_parts.js (oda çizimleri)
+  motor_test/              ← bkz. §3 (data/ view/; betiksiz)
 ```
 
 Çekirdekte kalanlar (taşınmaz, ölçüm adaleti burada korunur):
@@ -42,13 +44,13 @@ data/kurgu/
 
 Görsel çalışma için küçük, puanlamasız bir paket: tek oda (mevcut koridor görseli), bir NPC, kapı kanadı, merdiven, iki ışık, ıslak zemin, bir cihaz paneli. Diyalog ve seçim yok, günlük yazılmaz. Geliştirici panelinden (F9): karakter boyu çizgisi (kapı/mobilya ölçeği), derinlik bandı, ışık yarıçapları, `overY` çizgisi açılıp kapanır. Amaç: karakter ölçeği, ışık ve derinlik ayarını hikâyeyi baştan oynamadan denemek. Görsel regresyon testi bu sahneyi de çeker.
 
-## 4. Uygulama sırası (her adım ayrı commit, davranış aynı)
+## 4. Uygulama sırası (onaylı sıra: 1, 2, motor_test, 3; her adım ayrı commit, davranış aynı)
 
-1. `data/kurgu/secim.js` + `ilk_gece/veri.js` (scenario.js taşınır; testler aynı).
-2. `layout.js` → `ilk_gece/yerlesim.js`, oda çizimleri → `ilk_gece/odalar.js` (terser karşılaştırması + görsel regresyon).
-3. director'dan sahne betikleri → `ilk_gece/betik.js` (mantık testi döküm karşılaştırması: olaylar ve kanıtlar birebir).
-4. (onaylanırsa) kural tablosu → `ilk_gece/kurallar.js` (720 kombinasyon birebir).
-5. `motor_test` paketi.
+1. `kurgu/secim.js` + `kurgu/ilk_gece/data/veri.js` (scenario.js taşınır; testler aynı).
+2. `layout.js` → `ilk_gece/view/yerlesim.js`, oda çizimleri → `ilk_gece/view/odalar.js` (terser karşılaştırması + görsel regresyon).
+3. `motor_test` paketi.
+4. director'dan sahne betikleri → `ilk_gece/core/betik.js` (mantık testi döküm karşılaştırması: olaylar ve kanıtlar birebir).
+5. **Bekliyor (hikâye kararı):** kural tablosu → `ilk_gece/core/kurallar.js`. O zamana dek `rules.js`'e dokunulmaz.
 
 ## 5. Çizim katmanının (view/2d) somut zayıflıkları
 
@@ -65,6 +67,18 @@ Görsel çalışma için küçük, puanlamasız bir paket: tek oda (mevcut korid
    | Chromium, GPU'suz (başsız) | 52 | 13 |
    | Firefox (pencere) | 95 | 10 |
    | WebKit (pencere, Windows yapımı) | 98 | 8 |
+
+   **2026-12-06 denemesi (uygulanmadı):** `tools/perf_olc.py --dokum` ile ölçüldü: karenin %60–75'i `World.drawFrontLit` (karakter ve yan duvar katmanı). Işık katmanları zaten oda başına pişmiş (`room.baked`), maliyet onlarda değil. Asıl sebep `drawImage(tuval)` kaynağın tamamını (1536×864) kopyalıyor, katman karede 2–3 kez kuruluyor. Dar tuvalli sürüm (yalnız çizilen şerit, 64 birimlik basamaklar):
+
+   | ms/kare (4 oda ort.) | önce | dar tuval |
+   | --- | --- | --- |
+   | Chromium başsız | 25,7 | 11,7 |
+   | Firefox başsız | 23,9 | 10,3 |
+   | WebKit başsız | 73,3 | 33,9 |
+   | Firefox pencere | 34,6 | 8,2 |
+   | WebKit pencere | 119,3 | 59,5 |
+
+   CPU yolunda 124 kamera konumunda piksel birebir aynıydı. Ama görsel regresyon (hızlandırılmış tuval, okuma yok) vardiyada karakter kenar ışığının kaybolduğunu gösterdi. Ancak iki şerit (duvar + karakter) birlikte dar olunca oluyor, tek başına olmuyor. Neden tam bulunamadı; geri alındı. Sıradaki deneme: tek ön katman tuvali, karede bir kez kurulsun.
 
    `dt` 0,05 sn'ye kırpıldığı için 20 FPS altında oyun saati de yavaşlıyor: WebKit'te tüm gece testi bu yüzden zaman aşımına düştü (sahne 2 başı, Hasan kapıya yürürken). Not: Playwright'ın Firefox ve WebKit yapımları gerçek Firefox/Safari'yi tam temsil etmez (GPU hızlandırması kapalı olabilir), ama risk gerçek: tuval 2B'nin GPU'suz çalıştığı her makinede oyun ağırlaşır. Çözüm yolları (motor değiştirmeden): ışık katmanlarını oda başına önbelleğe almak, tuvali 512×288'de çizip CSS ile büyütmek (9 kat daha az piksel), `dt` sınırını 0,1'e çıkarmak. Phaser (WebGL) bu maliyeti GPU'ya taşır; geçişi yeniden konuşmanın tek somut gerekçesi bu.
 5. **Açılış hızlı.** Işık pişirme JS döngüsüyle yapılıyor ama site sürümünde oyun 0,5–2 sn'de hazır (üç tarayıcıda ölçüldü). Sorun değil.

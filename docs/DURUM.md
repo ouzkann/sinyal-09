@@ -21,8 +21,9 @@ Son güncelleme: 2026-12-06 (Code: okunur adlar tamamlandı). Code her oturum so
 - Yeniden adlandırılanlar: `tools/varlik/` → `tools/gorsel/`, `popo*.py` → `sirt_kesigi_{1_kenar,2_zarf,3_kalca}.py`, `tests/basliksiz.js` → `tests/mantik_tum_gece.js`, `tests/gece_oynanis.py` → `tests/tarayici_tum_gece.py`.
 
 ## Sıradaki (öncelik sırasıyla)
-1. **Web adresinden yayın:** 3 MB sınırı kalktı. Ana teslim artık site (`npm run site` → `cikti/site/`, ≈2,3 MB, görseller ayrı webp); tek dosya `sinyal09.html` çevrimdışı yedek. Açık karar: nerede yayınlanacak (depo özel; GitHub Pages için depo açık olmalı ya da ücretli plan gerekir, alternatif Netlify/Cloudflare Pages). Oğuzkan'a soruldu.
-2. **Motor önce, kurgu sonra:** öneri `docs/ONERI_MOTOR_KURGU.md` (kurgu paketi, motor test sahnesi, çizim katmanı zayıflıkları). Onay bekliyor. Yayın öncesi eksikler: sayfa yenilenince oturum kaybı (kayıt/devam yok), sonuçların İK'ya gönderimi (sunucu yok), GPU'suz tarayıcıda yavaşlık.
+1. **Yayın: Cloudflare Pages + Functions + D1** (karar verildi, depo özel). Hazırlık `docs/YAYIN_CLOUDFLARE.md`, `wrangler.toml`, `npm run yayin`. Bekleyen: Oğuzkan'ın hesabı ve `npx wrangler login`.
+2. **Kurgu paketi** (onaylı, `docs/ONERI_MOTOR_KURGU.md` §4): sıra 1, 2, motor_test, 3; kural tablosu hikâye kararını bekliyor.
+3. **Onay bekleyen öneriler:** zaman adaleti ölçümü (`docs/OLCUM_ADALETI_ZAMAN.md`), puanlamayı sunucuya taşıma (`docs/PUANLAMA_SUNUCUDA.md`; F9 paneli yayında açık!), kayıt/devam tasarımı (`docs/TASARIM_KAYIT_DEVAM.md`), test zamanlama yardımcısı (`docs/TEST_ZAMANLAMA.md`), 512×288 çizim (karşılaştırma `cikti/res512/`, önerim: uygulama).
 3. Kapısı olup girilmeyen iki oda (hangi iki oda: Oğuzkan'a sorulacak).
 4. Cihazların "bir tık daha canlı" ışığı tüm odaya yayılsın mı: hücre ve koridorda önce/sonra karşılaştırması gösterilecek.
 5. Yemek odasını daha etkili kullanmak (rutinler, olaylar, sohbetler; ölçümü etkilemez, yalnız merak notu).
@@ -40,7 +41,8 @@ Son güncelleme: 2026-12-06 (Code: okunur adlar tamamlandı). Code her oturum so
 - `index.html` modülleri sırayla yükler; yeni modül eklenince oraya da eklenmeli (`backs.js` eksik kalmıştı).
 - Tarayıcı testi odalara "ışınlanır" (`World.goRoom`); kapı yürüyüşünü ayrıca test etmiyor.
 - Yereldeki eski Codex V11 prototipi `arsiv/codex-v11` dalına arşivlendi (GitHub); main'e karışmadı.
-- Proje OneDrive altında: `node_modules` ve `.git` senkronla kilitlenme/yavaşlık yapabilir; OneDrive dışına taşıma önerildi (karar Oğuzkan'da).
 - Site derlemesi (`cikti/site/`) `file://` ile açılmaz (tuval piksel okuması); yerelde `python -m http.server -d cikti/site`. Tek dosya `sinyal09.html` dosyadan açılır.
-- WebKit/Firefox'ta (Playwright yapımları) kare çizimi 95–140 ms: oyun saati yavaşlar, tüm gece testi WebKit'te zaman aşımına düşer. Ayrıntı `docs/ONERI_MOTOR_KURGU.md` §5.
+- Çizim maliyetinin %60–75'i ön katman birleştirmesi (`World.drawFrontLit`): her çağrı 1536×864'lük tuvalleri kopyalıyor. Dar tuvalli sürüm denendi (2× hızlı, CPU yolunda piksel birebir), ama hızlandırılmış tuval yolunda karakter kenar ışığı ara sıra kayboldu; geri alındı. Ayrıntı `docs/ONERI_MOTOR_KURGU.md` §5. Ölçüm `npm run perf`, eşdeğerlik `python tools/perf_olc.py --esdeger`.
+- Görsel regresyon testi kendi başına da kararsız: aynı kodla hücre odası bazen %0,7 çıkıyor (eşik %0,5). Düzeltilmeli (bkz. rapor).
+- Proje artık `C:\Projeler\Sinyal-09`'da (OneDrive dışı).
 - Windows'ta Python `python` komutuyla çağrılır (`python3` olmayabilir).
