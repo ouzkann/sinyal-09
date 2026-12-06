@@ -1,12 +1,12 @@
 # SİNYAL 09 · Durum
 
-Son güncelleme: 2026-12-06 (Code: okunur adlar tamamlandı). Code her oturum sonunda bu dosyayı günceller.
+Son güncelleme: 2026-12-07 (Code: Hasan ofseti, .crt-foot, F9 kare süresi, Cloudflare hazırlığı, adalet/puanlama/kayıt belgeleri). Code her oturum sonunda bu dosyayı günceller.
 
 ## Şu an
 - **Sürüm:** "İlk gece" (`sinyal09-yeni-kurgu-0.3`). Yayın: claude.ai artifact "SİNYAL 09 · İlk gece", sürüm `1796468397-3e52` (= kayıp 30cfac9 commit'i).
 - **Akış:** S0 ısınma → S1 kalibrasyon → ARA (yemek odası, Hasan'ın çayı) → S2 jeneratör → S3 sayaç turu → S4 alarm → S5 sabah devir.
 - **Odalar:** vardiya, koridor (merdiven ipucu), hücre odası (lab), yemek odası (Figma). Bağlantılar `view/2d/layout.js` → `graph`.
-- **Testler:** iki test de geçiyor (2026-12-06). Mantık: 3 yapay aday + 720 kombinasyon. Tarayıcı: tüm gece, 25 ekran, sayfa hatası 0.
+- **Testler:** iki test de geçiyor (2026-12-07). Mantık: 3 yapay aday + 720 kombinasyon. Tarayıcı: tüm gece, 25 ekran, sayfa hatası 0. **Görsel regresyon kararsız:** aynı kodla hücre odası %0,7'ye kadar çıkıyor (eşik %0,5); sahte saat her koşuda farklı anda duruyor, kenar ışığı ve sıvı seviyesi zamana bağlı.
 - **Test süreleri (Windows, bu makine, 2026-12-06):** mantık testi <1 sn (setImmediate zinciriyle; önceki hâli üç ölçümde 455–458 sn, "≈25 dk" notu yanlıştı), tarayıcı testi ≈3,5–4 dk (213–247 sn).
 
 ## 2026-12-06 kurtarma ve temizlik (ne oldu)
@@ -21,15 +21,22 @@ Son güncelleme: 2026-12-06 (Code: okunur adlar tamamlandı). Code her oturum so
 - Yeniden adlandırılanlar: `tools/varlik/` → `tools/gorsel/`, `popo*.py` → `sirt_kesigi_{1_kenar,2_zarf,3_kalca}.py`, `tests/basliksiz.js` → `tests/mantik_tum_gece.js`, `tests/gece_oynanis.py` → `tests/tarayici_tum_gece.py`.
 
 ## Sıradaki (öncelik sırasıyla)
-1. **Yayın: Cloudflare Pages + Functions + D1** (karar verildi, depo özel). Hazırlık `docs/YAYIN_CLOUDFLARE.md`, `wrangler.toml`, `npm run yayin`. Bekleyen: Oğuzkan'ın hesabı ve `npx wrangler login`.
-2. **Kurgu paketi** (onaylı, `docs/ONERI_MOTOR_KURGU.md` §4): sıra 1, 2, motor_test, 3; kural tablosu hikâye kararını bekliyor.
-3. **Onay bekleyen öneriler:** zaman adaleti ölçümü (`docs/OLCUM_ADALETI_ZAMAN.md`), puanlamayı sunucuya taşıma (`docs/PUANLAMA_SUNUCUDA.md`; F9 paneli yayında açık!), kayıt/devam tasarımı (`docs/TASARIM_KAYIT_DEVAM.md`), test zamanlama yardımcısı (`docs/TEST_ZAMANLAMA.md`), 512×288 çizim (karşılaştırma `cikti/res512/`, önerim: uygulama).
-3. Kapısı olup girilmeyen iki oda (hangi iki oda: Oğuzkan'a sorulacak).
-4. Cihazların "bir tık daha canlı" ışığı tüm odaya yayılsın mı: hücre ve koridorda önce/sonra karşılaştırması gösterilecek.
-5. Yemek odasını daha etkili kullanmak (rutinler, olaylar, sohbetler; ölçümü etkilemez, yalnız merak notu).
-6. Vardiya sol kapısı görseli, vardiyanın sağ kapısından görünen yemek köşesinin yeni odaya benzetilmesi (ücretli olabilir, önce fiyat/onay).
-7. Hücre odası saat merkezi ve hücre camı ölçülerinin yeni görselde doğrulanması.
-8. Ses (sanat tarifi §9), vardiya eklemeleri (jeneratör paneli, Selin'in ceketi, Elif'in feneri).
+1. **Görsel regresyon testini kararlı yap** (`tests/gorsel_regresyon.py`): ekran görüntüsünden önce zaman ve oda durumunu sabitle (`W.t`, `V.reveal`, hücre `_live/_lt`, Math.random tohumu), sonra tek `V.render()`. Eski kodla 3 koşuda %0 fark çıkmalı. Referanslar gerekirse `--guncelle`.
+2. **Çizim hızlandırmasını yeniden dene** (1'den sonra): ön katman dar tuvalle 2× hızlıydı, CPU yolunda piksel birebir; kararsız testte kenar ışığı kaybı görüldüğü için geri alındı. Ayrıntı `docs/ONERI_MOTOR_KURGU.md` §5, ölçüm `npm run perf`, denetim `python tools/perf_olc.py --esdeger`. Alternatif: ön katmanı karede bir kez kurmak.
+3. **Yayın: Cloudflare Pages + Functions + D1** (karar verildi, depo özel). Hazırlık `docs/YAYIN_CLOUDFLARE.md`, `wrangler.toml`, `npm run yayin`. Bekleyen: Oğuzkan'ın hesabı, `npx wrangler login`, `npx wrangler d1 create sinyal09` kimliği.
+4. **F9 panelini yayında kapat** (adayın canlı kanıt görmesi; küçük iş, onay soruldu) ve `rules.js`'i site paketinden çıkar (`docs/PUANLAMA_SUNUCUDA.md` adım 1–2).
+5. **Kurgu paketi** (onaylı, `docs/ONERI_MOTOR_KURGU.md` §4): sıra 1, 2, motor_test, 3. Başlanmadı. Kural tablosu hikâye kararını bekliyor, `rules.js`'e dokunma.
+6. **Onay bekleyen öneriler** (Oğuzkan'ın cevabı gerekiyor):
+   - zaman adaleti ölçümü (`docs/OLCUM_ADALETI_ZAMAN.md`),
+   - kayıt/devam tasarımı (`docs/TASARIM_KAYIT_DEVAM.md`; iki soru: yenilemede sayaç dursun mu, başarısız geri yüklemede ne olsun),
+   - test zamanlama yardımcısı (`docs/TEST_ZAMANLAMA.md`),
+   - 512×288 çizim (karşılaştırma `cikti/res512/`; önerim: uygulama).
+7. Kapısı olup girilmeyen iki oda (hangi iki oda: Oğuzkan'a sorulacak).
+8. Cihazların "bir tık daha canlı" ışığı tüm odaya yayılsın mı: hücre ve koridorda önce/sonra karşılaştırması gösterilecek.
+9. Yemek odasını daha etkili kullanmak (rutinler, olaylar, sohbetler; ölçümü etkilemez, yalnız merak notu).
+10. Vardiya sol kapısı görseli, vardiyanın sağ kapısından görünen yemek köşesinin yeni odaya benzetilmesi (ücretli olabilir, önce fiyat/onay).
+11. Hücre odası saat merkezi ve hücre camı ölçülerinin yeni görselde doğrulanması.
+12. Ses (sanat tarifi §9), vardiya eklemeleri (jeneratör paneli, Selin'in ceketi, Elif'in feneri).
 
 ## Açık kararlar (Oğuzkan)
 - **Kurgu yönü:** psikolog arkadaşın yeni senaryosu (kuzeyde veri merkezi, 25–30 dk, hayatta kalma teması yok) mı, mevcut gece kurgusu mu? Karar verilmedi. Altyapı (mantık/görüntü ayrımı, veri dosyası) kurgudan bağımsız tutuluyor.
