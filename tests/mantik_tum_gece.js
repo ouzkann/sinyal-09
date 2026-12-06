@@ -4,6 +4,15 @@
 const path = require('path');
 const assert = require('assert');
 const root = path.join(__dirname, '..');
+// Hız: Windows'ta setTimeout(0) ≈15 ms bekler. Testte zaman elle ilerlediği için (timeScale 0) sıfır gecikmeli
+// beklemeler setImmediate zincirine çevrilir. Zincir 12 adım (aynı sonucu veren en kısa zincir 6; payı iki kat): eski setTimeout(0) gibi, botun o ana kadar kuyruğa
+// koyduğu setImmediate işleri (seçim, ilerleme) önce biter; olay sırası değişmez. Çekirdeğe dokunulmaz.
+const SONRA = (fn) => { let k = 12; const adim = () => (--k > 0 ? setImmediate(adim) : fn()); setImmediate(adim); };
+{
+  const realSet = globalThis.setTimeout;
+  globalThis.setTimeout = (fn, ms, ...args) => (ms > 0 ? realSet(fn, ms, ...args) : (SONRA(() => fn(...args)), 0));
+}
+
 
 function fresh() {
   for (const k of Object.keys(require.cache)) if (k.startsWith(root)) delete require.cache[k];
@@ -21,7 +30,7 @@ function fresh() {
   return S9;
 }
 
-const tick = () => new Promise(r => setTimeout(r, 0));
+const tick = () => new Promise(r => SONRA(r));
 
 // Oyuncu botu: diyaloğu ilerletir, seçim çıkınca kişiliğin cevabını verir (silent → cevap vermez).
 function makeBot(S9, persona) {
@@ -273,6 +282,9 @@ const PERSONAS = {
   },
 };
 
+// MANTIK_DOKUM=dosya.json verilirse tüm olay günlükleri ve kanıtlar yazılır (önce/sonra karşılaştırması için)
+const DUMP = { personas: {}, combos: [] };
+
 const MAIN = ['dürüstlük', 'sorumluluk', 'iş birliği', 'baskı altında sakinlik', 'alçakgönüllülük'];
 
 async function runPersona(name) {
@@ -296,6 +308,7 @@ async function runPersona(name) {
   }
   // Veri eksikliği hikâyeden doğmamalı: her ana özellik için en az bir ana kanıt
   for (const t of MAIN) assert.ok(ev.some(e => e.trait.startsWith(t) && e.role === 'ana'), name + ': ana kanıt yok → ' + t);
+  DUMP.personas[name] = { events: S9.EventLog.events, ev };
   const sum = S9.Rules.summarize(ev);
   const scenes = [...new Set(S9.EventLog.events.filter(e => e.kind === 'scene_start').map(e => e.eventId))];
   console.log('✓ ' + name + ' · sahneler ' + scenes.join('→') + ' · saat ' + S9.State.clockStr() + ' · ' + S9.EventLog.events.length + ' olay · ' + ev.length + ' kanıt');
@@ -319,6 +332,7 @@ function combos() {
         E('S5_KR', 'choice_made', { choice: kr }),
       ].filter(Boolean);
       const ev = S9.Rules.evaluate(evs);
+      DUMP.combos.push(ev);
       assert.ok(ev.some(e => e.scene === 'S1' && e.trait === 'dürüstlük' && e.role === 'ana'), 'S1 dürüstlük kanıtı yok');
       assert.ok(ev.some(e => e.scene === 'S5' && e.rule.startsWith('Sabah sorusu')), 'DV kanıtı yok');
       assert.ok(ev.some(e => e.trait === 'alçakgönüllülük' && e.rule.startsWith('Kredi')), 'KR kanıtı yok');
@@ -332,5 +346,6 @@ function combos() {
   const only = process.argv[2];
   for (const name of Object.keys(PERSONAS)) if (!only || name.includes(only)) await runPersona(name);
   if (!only) combos();
+  if (process.env.MANTIK_DOKUM) require('fs').writeFileSync(process.env.MANTIK_DOKUM, JSON.stringify(DUMP, null, 1));
   console.log('tamam');
 })().catch(e => { console.error('✗', e.message || e); console.error(e.stack); process.exit(1); });
