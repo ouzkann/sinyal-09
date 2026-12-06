@@ -5,6 +5,8 @@ Her kare sonunda tuvalden 1 piksel okunur (getImageData): GPU kuyruğu boşalır
 Sonuç JSON olarak da yazılır: cikti/perf/<tarayıcı>_<başsız|pencere>.json"""
 import sys, json, pathlib
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / 'tests'))
+from tarayici_ac import ac
 
 import os
 KOK = pathlib.Path(os.environ.get('PERF_KOK') or pathlib.Path(__file__).resolve().parent.parent)
@@ -71,7 +73,7 @@ ESDEGER = """([oda]) => {
 
 with sync_playwright() as p:
     if esdeger:
-        b = p.chromium.launch(); pg = b.new_page(viewport={'width': 1024, 'height': 576}); pg.goto(URL)
+        b = ac(p); pg = b.new_page(viewport={'width': 1024, 'height': 576}); pg.goto(URL)
         pg.wait_for_function("!!(window.S9 && S9.World && S9.World.rooms && S9.World.rooms.hucre && S9.World.rooms.hucre.baked && S9.View && S9.View.ctx)", timeout=60000)
         hepsi = True
         for oda, _ in ODALAR:
@@ -81,7 +83,7 @@ with sync_playwright() as p:
         b.close(); print('birebir aynı' if hepsi else 'FARK VAR'); sys.exit(0 if hepsi else 1)
 
     for ad in tarayicilar:
-        b = getattr(p, ad).launch(headless=not pencere)
+        b = ac(p, ad, headless=not pencere)
         pg = b.new_page(viewport={'width': 1024, 'height': 576})
         pg.goto(URL)
         pg.wait_for_function("!!(window.S9 && S9.World && S9.World.rooms && S9.World.rooms.hucre && S9.World.rooms.hucre.baked && S9.View && S9.View.ctx)", timeout=60000)

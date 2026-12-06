@@ -1,0 +1,35 @@
+# Linux doğrulaması: temiz Ubuntu'da tools/kurulum_bulut.sh + tüm testler + site derlemesi.
+# Yalnız elle tetiklenir (Actions sekmesi → Run workflow, ya da: gh workflow run linux_dogrulama.yml).
+# İki iş: Playwright'ın kendi Chromium'u / indirme kapalı, sistem Chrome'u (bulut oturumundaki durum).
+name: linux-dogrulama
+on: workflow_dispatch
+jobs:
+  dogrula:
+    strategy:
+      fail-fast: false
+      matrix:
+        tarayici: [playwright, sistem]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SINYAL_PW_INDIRME: ${{ matrix.tarayici == 'sistem' && '0' || '1' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: kurulum
+        run: bash tools/kurulum_bulut.sh
+      - name: testler (süreli)
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          sonuc=0
+          for is in "npm test" "npm run test:tarayici" "npm run test:gorsel" "npm run test:erisim" "npm run site"; do
+            t0=$(date +%s); $is > cikti_$$.log 2>&1; k=$?; t1=$(date +%s)
+            tail -4 cikti_$$.log
+            echo "### $is → çıkış $k, $((t1-t0)) sn" | tee -a "$GITHUB_STEP_SUMMARY"
+            [ $k = 0 ] || sonuc=1
+          done
+          exit $sonuc
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: fark-${{ matrix.tarayici }}, path: cikti/regresyon/, if-no-files-found: ignore }

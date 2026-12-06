@@ -5,7 +5,9 @@ yalnız HTML arayüzü (başlık, diyalog, seçim, panel).
   python tests/erisilebilirlik.py            → ihlal tablosu, cikti/erisilebilirlik.json
 Rapor kipinde çıkış kodu 0; --kati ile 'critical' ya da 'serious' ihlal varsa 1. Gereken: npm i (axe-core)."""
 import sys, os, json, pathlib
+sys.stdout.reconfigure(encoding='utf-8')  # Windows konsolu (cp1254)
 from playwright.sync_api import sync_playwright
+from tarayici_ac import ac
 
 KOK = pathlib.Path(__file__).resolve().parent.parent
 URL = KOK.joinpath('index.html').as_uri()
@@ -35,7 +37,7 @@ def bekle_durum(pg, js, ms=20000):
 
 
 with sync_playwright() as p:
-    b = p.chromium.launch(); pg = b.new_page(viewport={'width': 1536, 'height': 864})
+    b = ac(p); pg = b.new_page(viewport={'width': 1536, 'height': 864})
     pg.goto(URL); pg.wait_for_function("S9.World && S9.World.rooms.hucre && S9.World.rooms.hucre.baked", timeout=60000)
     sonuc = [denetle(pg, 'başlık ekranı', '#title')]
     pg.click('#btn-start')

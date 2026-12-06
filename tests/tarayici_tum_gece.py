@@ -3,7 +3,9 @@ Diyaloglar ve seçimler klavyeyle, cihaz ekranlarının düğmeleri gerçek tık
 oyuncu kapıdan yürütülmez, yerine konur (kapı ayrı testte). Her ekranın görüntüsü alınır.
   python3 tests/tarayici_tum_gece.py [URL] [çıktı klasörü]    (motor: TARAYICI=chromium|firefox|webkit)"""
 import sys, os, json, pathlib
+sys.stdout.reconfigure(encoding='utf-8')  # Windows konsolu (cp1254)
 from playwright.sync_api import sync_playwright
+from tarayici_ac import ac
 URL = sys.argv[1] if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parent.parent.joinpath('index.html').as_uri()
 OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'cikti', 'ekran', 'gece')
 os.makedirs(OUT, exist_ok=True)
@@ -49,7 +51,7 @@ def wait_until(pg, js, ms=20000):
         raise
 
 with sync_playwright() as p:
-    b = getattr(p, os.environ.get('TARAYICI', 'chromium')).launch(); pg = b.new_page(viewport={'width': 1536, 'height': 864})
+    b = ac(p, os.environ.get('TARAYICI', 'chromium')); pg = b.new_page(viewport={'width': 1536, 'height': 864})
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: m.type == 'error' and 'fonts.g' not in m.text and errs.append(m.text))

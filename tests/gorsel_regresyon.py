@@ -12,6 +12,7 @@ sys.stdout.reconfigure(encoding='utf-8')  # Windows konsolu (cp1254) ✓ işaret
 import numpy as np
 from PIL import Image
 from playwright.sync_api import sync_playwright
+from tarayici_ac import ac
 
 KOK = pathlib.Path(__file__).resolve().parent.parent
 URL = KOK.joinpath('index.html').as_uri()
@@ -60,7 +61,7 @@ def karsilastir(ad, yol):
 
 
 with sync_playwright() as p:
-    b = p.chromium.launch(); pg = b.new_page(viewport={'width': 1024, 'height': 576})
+    b = ac(p); pg = b.new_page(viewport={'width': 1024, 'height': 576})
     pg.add_init_script(TOHUM); pg.clock.install(time=0)
     pg.goto(URL)
     for _ in range(600):

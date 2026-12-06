@@ -1,0 +1,2 @@
+# Kabuk betikleri Linux/bulutta çalışır: her zaman LF
+*.sh text eol=lf
