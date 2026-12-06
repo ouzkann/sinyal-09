@@ -1,10 +1,14 @@
 """Görsel regresyon: birkaç sabit sahnenin ekran görüntüsünü referansla karşılaştırır.
 Fikir game-qa skill'inden (opusgamelabs/game-creator), bizim tests/ yapısına uyarlandı: Vite ve ayrı sunucu yok.
-Tekrarlanabilirlik: Math.random tohumlu, saat Playwright'ın sahte saatiyle (clock) adım adım ilerler.
+Tekrarlanabilirlik: oyun döngüsü durdurulur (V.running=false); her sahneden önce zamana bağlı tüm görüntü
+durumu sıfırlanır (W.t, Mood, kapı açıklığı V.reveal ve kapılar, hücre sıvısı _live/_lt, karakter saatleri),
+Math.random yeniden tohumlanır, sonra sabit 1/60 sn adımla 180 kare V.update ve tek V.render. Böylece sayfanın
+açılışta kaç kare koştuğu (görsel yükleme süresi) sonucu etkilemez.
   python tests/gorsel_regresyon.py              → karşılaştır (fark varsa çıkış 1, fark görselleri cikti/regresyon/)
   python tests/gorsel_regresyon.py --guncelle   → referansları yeniden yaz (görsel değişikliği bilerek yapınca)
 Referanslar: tests/referans/*.png. Eşik: piksellerin %0,5'inden fazlası 24'ten çok değişirse fark sayılır."""
 import sys, pathlib
+sys.stdout.reconfigure(encoding='utf-8')  # Windows konsolu (cp1254) ✓ işaretini basamıyordu
 import numpy as np
 from PIL import Image
 from playwright.sync_api import sync_playwright
@@ -16,15 +20,27 @@ FARK = KOK / 'cikti' / 'regresyon'
 GUNCELLE = '--guncelle' in sys.argv
 ESIK_DEGER, ESIK_ORAN = 24, 0.005
 
-TOHUM = """(() => { let a = 0x5199; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0;
+TOHUM = """(window.__tohum = () => { let a = 0x5199; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0;
   let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();"""
 
-# (ad, oda, x): oyuncu oraya konur, sahte saat 3 sn ilerler, görüntü alınır
+# Bir sahneyi zamandan bağımsız kurar ve çizer (oyun döngüsü durdurulmuş olmalı)
+SABITLE = """([oda, x]) => {
+  const W = S9.World, V = S9.View, P = V.player, M = S9.Mood;
+  V.running = false; __tohum();
+  W.goRoom(oda); P.strip = W.strip; P.resetView();
+  Object.assign(P, { x: W.rooms[oda].x0 + x, y: 226, target: null, auto: null, tw: null, dir: { dx: 0, dy: 0 }, t: 0, anim: 'idle', face: 1 });
+  V.npcs.forEach((n, i) => { n.t = i * 0.37; });
+  W.t = 0; M.t = 0; M.cur = null; M.since = 0; M.prev = undefined;
+  V.reveal = {}; V.lastDt = 0; V.lockFlash = null;
+  for (const R of Object.values(W.rooms)) { delete R._live; delete R._lt; }
+  for (const d of W.doors) Object.assign(d, { open: 0, vel: 0, want: 0, wait: 0, dust: 0, wasMoving: false, moving: false });
+  W.camX = P.x - S9.W / 2;
+  for (let i = 0; i < 180; i++) V.update(1 / 60);
+  V.render();
+}"""
+
+# (ad, oda, x): oyuncu oraya konur, 3 sn'lik sabit adım ilerlenir, görüntü alınır
 SAHNELER = [('vardiya', 'vardiya', 260), ('koridor', 'koridor', 200), ('hucre', 'hucre', 250), ('yemek', 'yemek', 200)]
-
-
-def ilerle(pg, ms):
-    for _ in range(ms // 50): pg.clock.run_for(50)
 
 
 def karsilastir(ad, yol):
@@ -54,9 +70,7 @@ with sync_playwright() as p:
     tamam = True
     for ad, oda, x in SAHNELER:
         pg.evaluate("document.getElementById('title').classList.add('hidden')")
-        pg.evaluate(f"""() => {{ const W = S9.World, P = S9.View.player; W.goRoom('{oda}'); P.strip = W.strip; P.resetView();
-            P.x = W.rooms['{oda}'].x0 + {x}; P.y = 226; P.target = null; W.camX = P.x - S9.W / 2; }}""")
-        ilerle(pg, 3000)
+        pg.evaluate(SABITLE, [oda, x])
         yol = gecici / f'{ad}.png'; pg.locator('#game').screenshot(path=str(yol))
         Image.open(yol).convert('RGB').resize((512, 288), Image.NEAREST).save(yol)   # oyun birimi boyutu: referanslar küçük kalır
         tamam = karsilastir(ad, yol) and tamam
