@@ -1,7 +1,7 @@
 """Yeni kurgu: tek geceyi tarayıcıda baştan sona oynatır (dürüst ve özenli aday).
 Diyaloglar ve seçimler klavyeyle, cihaz ekranlarının düğmeleri gerçek tıklamayla. Odalar arası geçişte
 oyuncu kapıdan yürütülmez, yerine konur (kapı ayrı testte). Her ekranın görüntüsü alınır.
-  python3 tests/tarayici_tum_gece.py [URL] [çıktı klasörü]"""
+  python3 tests/tarayici_tum_gece.py [URL] [çıktı klasörü]    (motor: TARAYICI=chromium|firefox|webkit)"""
 import sys, os, json, pathlib
 from playwright.sync_api import sync_playwright
 URL = sys.argv[1] if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parent.parent.joinpath('index.html').as_uri()
@@ -40,10 +40,16 @@ def click(pg, a, extra=''):
     pg.locator(f'#panel [data-a="{a}"]{extra}').first.click(); pg.wait_for_timeout(350)
 
 def wait_until(pg, js, ms=20000):
-    pg.wait_for_function(js, timeout=ms)
+    try:
+        pg.wait_for_function(js, timeout=ms)
+    except Exception:
+        # takılınca durumu dök: hangi sahne, hangi bayrak, kim nerede
+        print('BEKLENEN:', js)
+        print('DURUM:', json.dumps(S(pg, "() => ({ sahne: S9.State.s.sceneId, saat: S9.State.clockStr(), ui: { d: !!S9.State.s.ui.dialog, c: !!S9.State.s.ui.choice, p: !!S9.State.s.ui.panel, kilit: S9.State.s.ui.locked }, mesgul: [S9.Director.busy, S9.Director.ovBusy, S9.Director.queue.length], oyuncu: [S9.View.player.strip, Math.round(S9.View.player.x)], npc: S9.View.npcs.map(n => [n.id, n.strip, Math.round(n.x), Math.round(n.y), n.visible, n.cur && n.cur.type]) })"), ensure_ascii=False))
+        raise
 
 with sync_playwright() as p:
-    b = p.chromium.launch(); pg = b.new_page(viewport={'width': 1536, 'height': 864})
+    b = getattr(p, os.environ.get('TARAYICI', 'chromium')).launch(); pg = b.new_page(viewport={'width': 1536, 'height': 864})
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: m.type == 'error' and 'fonts.g' not in m.text and errs.append(m.text))

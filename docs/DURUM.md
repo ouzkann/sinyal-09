@@ -21,7 +21,7 @@ Son güncelleme: 2026-12-06 (Code: okunur adlar tamamlandı). Code her oturum so
 - Yeniden adlandırılanlar: `tools/varlik/` → `tools/gorsel/`, `popo*.py` → `sirt_kesigi_{1_kenar,2_zarf,3_kalca}.py`, `tests/basliksiz.js` → `tests/mantik_tum_gece.js`, `tests/gece_oynanis.py` → `tests/tarayici_tum_gece.py`.
 
 ## Sıradaki (öncelik sırasıyla)
-1. **3 MB sınırı:** tek dosya ≈2,95 MB. Görseller 2,07 MB ham (base64 ile ≈2,76 MB). Yeni görselden önce yer açılmalı. Seçenekler: webp kalitesini karakter şeritlerinde düşürmek (en büyük beş dosya ≈1,8 MB), şeritlerde kullanılmayan kareleri atmak, ya da teslimi artifact yerine çok dosyalı (statik site) yapmak. Karar Oğuzkan'da.
+1. **Web adresinden yayın:** 3 MB sınırı kalktı. Ana teslim artık site (`npm run site` → `cikti/site/`, ≈2,3 MB, görseller ayrı webp); tek dosya `sinyal09.html` çevrimdışı yedek. Açık karar: nerede yayınlanacak (depo özel; GitHub Pages için depo açık olmalı ya da ücretli plan gerekir, alternatif Netlify/Cloudflare Pages). Oğuzkan'a soruldu.
 2. Kapısı olup girilmeyen iki oda (hangi iki oda: Oğuzkan'a sorulacak).
 3. Cihazların "bir tık daha canlı" ışığı tüm odaya yayılsın mı: hücre ve koridorda önce/sonra karşılaştırması gösterilecek.
 4. Yemek odasını daha etkili kullanmak (rutinler, olaylar, sohbetler; ölçümü etkilemez, yalnız merak notu).

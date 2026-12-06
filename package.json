@@ -8,7 +8,8 @@
     "test:gorsel": "python tests/gorsel_regresyon.py",
     "test:erisim": "python tests/erisilebilirlik.py",
     "gom": "python tools/gorselleri_gom.py",
-    "build": "python tools/build.py --kucult"
+    "build": "python tools/build.py --kucult",
+    "site": "python tools/build.py --site"
   },
   "devDependencies": {
     "axe-core": "^4.14.1",

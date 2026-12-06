@@ -55,5 +55,5 @@ Bu teknikler SİNYAL 09'un (staj adayı değerlendirme oyunu) dikey kesitten "il
 - **Her oturum sonunda push et.** 7 commit yalnız geçici bir çalışma alanında kaldı ve kayboldu; okunur kod, yayındaki sıkıştırılmış dosyadan geri açılmak zorunda kalındı.
 - **Yayına sıkıştırılmış dosya koyuyorsan kaynak da depoda olmalı.** Sıkıştırıcı yerel adları siler; geri dönüş zahmetli.
 - Görselleri ayrı dosyada tut (`assets/gorseller/`), gömülü `images.js`'i betikle üret. Base64'ü elle düzenleme.
-- Tek dosya teslimin boyut sınırı var (artifact için 3 MB). Görsel eklemeden önce bütçeye bak; yer yoksa önce sıkıştır ya da teslim biçimini değiştir.
+- Teslim web sitesi (görseller ayrı webp, içerik özetli dosya adları); tek dosya base64'lü sürüm yalnız çevrimdışı yedek. Base64 görseli ~%33 büyütür ve önbelleğe alınmaz.
 - Eski sürümleri silmekten çekinme: git geçmişi ve arşiv dalı onları saklar. Çalışma ağacında yalnız kullanılan şey kalsın.

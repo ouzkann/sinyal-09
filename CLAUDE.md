@@ -26,7 +26,8 @@ Staj adaylarının davranış örüntülerini ölçen, tarayıcıda açılan, ya
 | Görsel regresyon (4 oda, tohumlu, referans `tests/referans/`; bilerek değiştirince `--guncelle`) | `npm run test:gorsel` |
 | Erişilebilirlik (axe; HTML arayüz, rapor `cikti/erisilebilirlik.json`) | `npm run test:erisim` |
 | Görselleri göm | `npm run gom` |
-| Tek dosya teslim (`cikti/sinyal09.html`, terser gerekir) | `npm run build` |
+| Web sitesi derlemesi (`cikti/site/`: ayrı webp + tek js; sunucudan açılır) | `npm run site` |
+| Tek dosya, çevrimdışı yedek (`cikti/sinyal09.html`, terser gerekir) | `npm run build` |
 
 Gereken: Node 18+, Python 3.11+ (`pip install playwright pillow numpy scipy` + `python -m playwright install chromium`), `npm i` (terser, prettier).
 
@@ -39,7 +40,7 @@ input/                klavye/fare → komut
 view/2d/              presenter, layout (oda bağlantıları graph), ui/ui_screens, art/, world/, engine/
 assets/gorseller/     oyunda kullanılan son görseller (webp)   assets/sprite_meta.json  karakter şerit bilgisi
 assets/images.js      ÜRETİLİR (gorselleri_gom.py)          assets/kaynak/  ücretli üretim özgünleri (silme, buradan türet)
-tools/build.py        tek dosya derleme     tools/gorsel/  görsel hattı betikleri (kare ayıklama, türetme, sırt onarımı)
+tools/build.py        derleme (site / tek dosya)    tools/gorsel/  görsel hattı betikleri (kare ayıklama, türetme, sırt onarımı)
 tests/                mantik_tum_gece.js, tarayici_tum_gece.py
 docs/                 DURUM.md (şu an + sıradaki), GORSEL_TEKNIKLER.md (görsel yöntemler)
 .claude/skills/       piksel-oyun-yapimi (bu projede öğrenilen teknikler)
