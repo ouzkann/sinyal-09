@@ -16,7 +16,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: '20' }
+        with:
+          node-version: '20'
       - name: kurulum
         run: bash tools/kurulum_bulut.sh
       - name: testler (süreli)
@@ -32,4 +33,7 @@ jobs:
           exit $sonuc
       - if: failure()
         uses: actions/upload-artifact@v4
-        with: { name: fark-${{ matrix.tarayici }}, path: cikti/regresyon/, if-no-files-found: ignore }
+        with:
+          name: fark-${{ matrix.tarayici }}
+          path: cikti/regresyon/
+          if-no-files-found: ignore
