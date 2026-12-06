@@ -23,6 +23,8 @@ Staj adaylarının davranış örüntülerini ölçen, tarayıcıda açılan, ya
 | Oyunu aç | `index.html` dosyasını tarayıcıda aç (sunucu gerekmez). Geliştirici paneli: F9 ya da `?dev=1` |
 | Mantık testi (tarayıcısız, 3 yapay aday + 720 kombinasyon) | `npm test` (`node tests/mantik_tum_gece.js`) |
 | Tarayıcı testi (Playwright, tüm gece, ekran görüntüleri `cikti/ekran/gece/`) | `npm run test:tarayici` |
+| Görsel regresyon (4 oda, tohumlu, referans `tests/referans/`; bilerek değiştirince `--guncelle`) | `npm run test:gorsel` |
+| Erişilebilirlik (axe; HTML arayüz, rapor `cikti/erisilebilirlik.json`) | `npm run test:erisim` |
 | Görselleri göm | `npm run gom` |
 | Tek dosya teslim (`cikti/sinyal09.html`, terser gerekir) | `npm run build` |
 

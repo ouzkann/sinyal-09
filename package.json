@@ -5,10 +5,13 @@
   "scripts": {
     "test": "node tests/mantik_tum_gece.js",
     "test:tarayici": "python tests/tarayici_tum_gece.py",
+    "test:gorsel": "python tests/gorsel_regresyon.py",
+    "test:erisim": "python tests/erisilebilirlik.py",
     "gom": "python tools/gorselleri_gom.py",
     "build": "python tools/build.py --kucult"
   },
   "devDependencies": {
+    "axe-core": "^4.14.1",
     "prettier": "^3.6.0",
     "terser": "^5.44.0"
   }
