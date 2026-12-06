@@ -1,0 +1,33 @@
+{
+  "skills": {
+    "game-playtest": {
+      "commit": "981b02c0c44058b595f3b4180002c3ae3c806d40",
+      "computedHash": "8a026ade1edc0b1e06a74005b83d4785eb2898547dbe6f866eaf5f7c31e4616a",
+      "skillPath": "plugins/game-studio/skills/game-playtest/SKILL.md",
+      "source": "openai/plugins",
+      "sourceType": "github"
+    },
+    "game-qa": {
+      "commit": "53676bd2a524989745ce7cbd4128c17e8a20dd3d",
+      "computedHash": "ed06dec78887491378c7d8caa331331f659b5fe47c2f8d7b5d4b09f31e3353cd",
+      "skillPath": "skills/game-qa/SKILL.md",
+      "source": "PlayableIntelligence/game-creator",
+      "sourceType": "github"
+    },
+    "game-ui-ux": {
+      "commit": "523eb36dee00ab9c4c1d7a5eff1406e49ea5bc10",
+      "computedHash": "8c45b9607f5ce39f72171bee18b8ce6de73849e6e69dd96e6e4aa4975aded93f",
+      "skillPath": "skills/disciplines/game-ui-ux/SKILL.md",
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github"
+    },
+    "save-systems": {
+      "commit": "523eb36dee00ab9c4c1d7a5eff1406e49ea5bc10",
+      "computedHash": "5248469a72bb24bc02e137d59b92ae1286be94ccc76a0ef5560140545517f875",
+      "skillPath": "skills/disciplines/save-systems/SKILL.md",
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
