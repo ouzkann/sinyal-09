@@ -1,151 +1,169 @@
-/* KURTARMA: yayındaki 30cfac9 sürümünden geri açıldı (yerel adlar sıkıştırıcıdan kalma); okunur adlar b465681 sürümüne bakılarak geri verilecek */
-!(function (a) {
-  "use strict";
-  const e = (a.HucreParts = {}),
-    t = (a, e, t, n) => {
-      ((a.fillStyle = n), a.fillRect(e, t, 1, 1));
-    },
-    n = (a, e, t, n, o, c) => {
-      ((a.fillStyle = c), a.fillRect(e, t, n, o));
-    },
-    o = {
-      S1: [98, 102],
-      S2: [118, 102],
-      S3: [135, 102],
-      S4: [152, 102],
-      S5: [98, 124],
-      S6: [118, 124],
-      S7: [135, 124],
-      S8: [152, 124],
-    },
-    c = { "01": 206, "02": 256, "03": 306 };
-  function r(e, t) {
-    const n = (window.S9DATA.tour.gauges || []).find((a) => a.id === e),
-      o = parseFloat(String(t).replace(",", ".")),
-      c = parseFloat(String(n.prev).replace(",", "."));
-    return a.clamp(0.45 + (o - c) / (0.6 * Math.abs(c) + 1), 0.08, 0.92);
+// Hücre odasının durumlu parçaları (sanat tarifi §5.3). Arka plan görselinin üstüne, oyun ızgarasında
+// elle çizilir; durumları mantıktan (State) okunur. Hiçbiri yanıp sönmez.
+(function (S9) {
+  'use strict';
+  const P = (S9.HucreParts = {});
+  const px = (g, x, y, c) => {
+    g.fillStyle = c;
+    g.fillRect(x, y, 1, 1);
+  };
+  const rect = (g, x, y, w, h, c) => {
+    g.fillStyle = c;
+    g.fillRect(x, y, w, h);
+  };
+
+  // ölçülmüş yerler (oda içi, assets/kaynak/hucre_512_pixeloe.png)
+  const GAUGES = {
+    S1: [98, 102],
+    S2: [118, 102],
+    S3: [135, 102],
+    S4: [152, 102],
+    S5: [98, 124],
+    S6: [118, 124],
+    S7: [135, 124],
+    S8: [152, 124],
+  };
+  const CELLS = { '01': 206, '02': 256, '03': 306 };
+
+  // ibre açısı: gösterilen değerin sayaç ölçeğindeki yeri (sabit, her form için veriden)
+  function frac(id, value) {
+    const g = (window.S9DATA.tour.gauges || []).find((x) => x.id === id);
+    const v = parseFloat(String(value).replace(',', '.'));
+    const base = parseFloat(String(g.prev).replace(',', '.'));
+    return S9.clamp(0.45 + (v - base) / (Math.abs(base) * 0.6 + 1), 0.08, 0.92);
   }
-  ((e.GAUGES = o),
-    (e.draw = function (e, l, f, s) {
-      const i = a.State.s;
-      if (!i) return;
-      const d = i.world,
-        h = i.flags,
-        u = a.Director,
-        M = s && s.reduced;
-      for (const a in c) {
-        let t = "#5fd08f";
-        "03" === a &&
-          (t =
-            "off" === d.cell3
-              ? "#2a2f33"
-              : "alarm" === d.cell3
-                ? "#d9473f"
-                : "ok" === d.cell3
-                  ? "#5fd08f"
-                  : "#e3a443");
-        const o = f + c[a] - 2;
-        (n(e, o - 1, 70, 6, 4, "#11161c"),
-          n(e, o, 71, 4, 2, t),
-          "#2a2f33" !== t && n(e, o, 71, 1, 1, "rgba(255,255,255,0.35)"));
+
+  P.GAUGES = GAUGES;
+
+  P.draw = function (g, t, ox, st) {
+    const S = S9.State.s;
+    if (!S) return;
+    const W = S.world,
+      F = S.flags,
+      D = S9.Director;
+    const reduced = st && st.reduced;
+
+    // ---- hücre durum ışıkları (4 × 2, her hücrenin üstünde)
+    for (const id in CELLS) {
+      let c = '#5fd08f';
+      if (id === '03') {
+        c =
+          W.cell3 === 'off' ? '#2a2f33' : W.cell3 === 'alarm' ? '#d9473f' : W.cell3 === 'ok' ? '#5fd08f' : '#e3a443';
       }
-      const S = u && u.tour,
-        p = d.gaugeReading;
-      for (const a in o) {
-        const [c, s] = o[a],
-          d = window.S9DATA.tour.gauges.find((e) => e.id === a),
-          h = S && S.rows[a];
-        let u = r(
-          a,
-          (h && "read" === h.via) || "S3" === i.sceneId || "S4" === i.sceneId || "S5" === i.sceneId
-            ? d.now
-            : d.prev,
-        );
-        p !== a || M || (u += 0.06 * Math.sin(18 * l));
-        const g = Math.PI * (0.75 + 1.5 * u),
-          I = f + c,
-          b = s;
-        for (let a = 1; a <= 4; a++)
-          t(
-            e,
-            Math.round(I + Math.cos(g) * a),
-            Math.round(b + Math.sin(g) * a),
-            a < 2 ? "#2a2420" : "#8e2f28",
-          );
-        (t(e, I, b, "#1a1614"), h && n(e, I + 4, b + 4, 2, 2, "read" === h.via ? "#6fcf97" : "#8f9caf"));
+      const x = ox + CELLS[id] - 2;
+      rect(g, x - 1, 70, 6, 4, '#11161c');
+      rect(g, x, 71, 4, 2, c);
+      if (c !== '#2a2f33') rect(g, x, 71, 1, 1, 'rgba(255,255,255,0.35)'); // parıltı
+    }
+
+    // ---- sayaç ibreleri ve okundu işaretleri
+    const tour = D && D.tour,
+      reading = W.gaugeReading;
+    for (const id in GAUGES) {
+      const [gx, gy] = GAUGES[id];
+      const def = window.S9DATA.tour.gauges.find((x) => x.id === id);
+      const row = tour && tour.rows[id];
+      // ibre: okunana kadar önceki değerde durur (S3'ten sonra hep gerçek değer); okunurken sallanır
+      let f = frac(
+        id,
+        (row && row.via === 'read') || S.sceneId === 'S3' || S.sceneId === 'S4' || S.sceneId === 'S5'
+          ? def.now
+          : def.prev,
+      );
+      if (reading === id && !reduced) f += Math.sin(t * 18) * 0.06;
+      const a = Math.PI * (0.75 + 1.5 * f);
+      const x0 = ox + gx,
+        y0 = gy;
+      for (let r = 1; r <= 4; r++)
+        px(g, Math.round(x0 + Math.cos(a) * r), Math.round(y0 + Math.sin(a) * r), r < 2 ? '#2a2420' : '#8e2f28');
+      px(g, x0, y0, '#1a1614');
+      // okundu (yeşil nokta) · aktarıldı (gri nokta)
+      if (row) rect(g, x0 + 4, y0 + 4, 2, 2, row.via === 'read' ? '#6fcf97' : '#8f9caf');
+    }
+
+    // ---- S5'in etiketi: yerinde ya da yerde (düşmüş)
+    if (!F.labelFixed && (S.sceneId === 'S3' || F.tourOpen)) {
+      rect(g, ox + 95, 131, 10, 5, '#3a4450'); // etiketin yerinde boşluk
+      rect(g, ox + 95, 131, 10, 1, '#46515e');
+      rect(g, ox + 106, 204, 4, 3, '#d9c79c'); // yerdeki etiket
+      rect(g, ox + 106, 206, 4, 1, '#9e9682');
+      rect(g, ox + 105, 207, 6, 1, 'rgba(0,0,0,0.45)');
+    }
+
+    // ---- valf kolu (kırmızı emaye): kapalı · yarım · açık. Gölgeli, ucunda parlak top.
+    {
+      const v = W.valve,
+        cx = ox + 370,
+        cy = 135;
+      const ang = v === 'open' ? -Math.PI / 2 : v === 'half' ? -Math.PI / 4 : 0;
+      const shadow = 'rgba(10,12,16,0.45)',
+        dark = '#6a1c1f',
+        mid = '#8e2f28',
+        hi = '#b8423a';
+      for (let r = 3; r <= 7; r++) {
+        const x = Math.round(cx + Math.cos(ang) * r),
+          y = Math.round(cy + Math.sin(ang) * r);
+        px(g, x + 1, y + 1, shadow);
+        px(g, x, y, r < 5 ? dark : mid);
+        if (r > 4) px(g, x, y - (ang === 0 ? 1 : 0), r === 7 ? hi : mid); // kol uca doğru kalınlaşır
       }
-      h.labelFixed ||
-        ("S3" !== i.sceneId && !h.tourOpen) ||
-        (n(e, f + 95, 131, 10, 5, "#3a4450"),
-        n(e, f + 95, 131, 10, 1, "#46515e"),
-        n(e, f + 106, 204, 4, 3, "#d9c79c"),
-        n(e, f + 106, 206, 4, 1, "#9e9682"),
-        n(e, f + 105, 207, 6, 1, "rgba(0,0,0,0.45)"));
-      {
-        const a = d.valve,
-          n = f + 370,
-          o = 135,
-          c = "open" === a ? -Math.PI / 2 : "half" === a ? -Math.PI / 4 : 0,
-          r = "rgba(10,12,16,0.45)",
-          l = "#6a1c1f",
-          s = "#8e2f28",
-          i = "#b8423a";
-        for (let a = 3; a <= 7; a++) {
-          const f = Math.round(n + Math.cos(c) * a),
-            d = Math.round(o + Math.sin(c) * a);
-          (t(e, f + 1, d + 1, r),
-            t(e, f, d, a < 5 ? l : s),
-            a > 4 && t(e, f, d - (0 === c ? 1 : 0), 7 === a ? i : s));
-        }
-        const h = Math.round(n + 8 * Math.cos(c)),
-          u = Math.round(o + 8 * Math.sin(c));
-        (t(e, h, u, i), t(e, h + 1, u + 1, r));
+      const ex = Math.round(cx + Math.cos(ang) * 8),
+        ey = Math.round(cy + Math.sin(ang) * 8);
+      px(g, ex, ey, hi);
+      px(g, ex + 1, ey + 1, shadow);
+    }
+
+    // ---- konsol ekranı (18 × 10): kapalı · kalibrasyon · alarm. Ekran rengi ışık durumundan bağımsız.
+    {
+      const x = ox + 309,
+        y = 147;
+      const alarm = F.alarmActive,
+        calib = S.sceneId === 'S1' && !F.reportSent;
+      rect(g, x, y, 18, 10, alarm ? '#0d1410' : '#0b1a12');
+      if (alarm) {
+        // satırlarda kırmızı ve sarı ikon şekilleri (◆ ve △), yanıp sönmez
+        ((W.alarm && W.alarm.list) || []).slice(0, 5).forEach((id, i) => {
+          const crit = id === 'A3',
+            yy = y + 1 + i * 2;
+          rect(g, x + 1, yy, 1, 1, crit ? '#e0565b' : '#e8c547');
+          rect(g, x + 3, yy, 6 + ((i * 5) % 7), 1, crit ? '#c9787a' : '#7f8a6a');
+        });
+      } else if (calib || (S.ui.panel && S.ui.panel.type === 'calibration')) {
+        for (let i = 0; i < 4; i++)
+          rect(g, x + 1, y + 1 + i * 2, 5 + ((i * 7 + Math.floor(t * 0.7)) % 11), 1, i === 0 ? '#7fd0a4' : '#3f8f68');
+      } else {
+        rect(g, x + 1, y + 1, 6, 1, '#24563f');
       }
-      {
-        const a = f + 309,
-          o = 147,
-          c = h.alarmActive,
-          r = "S1" === i.sceneId && !h.reportSent;
-        if ((n(e, a, o, 18, 10, c ? "#0d1410" : "#0b1a12"), c)) {
-          ((d.alarm && d.alarm.list) || []).slice(0, 5).forEach((t, c) => {
-            const r = "A3" === t,
-              l = o + 1 + 2 * c;
-            (n(e, a + 1, l, 1, 1, r ? "#e0565b" : "#e8c547"),
-              n(e, a + 3, l, 6 + ((5 * c) % 7), 1, r ? "#c9787a" : "#7f8a6a"));
-          });
-        } else if (r || (i.ui.panel && "calibration" === i.ui.panel.type))
-          for (let t = 0; t < 4; t++)
-            n(
-              e,
-              a + 1,
-              o + 1 + 2 * t,
-              5 + ((7 * t + Math.floor(0.7 * l)) % 11),
-              1,
-              0 === t ? "#7fd0a4" : "#3f8f68",
-            );
-        else n(e, a + 1, o + 1, 6, 1, "#24563f");
-        const s = f + 329,
-          u = 145;
-        (n(e, s, u, 3, 3, "#e8c547"),
-          t(e, s, u + 2, "#c9a52e"),
-          h.noteRead && (t(e, s + 2, u, "#f5e39a"), t(e, s + 3, u - 1, "#c9a52e")));
+      // sarı not: var · okundu (köşesi kalkık)
+      const nx = ox + 329,
+        ny = 145;
+      rect(g, nx, ny, 3, 3, '#e8c547');
+      px(g, nx, ny + 2, '#c9a52e');
+      if (F.noteRead) {
+        px(g, nx + 2, ny, '#f5e39a');
+        px(g, nx + 3, ny - 1, '#c9a52e');
       }
-      {
-        const a = i.ui.panel && "ARS_3" === i.ui.panel.archiveId && i.ui.panel.opened;
-        t(e, f + 425, 154, a ? "#ff4a3c" : "#3a1a18");
-      }
-      {
-        const a = f + 416,
-          n = 83,
-          o = (i.clock + 1) % 720,
-          c = (o, c, r, l) => {
-            for (let f = l || 0; f <= c; f += 0.5)
-              t(e, Math.round(a + Math.sin(o) * f), Math.round(n - Math.cos(o) * f), r);
-          };
-        (M || c(((Math.floor(l) % 60) / 60) * Math.PI * 2, 5, "rgba(120,48,36,0.75)", 1),
-          c(((o % 60) / 60) * Math.PI * 2, 5, "#3e2f22"),
-          c((o / 720) * Math.PI * 2, 3, "#2a2119"),
-          t(e, a, n, "#1a140f"));
-      }
-    }));
+    }
+
+    // ---- kayıt cihazı LED'i: oynatılırken sabit kırmızı
+    {
+      const on = S.ui.panel && S.ui.panel.archiveId === 'ARS_3' && S.ui.panel.opened;
+      px(g, ox + 425, 154, on ? '#ff4a3c' : '#3a1a18');
+    }
+
+    // ---- Ferit'in saati: oyun saatinden hep 1 dk ileri. Kadran arka planda; burada yalnız ibreler.
+    {
+      const cx = ox + 416,
+        cy = 83,
+        m = (S.clock + 1) % 720;
+      const hand = (ang, len, c, from) => {
+        for (let r = from || 0; r <= len; r += 0.5)
+          px(g, Math.round(cx + Math.sin(ang) * r), Math.round(cy - Math.cos(ang) * r), c);
+      };
+      if (!reduced) hand(((Math.floor(t) % 60) / 60) * Math.PI * 2, 5, 'rgba(120,48,36,0.75)', 1); // saniye
+      hand(((m % 60) / 60) * Math.PI * 2, 5, '#3e2f22'); // dakika
+      hand((m / 720) * Math.PI * 2, 3, '#2a2119'); // saat
+      px(g, cx, cy, '#1a140f');
+    }
+  };
 })(window.S9);
