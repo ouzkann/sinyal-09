@@ -1,12 +1,13 @@
 # SİNYAL 09 · Durum
 
-Son güncelleme: 2026-12-07 akşam (Code: görsel regresyon kararlı, site paketi puanlamasız + F9 kapalı + sızıntı denetimi, zaman adaleti alt adımlama ve günlük ölçümü). Code her oturum sonunda bu dosyayı günceller.
+Son güncelleme: 2026-12-07 gece (Code: bulut/Linux hazırlığı, `trapAt/afterTrap` → `a2Ms/a2Sonrasi`, res512 karar görselleri). Öncesi: görsel regresyon kararlı, site paketi puanlamasız, zaman adaleti. Code her oturum sonunda bu dosyayı günceller.
 
 ## Şu an
 - **Sürüm:** "İlk gece" (`sinyal09-yeni-kurgu-0.3`). Yayın: claude.ai artifact "SİNYAL 09 · İlk gece", sürüm `1796468397-3e52` (= kayıp 30cfac9 commit'i).
 - **Akış:** S0 ısınma → S1 kalibrasyon → ARA (yemek odası, Hasan'ın çayı) → S2 jeneratör → S3 sayaç turu → S4 alarm → S5 sabah devir.
 - **Odalar:** vardiya, koridor (merdiven ipucu), hücre odası (lab), yemek odası (Figma). Bağlantılar `view/2d/layout.js` → `graph`.
 - **Testler:** iki test de geçiyor (2026-12-07 akşam). Mantık: 3 yapay aday + 720 kombinasyon. Tarayıcı: tüm gece, sayfa hatası 0, her sahnenin `frame_stats`'ı ve sekme olayları denetleniyor; site paketiyle de (`python tests/tarayici_tum_gece.py http://localhost:8766/ …`) tüm gece geçti. **Görsel regresyon kararlı:** döngü durdurulup zamana bağlı görüntü durumu sıfırlanıyor, 4 koşu piksel birebir (%0,000), eşik aynı (%0,5).
+- **Linux/bulut:** `tools/kurulum_bulut.sh` + `docs/BULUT_CALISMA.md`. Temiz Ubuntu'da (GitHub Actions, `linux_dogrulama.yml`) dört test ve site derlemesi geçti, Playwright Chromium'la da yalnız sistem Chrome'uyla da; Windows referanslarıyla görsel regresyon geçiyor. Gerçek claude.ai/code bulut oturumunda henüz denenmedi (push dahil).
 - **Test süreleri (Windows, bu makine, 2026-12-06):** mantık testi <1 sn (setImmediate zinciriyle; önceki hâli üç ölçümde 455–458 sn, "≈25 dk" notu yanlıştı), tarayıcı testi ≈3,5–4 dk (213–247 sn).
 
 ## 2026-12-06 kurtarma ve temizlik (ne oldu)
@@ -26,8 +27,16 @@ Son güncelleme: 2026-12-07 akşam (Code: görsel regresyon kararlı, site paket
 3. **Kayıt/devam** (onaylı: günce + yeniden oynatma, `docs/TASARIM_KAYIT_DEVAM.md`). Kararlar: yenilemede sayaçlar durur, `sayfa_yenilendi` günlükte ve raporda; `beforeunload` uyarısı; localStorage kapalıysa aday baştan uyarılır; geri yükleme başarısızsa "İK'ya bildirildi" ekranı, aday baştan başlayamaz.
 4. **Kurgu paketi** (onaylı, `docs/ONERI_MOTOR_KURGU.md` §4): sıra 1, 2, motor_test, 3. Kural tablosu hikâye kararını bekliyor.
 5. **Cloudflare Functions + D1 + ilk yayın.** İlk yayın yalnız Cloudflare Access korumalı (herkese açık pages.dev adresi bırakılmaz); F9/rules.js çıkarıldı, bu koşul sağlandı. Bekleyen: Oğuzkan'ın `npx wrangler login`'i, `npx wrangler d1 create sinyal09`. Sunucu işine dahil: puanlama (`rules.js` sunucuda), İK raporunda "cihaz yavaştı" uyarısı (`frame_stats`), İK'nın yeni oturum kodu verebilmesi.
-6. **Kalan sızıntı (soru):** `core/director.js` günlük alanı `afterTrap` ve iç durum `trapAt` paket kodunda "trap" olarak okunuyor (A2'nin özel olduğunu ele verir). Nötr ada çevirmek core + rules + test değişikliği; onay bekliyor.
-7. **512×288 çizim: önerim UYGULAMAK (512×288'e geçmek).** Karşılaştırma `cikti/res512/*_karsilastirma.png`: görünüm neredeyse aynı, çizilen piksel 9 kat az. Görünüş kararı Oğuzkan'ın; onay gelirse 1. maddeyle birlikte ölçülür.
+6. **Pakette ölçüm amacını ele veren adlar (onay bekliyor, değiştirilmedi).** `trapAt/afterTrap` → `a2Ms/a2Sonrasi` yapıldı (döküm birebir). Kalanlar, etki sırasıyla:
+   - `settings.lateConfessionOpen` (veri): "geç itiraf" açıkça hatayı sonradan söylemenin ölçüldüğünü söylüyor. **Yüksek.**
+   - olay türü `silence` (S4_MR1 süre dolunca): sessiz kalmanın izlendiğini söylüyor. **Yüksek.**
+   - görüntü kodunda geliştirici paneli işleyicisi: "Kanıtlar (Sahne 2 kuralları; güçler yer tutucu)", `trait`, `strength`, günlük indirmesinde `evidence` anahtarı. Panel kapalı ama kod pakette. **Orta** (çözüm: panel kodunu ayrı dosyaya alıp site paketinden çıkarmak).
+   - `opportunity`, `opportunity_shown`, `opportunityVisible` (merak nesneleri "fırsat"). **Orta.**
+   - `informed`, `informTarget`, `genInform` (etkilenen kişiyi bilgilendirme), `corrected` + `late`, `calibLate` (düzeltme ve geç düzeltme). **Orta.**
+   - `afterTransfer`, `transferredAt`, `TOUR_TRANSFER`, `burakTransferLine` (aktarma kısayolu). **Orta-düşük** (düğme adayın ekranında zaten var).
+   - `firstSelectMs`, `procAt`, `a2cleared`, `msSinceAlarm`, `not_needed`, `hint_shown`, `timeskip`. **Düşük.**
+   - Not: olay türleri sunucuya giden günlüğün sözlüğü; tamamen gizlemek için nötr kodlar (ör. `e17`) gerekir, bu da rapor/kural tarafında sözlük ister.
+7. **512×288 çizim: önerim UYGULAMAK (512×288'e geçmek).** Karşılaştırma `docs/karar/res512/` (WebP, 0,8 MB; özgünler `cikti/res512/`): görünüm neredeyse aynı, çizilen piksel 9 kat az. Görünüş kararı Oğuzkan'ın; onay gelirse 1. maddeyle birlikte ölçülür.
 8. Kapısı olup girilmeyen iki oda (hangi iki oda: Oğuzkan'a sorulacak).
 9. Cihazların "bir tık daha canlı" ışığı tüm odaya yayılsın mı: hücre ve koridorda önce/sonra karşılaştırması gösterilecek.
 10. Yemek odasını daha etkili kullanmak (rutinler, olaylar, sohbetler; ölçümü etkilemez, yalnız merak notu).

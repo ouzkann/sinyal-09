@@ -26,7 +26,7 @@ jobs:
           sonuc=0
           for is in "npm test" "npm run test:tarayici" "npm run test:gorsel" "npm run test:erisim" "npm run site"; do
             t0=$(date +%s); $is > cikti_$$.log 2>&1; k=$?; t1=$(date +%s)
-            tail -4 cikti_$$.log
+            tail -6 cikti_$$.log
             echo "### $is → çıkış $k, $((t1-t0)) sn" | tee -a "$GITHUB_STEP_SUMMARY"
             [ $k = 0 ] || sonuc=1
           done

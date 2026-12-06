@@ -29,6 +29,12 @@ Staj adaylarının davranış örüntülerini ölçen, tarayıcıda açılan, ya
 | Web sitesi derlemesi (`cikti/site/`: ayrı webp + tek js; sunucudan açılır). Adaya giden paket: `rules.js` ve `measures`/`trap` yok, F9 kapalı; sonunda sızıntı denetimi ("dürüstlük", "alçakgönüllülük", "tuzak" 0 olmalı, yoksa derleme hata verir) | `npm run site` |
 | Tek dosya, çevrimdışı yedek (`cikti/sinyal09.html`, terser gerekir). **Yalnız İK içi, adaya verilmez:** puanlama kuralları ve F9 paneli içinde | `npm run build` |
 
+## Bulutta çalışma
+- claude.ai/code bulut oturumu (Linux) desteklenir: önce `bash tools/kurulum_bulut.sh` (npm ci, pip, Chromium; indirilemezse sistem Chrome'u). Ayrıntı `docs/BULUT_CALISMA.md`.
+- Testler tarayıcıyı `tests/tarayici_ac.py` ile açar (Windows ve Linux; `SINYAL_CHROME=/yol` ile zorlanabilir). Görsel regresyon referansları tek takım, platforma göre ayrılmaz.
+- Temiz Linux doğrulaması: `gh workflow run linux_dogrulama.yml` (elle tetiklenir).
+- Bulutta yapılmaz: `wrangler login`/yayın, ücretli üretim, pencereli/GPU'lu ölçüm (yalnız evde).
+
 Gereken: Node 18+, Python 3.11+ (`pip install playwright pillow numpy scipy` + `python -m playwright install chromium`), `npm i` (terser, prettier).
 
 ## Klasörler
