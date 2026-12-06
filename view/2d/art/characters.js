@@ -1,240 +1,299 @@
-/* KURTARMA: yayındaki 30cfac9 sürümünden geri açıldı (yerel adlar sıkıştırıcıdan kalma); okunur adlar b465681 sürümüne bakılarak geri verilecek */
-!(function (t) {
-  "use strict";
-  ((t.ImageSprites = function (t, e, a, s) {
-    ((this.img = t),
-      (this.meta = e),
-      (this.heightU = a),
-      (this.cache = {}),
-      (this.look = s || {}),
-      (this.anims = e.anims || { walk: [...Array(e.frames).keys()], idle: [0] }));
-  }),
-    (t.ImageSprites.prototype.src = function () {
-      if (this._src) return this._src;
-      const e = t.canvas(this.img.width, this.img.height);
-      return (e.ctx.drawImage(this.img, 0, 0), (this._src = e.ctx.getImageData(0, 0, e.w, e.h)));
-    }));
-  ((t.LOOK = {
+// Karakter çizimi: üretilmiş görsel şeridinden kareler (assets/gorseller → assets/images.js), oyun ızgarasına indirilmiş.
+(function (S9) {
+  'use strict';
+
+  // draw(g, anim, t, x, y, faceLeft, fps)
+  // meta: { frames, w, h, pivotX, fps, anims: { walk: [..], idle: [..] } }, heightU: ayaktan saça oyun birimi boyu.
+  // look: karaktere özel ayar (S9.LOOK): h boy, xs yatay ölçek, soft yumuşak küçültme, hair saç rengi, head baş onarımı.
+  // Kareler çizilirken oyun ızgarasına indirilir (1 piksel = 1 birim) ve ince koyu kontur alır: oda ve kodla
+  // çizilen karakterlerle aynı piksel boyunda durur. Her boy için bir kez hazırlanıp saklanır.
+  S9.ImageSprites = function (img, meta, heightU, look) {
+    this.img = img;
+    this.meta = meta;
+    this.heightU = heightU;
+    this.cache = {};
+    this.look = look || {};
+    this.anims = meta.anims || { walk: [...Array(meta.frames).keys()], idle: [0] };
+  };
+  // Kaynak şeridin pikselleri (bir kez okunur)
+  S9.ImageSprites.prototype.src = function () {
+    if (this._src) return this._src;
+    const c = S9.canvas(this.img.width, this.img.height);
+    c.ctx.drawImage(this.img, 0, 0);
+    return (this._src = c.ctx.getImageData(0, 0, c.w, c.h));
+  };
+
+  // Karakter ayarları. Aynı kaynaktan türetilen karakterler "kardeş" görünmesin diye boy, en ve renkle ayrışır
+  // (GORSEL_TEKNIKLER §13). h: ayaktan saça birim boy; xs: yatay ölçek (1 = şeritteki en).
+  S9.LOOK = {
     player: { h: 52, xs: 1 },
-    burak: { h: 54, xs: 0.9 },
-    selin: { h: 51, xs: 0.94, hair: [150, 72, 40] },
-    elif: { h: 48, xs: 0.96, soft: !0, hair: [34, 28, 40] },
+    burak: { h: 54, xs: 0.9 }, // uzun ve ince
+    selin: { h: 51, xs: 0.94, hair: [150, 72, 40] }, // kızıl kahve saç
+    elif: { h: 48, xs: 0.96, soft: true, hair: [34, 28, 40] }, // koyu saç
     hasan: {
       h: 48,
-      xs: 1.18,
-      soft: !0,
-      head: (t, e, a, s) => {
-        const i = (t) => {
-          for (let s = 0; s < a; s++) if (e[t * a + s]) return !0;
-          return !1;
+      xs: 1.18, // kısa ve geniş omuzlu (yaşlı usta)
+      soft: true,
+      // baş onarımı: küçültmeden sonra başı elle yeniden boyar (kırmızı örgü bere, gri saç, ak sakal).
+      // d: piksel verisi, op: dolu piksel maskesi, W×H: kare boyu. Karakter sağa bakar: yüz sağ kenarda.
+      head: (d, op, W, H) => {
+        const rowHas = (y) => {
+          for (let x = 0; x < W; x++) if (op[y * W + x]) return true;
+          return false;
         };
-        let o = 0;
-        for (; o < s && !i(o);) o++;
-        let n = 0;
-        for (let t = o + 6; t <= o + 8; t++) for (let s = 0; s < a; s++) e[t * a + s] && s > n && (n = s);
-        const r = (s, i, o) => {
-            const n = i * a + s;
-            e[n] && ((t[4 * n] = o[0]), (t[4 * n + 1] = o[1]), (t[4 * n + 2] = o[2]), (t[4 * n + 3] = 255));
-          },
-          h = [170, 64, 58],
-          c = [124, 42, 46],
-          l = [204, 96, 84];
-        for (let t = o; t <= o + 12; t++)
-          for (let s = 0; s < a; s++) {
-            if (!e[t * a + s]) continue;
-            const i = t - o,
-              f = n - s;
-            i <= 3
-              ? r(s, t, 0 === i ? l : (s + i) % 3 == 0 ? c : h)
-              : 4 === i
-                ? r(s, t, [200, 88, 78])
-                : i <= 7
-                  ? f <= 3
-                    ? r(
-                        s,
-                        t,
-                        6 === i && 1 === f
-                          ? [36, 28, 32]
-                          : 5 === i && f >= 1
-                            ? [150, 152, 160]
-                            : 0 === f
-                              ? [214, 160, 126]
-                              : [188, 138, 106],
-                      )
-                    : f <= 9 && r(s, t, 5 === i ? c : [150, 152, 162])
-                  : i <= 11 &&
-                    (f <= 5
-                      ? r(s, t, i >= 10 ? [168, 170, 182] : f <= 1 ? [238, 238, 242] : [216, 218, 226])
-                      : f <= 9 && i <= 9 && r(s, t, [140, 142, 152]));
+        let top = 0; // başın tepesi: ilk dolu satır
+        while (top < H && !rowHas(top)) top++;
+        let face = 0; // yüzün ön kenarı: göz hizasındaki (tepeden 6-8 satır) en sağ dolu piksel
+        for (let y = top + 6; y <= top + 8; y++) for (let x = 0; x < W; x++) if (op[y * W + x] && x > face) face = x;
+        const paint = (x, y, c) => {
+          const i = y * W + x;
+          if (!op[i]) return;
+          d[i * 4] = c[0];
+          d[i * 4 + 1] = c[1];
+          d[i * 4 + 2] = c[2];
+          d[i * 4 + 3] = 255;
+        };
+        const BERE = [170, 64, 58],
+          BERE_KOYU = [124, 42, 46],
+          BERE_ACIK = [204, 96, 84];
+        for (let y = top; y <= top + 12; y++)
+          for (let x = 0; x < W; x++) {
+            if (!op[y * W + x]) continue;
+            const r = y - top, // tepeden satır
+              f = face - x; // yüz kenarından içeri uzaklık
+            if (r <= 3) paint(x, y, r === 0 ? BERE_ACIK : (x + r) % 3 === 0 ? BERE_KOYU : BERE); // örgü bere
+            else if (r === 4) paint(x, y, [200, 88, 78]); // bere kıvrımı
+            else if (r <= 7) {
+              // yüz: göz, kaş, burun ucu, ten · yanda bere gölgesi ve gri saç
+              if (f <= 3)
+                paint(
+                  x,
+                  y,
+                  r === 6 && f === 1
+                    ? [36, 28, 32]
+                    : r === 5 && f >= 1
+                      ? [150, 152, 160]
+                      : f === 0
+                        ? [214, 160, 126]
+                        : [188, 138, 106],
+                );
+              else if (f <= 9) paint(x, y, r === 5 ? BERE_KOYU : [150, 152, 162]);
+            } else if (r <= 11) {
+              // ak sakal (çene altı daha koyu) · yanda gri favori
+              if (f <= 5) paint(x, y, r >= 10 ? [168, 170, 182] : f <= 1 ? [238, 238, 242] : [216, 218, 226]);
+              else if (f <= 9 && r <= 9) paint(x, y, [140, 142, 152]);
+            }
           }
       },
     },
-  }),
-    (t.ImageSprites.prototype.frame = function (e, a) {
-      const s = e + ":" + a;
-      if (this.cache[s]) return this.cache[s];
-      const i = this.meta,
-        o = a / i.h,
-        n = this.src(),
-        r = n.width,
-        h = n.data,
-        c = this.look,
-        l = o * (c.xs || 1),
-        f = c.hair,
-        m = Math.max(1, Math.round(i.w * l)),
-        g = Math.round(i.pivotX * l),
-        p = m + 2,
-        u = a + 2,
-        d = t.canvas(p, u),
-        x = d.ctx,
-        M = x.createImageData(p, u),
-        w = M.data,
-        S = new Uint8Array(p * u),
-        I = (t) => 0.299 * h[t] + 0.587 * h[t + 1] + 0.114 * h[t + 2];
-      for (let t = 0; t < a; t++) {
-        const s = Math.floor(t / o),
-          n = Math.max(s + 1, Math.floor((t + 1) / o));
-        for (let o = 0; o < m; o++) {
-          const m = e * i.w + Math.floor(o / l),
-            g = Math.max(m + 1, e * i.w + Math.floor((o + 1) / l)),
-            u = [],
-            d = [];
-          let x = 0;
-          for (let t = s; t < n && t < i.h; t++)
-            for (let e = m; e < g; e++) {
-              x++;
-              const a = 4 * (t * r + e);
-              h[a + 3] > 110 && (u.push(I(a)), d.push(a));
-            }
-          if (2 * u.length < x || !u.length) continue;
-          let M = 0,
-            R = 1e9,
-            y = -1,
-            b = 0,
-            v = 0;
-          for (let t = 0; t < u.length; t++)
-            ((M += u[t]), u[t] < R && ((R = u[t]), (b = t)), u[t] > y && ((y = u[t]), (v = t)));
-          M /= u.length;
-          const E = u.slice().sort((t, e) => t - e),
-            k = E[E.length >> 1];
-          let D;
-          if (c.soft) {
-            let t = 1e9;
-            for (let e = 0; e < u.length; e++) {
-              const a = Math.abs(u[e] - k);
-              a < t && ((t = a), (D = e));
-            }
-          } else if (k < M && y - k > k - R) D = b;
-          else if (k > M && y - k < k - R) D = v;
-          else {
-            let t = 1e9;
-            for (let e = 0; e < u.length; e++) {
-              const a = Math.abs(u[e] - k);
-              a < t && ((t = a), (D = e));
+  };
+
+  // Kare, istenen boyda oyun ızgarasına hazırlanır:
+  //  - ayrıntı koruyan küçültme (PixelOE'nin kontrast duyarlı seçimi): her yeni piksel, kaynaktaki bölgenin
+  //    ortalaması değil gerçek bir pikselidir; bölge koyuya yatkınsa en koyu, açığa yatkınsa en açık seçilir,
+  //    böylece ince çizgiler ve parlak noktalar kaybolmaz. look.soft: her zaman ortancaya en yakın piksel
+  //    (yüzü yumuşak karakterlerde sert noktalar oluşmasın)
+  //  - saç rengi (look.hair): başın üst %27'sindeki koyu, kırmızımsı pikseller verilen renge boyanır
+  //  - seçici kontur: dış çizgi düz siyah değil, komşu rengin koyusu (hafif maviye kaydırılmış)
+  S9.ImageSprites.prototype.frame = function (fi, hpx) {
+    const key = fi + ':' + hpx;
+    if (this.cache[key]) return this.cache[key];
+    const m = this.meta,
+      k = hpx / m.h,
+      S = this.src(),
+      sw = S.width,
+      sd = S.data,
+      look = this.look,
+      kx = k * (look.xs || 1),
+      hair = look.hair,
+      w = Math.max(1, Math.round(m.w * kx)),
+      px = Math.round(m.pivotX * kx),
+      W = w + 2, // kontur için 1 piksel pay
+      H = hpx + 2,
+      c = S9.canvas(W, H),
+      g = c.ctx,
+      im = g.createImageData(W, H),
+      d = im.data,
+      op = new Uint8Array(W * H),
+      lum = (o) => sd[o] * 0.299 + sd[o + 1] * 0.587 + sd[o + 2] * 0.114;
+    for (let j = 0; j < hpx; j++) {
+      const y0 = Math.floor(j / k),
+        y1 = Math.max(y0 + 1, Math.floor((j + 1) / k));
+      for (let i = 0; i < w; i++) {
+        const x0 = fi * m.w + Math.floor(i / kx),
+          x1 = Math.max(x0 + 1, fi * m.w + Math.floor((i + 1) / kx)),
+          L = [],
+          O = [];
+        let tot = 0;
+        for (let y = y0; y < y1 && y < m.h; y++)
+          for (let x = x0; x < x1; x++) {
+            tot++;
+            const o = (y * sw + x) * 4;
+            if (sd[o + 3] > 110) {
+              L.push(lum(o));
+              O.push(o);
             }
           }
-          const Y = d[D],
-            L = 4 * ((t + 1) * p + o + 1);
-          let X = h[Y],
-            A = h[Y + 1],
-            O = h[Y + 2];
-          if (f && t < 0.27 * a && X - O > 14 && X >= A && u[D] < 105) {
-            const t = u[D] / 62;
-            ((X = Math.min(255, f[0] * t)), (A = Math.min(255, f[1] * t)), (O = Math.min(255, f[2] * t)));
+        if (L.length * 2 < tot || !L.length) continue;
+        let mu = 0,
+          mn = 1e9,
+          mx = -1,
+          imn = 0,
+          imx = 0;
+        for (let q = 0; q < L.length; q++) {
+          mu += L[q];
+          if (L[q] < mn) {
+            mn = L[q];
+            imn = q;
           }
-          ((w[L] = X), (w[L + 1] = A), (w[L + 2] = O), (w[L + 3] = 255), (S[(t + 1) * p + o + 1] = 1));
+          if (L[q] > mx) {
+            mx = L[q];
+            imx = q;
+          }
         }
-      }
-      c.head && c.head(w, S, p, u);
-      for (let t = 0; t < u; t++)
-        for (let e = 0; e < p; e++) {
-          const a = t * p + e;
-          if (S[a]) continue;
-          let s = 0,
-            i = 0,
-            o = 0,
-            n = 0;
-          for (const [a, r] of [
-            [1, 0],
-            [-1, 0],
-            [0, 1],
-            [0, -1],
-          ]) {
-            const h = e + a,
-              c = t + r;
-            if (h < 0 || c < 0 || h >= p || c >= u || !S[c * p + h]) continue;
-            const l = 4 * (c * p + h);
-            ((s += w[l]), (i += w[l + 1]), (o += w[l + 2]), n++);
-          }
-          if (!n) continue;
-          const r = 4 * a;
-          ((w[r] = (s / n) * 0.42 * 0.85 + 4),
-            (w[r + 1] = (i / n) * 0.42 * 0.9 + 5),
-            (w[r + 2] = Math.min(255, (o / n) * 0.42 * 1.15 + 10)),
-            (w[r + 3] = 235));
-        }
-      x.putImageData(M, 0, 0);
-      const R = (e) => {
-        const a = t.canvas(p, u),
-          s = a.ctx.createImageData(p, u);
-        for (let t = 0; t < u; t++)
-          for (let a = 0; a < p; a++) {
-            const i = t * p + a;
-            if (!S[i]) continue;
-            const o = a + e;
-            if (o < 0 || o >= p || !S[i + e] || (o + e >= 0 && o + e < p && !S[i + 2 * e])) {
-              const t = 4 * i;
-              ((s.data[t] = s.data[t + 1] = s.data[t + 2] = 255),
-                (s.data[t + 3] = o < 0 || o >= p || !S[i + e] ? 255 : 50));
+        mu /= L.length;
+        const sorted = L.slice().sort((a, b) => a - b),
+          med = sorted[sorted.length >> 1];
+        let pick;
+        if (look.soft) {
+          let best = 1e9;
+          for (let q = 0; q < L.length; q++) {
+            const e = Math.abs(L[q] - med);
+            if (e < best) {
+              best = e;
+              pick = q;
             }
           }
-        return (a.ctx.putImageData(s, 0, 0), a.c);
-      };
-      return (this.cache[s] = { c: d.c, px: g + 1, h: a + 1, rimR: R(1), rimL: R(-1), tint: {} });
-    }),
-    (t.ImageSprites.prototype.place = function (e, a, s, i) {
-      const o = this.anims[a] || this.anims.idle,
-        n = o[Math.floor(s * ("walk" === a ? this.meta.fps || 9 : i || 8)) % o.length],
-        r = e.getTransform(),
-        h = Math.hypot(r.a, r.b) / t.RES;
-      return {
-        f: this.frame(n, Math.max(8, Math.round(this.heightU * h))),
-        X: Math.round(r.e / t.RES),
-        Y: Math.round(r.f / t.RES),
-        flipY: r.d < 0,
-      };
-    }),
-    (t.ImageSprites.prototype.draw = function (e, a, s, i, o, n, r) {
-      const { f: h, X: c, Y: l, flipY: f } = this.place(e, a, s, r);
-      (e.save(),
-        e.setTransform(t.RES, 0, 0, t.RES, 0, 0),
-        f ||
-          ((e.fillStyle = "rgba(5,8,14,0.4)"),
-          e.fillRect(c - Math.round(0.55 * h.px), l - 1, Math.round(1.1 * h.px), 2)),
-        e.translate(c, l),
-        e.scale(n ? -1 : 1, f ? -1 : 1),
-        e.drawImage(h.c, -h.px, -h.h),
-        e.restore());
-    }),
-    (t.ImageSprites.prototype.drawRim = function (e, a, s, i, o, n, r, h) {
-      const { f: c, X: l, Y: f } = this.place(e, a, s, o),
-        m = n > 0 !== i,
-        g = (m ? "R" : "L") + r;
-      if (!c.tint[g]) {
-        const e = m ? c.rimR : c.rimL,
-          a = t.canvas(e.width, e.height);
-        (a.ctx.drawImage(e, 0, 0),
-          (a.ctx.globalCompositeOperation = "source-in"),
-          (a.ctx.fillStyle = r),
-          a.ctx.fillRect(0, 0, e.width, e.height),
-          (c.tint[g] = a.c));
+        } else if (med < mu && mx - med > med - mn) pick = imn;
+        else if (med > mu && mx - med < med - mn) pick = imx;
+        else {
+          let best = 1e9;
+          for (let q = 0; q < L.length; q++) {
+            const e = Math.abs(L[q] - med);
+            if (e < best) {
+              best = e;
+              pick = q;
+            }
+          }
+        }
+        const o = O[pick],
+          t = ((j + 1) * W + i + 1) * 4;
+        let r = sd[o],
+          gg = sd[o + 1],
+          b = sd[o + 2];
+        if (hair && j < hpx * 0.27 && r - b > 14 && r >= gg && L[pick] < 105) {
+          const s = L[pick] / 62; // parlaklık korunur, ton değişir
+          r = Math.min(255, hair[0] * s);
+          gg = Math.min(255, hair[1] * s);
+          b = Math.min(255, hair[2] * s);
+        }
+        d[t] = r;
+        d[t + 1] = gg;
+        d[t + 2] = b;
+        d[t + 3] = 255;
+        op[(j + 1) * W + i + 1] = 1;
       }
-      (e.save(),
-        e.setTransform(t.RES, 0, 0, t.RES, 0, 0),
-        (e.globalAlpha = h),
-        e.translate(l, f),
-        e.scale(i ? -1 : 1, 1),
-        e.drawImage(c.tint[g], -c.px, -c.h),
-        e.restore());
-    }));
+    }
+    look.head && look.head(d, op, W, H);
+    // seçici kontur
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        if (op[i]) continue;
+        let r = 0,
+          gg = 0,
+          b = 0,
+          n = 0;
+        for (const [dx, dy] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ]) {
+          const xx = x + dx,
+            yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= W || yy >= H || !op[yy * W + xx]) continue;
+          const o = (yy * W + xx) * 4;
+          r += d[o];
+          gg += d[o + 1];
+          b += d[o + 2];
+          n++;
+        }
+        if (!n) continue;
+        const o = i * 4;
+        d[o] = (r / n) * 0.42 * 0.85 + 4;
+        d[o + 1] = (gg / n) * 0.42 * 0.9 + 5;
+        d[o + 2] = Math.min(255, (b / n) * 0.42 * 1.15 + 10);
+        d[o + 3] = 235;
+      }
+    g.putImageData(im, 0, 0);
+    // kenar ışığı maskeleri: dışa bakan sağ ve sol kenar pikselleri (beyaz; çizerken renklendirilir)
+    const rim = (dir) => {
+      const r = S9.canvas(W, H),
+        rd = r.ctx.createImageData(W, H);
+      for (let y = 0; y < H; y++)
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x;
+          if (!op[i]) continue;
+          const nx = x + dir;
+          if (nx < 0 || nx >= W || !op[i + dir] || (nx + dir >= 0 && nx + dir < W && !op[i + 2 * dir])) {
+            const o = i * 4;
+            rd.data[o] = rd.data[o + 1] = rd.data[o + 2] = 255;
+            rd.data[o + 3] = nx < 0 || nx >= W || !op[i + dir] ? 255 : 50; // 2. sıra çok soluk
+          }
+        }
+      r.ctx.putImageData(rd, 0, 0);
+      return r.c;
+    };
+    return (this.cache[key] = { c: c.c, px: px + 1, h: hpx + 1, rimR: rim(1), rimL: rim(-1), tint: {} });
+  };
+  // o anki kare ve dönüşümden ekran yerleşimi (ölçek g'nin dönüşümünden okunur: derinlik + oda ölçeği)
+  S9.ImageSprites.prototype.place = function (g, anim, t, fps) {
+    const A = this.anims[anim] || this.anims.idle,
+      fi = A[Math.floor(t * (anim === 'walk' ? this.meta.fps || 9 : fps || 8)) % A.length],
+      tr = g.getTransform(),
+      sc = Math.hypot(tr.a, tr.b) / S9.RES;
+    return {
+      f: this.frame(fi, Math.max(8, Math.round(this.heightU * sc))),
+      X: Math.round(tr.e / S9.RES),
+      Y: Math.round(tr.f / S9.RES),
+      flipY: tr.d < 0,
+    };
+  };
+  S9.ImageSprites.prototype.draw = function (g, anim, t, x, y, faceLeft, fps) {
+    const { f, X, Y, flipY } = this.place(g, anim, t, fps);
+    g.save();
+    g.setTransform(S9.RES, 0, 0, S9.RES, 0, 0);
+    if (!flipY) {
+      // temas gölgesi (yansımada çizilmez)
+      g.fillStyle = 'rgba(5,8,14,0.4)';
+      g.fillRect(X - Math.round(f.px * 0.55), Y - 1, Math.round(f.px * 1.1), 2);
+    }
+    g.translate(X, Y);
+    g.scale(faceLeft ? -1 : 1, flipY ? -1 : 1);
+    g.drawImage(f.c, -f.px, -f.h);
+    g.restore();
+  };
+  S9.ImageSprites.prototype.drawRim = function (g, anim, t, faceLeft, fps, side, color, alpha) {
+    const { f, X, Y } = this.place(g, anim, t, fps);
+    // dünyada sağ kenar = karakter sola bakıyorsa şeridin sol kenarı
+    const useR = side > 0 !== faceLeft,
+      key = (useR ? 'R' : 'L') + color;
+    if (!f.tint[key]) {
+      const src = useR ? f.rimR : f.rimL,
+        c = S9.canvas(src.width, src.height);
+      c.ctx.drawImage(src, 0, 0);
+      c.ctx.globalCompositeOperation = 'source-in';
+      c.ctx.fillStyle = color;
+      c.ctx.fillRect(0, 0, src.width, src.height);
+      f.tint[key] = c.c;
+    }
+    g.save();
+    g.setTransform(S9.RES, 0, 0, S9.RES, 0, 0);
+    g.globalAlpha = alpha;
+    g.translate(X, Y);
+    g.scale(faceLeft ? -1 : 1, 1);
+    g.drawImage(f.tint[key], -f.px, -f.h);
+    g.restore();
+  };
 })(window.S9);
