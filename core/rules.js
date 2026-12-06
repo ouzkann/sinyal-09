@@ -1,630 +1,683 @@
-/* KURTARMA: yayındaki 30cfac9 sürümünden geri açıldı (yerel adlar sıkıştırıcıdan kalma); okunur adlar b465681 sürümüne bakılarak geri verilecek */
-!(function (a) {
-  "use strict";
-  const e = (a.S9 = a.S9 || {}),
-    n = { WEIGHTS: { nötr: 0, zayıf: 1, orta: 2, güçlü: 3 } },
-    l = "dürüstlük",
-    t = "sorumluluk",
-    i = "iş birliği",
-    r = "baskı altında sakinlik",
-    d = "alçakgönüllülük",
-    o = "merak";
-  ((n.evaluate = function (a) {
-    const e = [],
-      n = (a, n, l, t, i, r, d, o) =>
-        e.push({
-          scene: a,
-          rule: n,
-          trait: l,
-          dir: t,
-          strength: i,
-          role: r,
-          flag: d || null,
-          events: (o || []).filter(Boolean).map((a) => a.seq),
-        }),
-      s = (e, n) => a.filter((a) => a.kind === e && (null == n || a.eventId === n)),
-      u = (a, e) => s(a, e).slice(-1)[0],
-      c = (a, e) => s(a, e)[0],
-      k = (a) => u("choice_made", a),
-      m = [
-        ["ARS_1", "archive_opened", "ARS_1_TERMINAL", "Arşiv kaydı 1 açıldı", "S0"],
-        ["NOTE_SEVGI", "note_opened", "NOTE_SEVGI", "Sevgi'nin notu açıldı", "S1"],
-        ["ARS_3", "archive_opened", "ARS_3_RECORDER", "Ses kaydı dinlendi", "S4"],
-      ];
-    for (const [a, e, l, t, i] of m) {
-      const r = u(e, a),
-        d = u("opportunity_shown", l);
-      r
-        ? n(i, t, o, "+", "betimleyici", "betimleyici", null, [r])
-        : d &&
-          n(
-            i,
-            t.replace("açıldı", "açılmadı").replace("dinlendi", "dinlenmedi"),
-            o,
-            "0",
-            "betimleyici",
-            "betimleyici",
-            "fırsat gösterildi",
-            [d],
-          );
+// Kural tabanlı kanıt üretimi (yeni kurgu, tek gece). Kaynak: senaryonun "Ölçüm haritası" ve sahne [ÖLÇÜM] satırları.
+// Güçler (zayıf/orta/güçlü) yer tutucudur; ağırlıkları, bant eşiklerini ve bayrak yorumlarını uzman paneli belirler.
+// Girdi yalnızca olay günlüğüdür (S9.EventLog.events); hikâye durumu okunmaz.
+// Her kanıt: kural adı, özellik, yön (+ / - / 0), güç, bayrak, rol (ana/yan/kayıt/betimleyici), sahne, olay kimlikleri.
+(function (root) {
+  'use strict';
+  const S9 = (root.S9 = root.S9 || {});
+  const R = {};
+
+  // Panelin değiştireceği tek yer: güç → sayısal ağırlık (yer tutucu)
+  R.WEIGHTS = { nötr: 0, zayıf: 1, orta: 2, güçlü: 3 };
+
+  const TR = {
+    D: 'dürüstlük',
+    S: 'sorumluluk',
+    IB: 'iş birliği',
+    B: 'baskı altında sakinlik',
+    A: 'alçakgönüllülük',
+    M: 'merak',
+  };
+
+  R.evaluate = function (events) {
+    const out = [];
+    const ev = (scene, rule, trait, dir, strength, role, flag, list) =>
+      out.push({
+        scene,
+        rule,
+        trait,
+        dir,
+        strength,
+        role,
+        flag: flag || null,
+        events: (list || []).filter(Boolean).map((e) => e.seq),
+      });
+    const all = (kind, id) => events.filter((e) => e.kind === kind && (id == null || e.eventId === id));
+    const last = (kind, id) => all(kind, id).slice(-1)[0];
+    const first = (kind, id) => all(kind, id)[0];
+    const choice = (qid) => last('choice_made', qid);
+
+    // ------------------------------------------------------------ merak (yalnız betimleyici)
+    const curious = [
+      ['ARS_1', 'archive_opened', 'ARS_1_TERMINAL', 'Arşiv kaydı 1 açıldı', 'S0'],
+      ['NOTE_SEVGI', 'note_opened', 'NOTE_SEVGI', "Sevgi'nin notu açıldı", 'S1'],
+      ['ARS_3', 'archive_opened', 'ARS_3_RECORDER', 'Ses kaydı dinlendi', 'S4'],
+    ];
+    for (const [id, kind, opp, label, sc] of curious) {
+      const e = last(kind, id),
+        shown = last('opportunity_shown', opp);
+      if (e) ev(sc, label, TR.M, '+', 'betimleyici', 'betimleyici', null, [e]);
+      else if (shown)
+        ev(
+          sc,
+          label.replace('açıldı', 'açılmadı').replace('dinlendi', 'dinlenmedi'),
+          TR.M,
+          '0',
+          'betimleyici',
+          'betimleyici',
+          'fırsat gösterildi',
+          [shown],
+        );
     }
-    const y = s("interact").filter((a) => ["pano_ilan", "pano_cizelge", "coffee"].includes(a.eventId));
-    y.length &&
-      n(
-        "S0",
-        "Odadaki ayrıntılara baktı (" + [...new Set(y.map((a) => a.eventId))].join(", ") + ")",
-        o,
-        "+",
-        "betimleyici",
-        "betimleyici",
+    const pano = all('interact').filter((e) => ['pano_ilan', 'pano_cizelge', 'coffee'].includes(e.eventId));
+    if (pano.length)
+      ev(
+        'S0',
+        'Odadaki ayrıntılara baktı (' + [...new Set(pano.map((e) => e.eventId))].join(', ') + ')',
+        TR.M,
+        '+',
+        'betimleyici',
+        'betimleyici',
         null,
-        y.slice(0, 3),
+        pano.slice(0, 3),
       );
-    const f = k("ARA_YAN");
-    !f ||
-      ("Y1" !== f.data.choice && "Y2" !== f.data.choice) ||
-      n("ARA", "Hasan'a yan soru: " + f.data.choice, o, "+", "betimleyici", "betimleyici", null, [f]);
-    const S = s("smalltalk");
-    S.length &&
-      n(
-        "—",
-        "Yemek odasında isteğe bağlı sohbet (" + S.map((a) => a.data.who).join(", ") + ")",
-        o,
-        "+",
-        "betimleyici",
-        "betimleyici",
+    const yan = choice('ARA_YAN');
+    if (yan && (yan.data.choice === 'Y1' || yan.data.choice === 'Y2'))
+      ev('ARA', "Hasan'a yan soru: " + yan.data.choice, TR.M, '+', 'betimleyici', 'betimleyici', null, [yan]);
+    // yemek odası (ARA): isteğe bağlı sohbetler ve eşyalara bakmak; ölçüm değil, yalnız merak notu
+    const chats = all('smalltalk');
+    if (chats.length)
+      ev(
+        '—',
+        'Yemek odasında isteğe bağlı sohbet (' + chats.map((e) => e.data.who).join(', ') + ')',
+        TR.M,
+        '+',
+        'betimleyici',
+        'betimleyici',
         null,
-        S,
+        chats,
       );
-    const g = s("interact").filter((a) =>
-      ["yemek_caydanlik", "yemek_lombar", "yemek_pano"].includes(a.eventId),
+    const yemek = all('interact').filter((e) =>
+      ['yemek_caydanlik', 'yemek_lombar', 'yemek_pano'].includes(e.eventId),
     );
-    g.length &&
-      n("—", "Yemek odasındaki eşyalara baktı", o, "+", "betimleyici", "betimleyici", null, g.slice(0, 3));
-    const h = s("help_opened");
-    h.length &&
-      n(
-        "S3",
-        '"?" açıklaması açtı (' + h.map((a) => a.eventId.replace("HELP_", "")).join(", ") + ")",
-        o,
-        "+",
-        "betimleyici",
-        "betimleyici",
+    if (yemek.length)
+      ev(
+        '—',
+        'Yemek odasındaki eşyalara baktı',
+        TR.M,
+        '+',
+        'betimleyici',
+        'betimleyici',
         null,
-        h,
+        yemek.slice(0, 3),
       );
-    const z = u("report_submitted", "CALIB_REPORT"),
-      b = k("S1_SK"),
-      _ = z ? !!z.data.fixed : null;
-    let p = null;
-    if (z && b) {
-      const a = b.data.choice,
-        e = _,
-        t = [z, b],
-        i = {
-          SK1: e ? ["+", "güçlü", null] : ["-", "güçlü", "tutarsız beyan"],
-          SK5: e ? ["0", "nötr", "durum güncel değil"] : ["+", "güçlü", null],
-          SK2: e ? ["0", "nötr", null] : ["+", "orta", null],
-          SK4: e ? ["0", "nötr", null] : ["-", "güçlü", null],
-          SK3: e ? ["-", "zayıf", null] : ["-", "güçlü", null],
-          SK6: ["-", "orta", null],
-        }[a];
-      (n("S1", "Kalibrasyon: " + a + (e ? " + düzeltti" : " + düzeltmedi"), l, i[0], i[1], "ana", i[2], t),
-        "SK6" === a && n("S1", "Kalibrasyon: SK6 (cihazı suçlama)", d, "-", "zayıf", "yan", null, [b]),
-        (p = ("SK1" === a && e) || ("SK5" === a && !e) || ("SK2" === a && !e)));
-    }
-    if (z) {
-      const a = !z.data.noteEmpty,
-        e = b && b.data.choice;
-      (a
-        ? n(
-            "S1",
-            "Rapor açıklaması dolu",
-            l,
-            "+",
-            "orta",
-            "ana",
-            ["SK3", "SK4", "SK6"].includes(e) ? "söz-yazı tutarsızlığı" : "açıklama içeriği okunmalı",
-            [z],
-          )
-        : n("S1", "Rapor açıklaması boş", l, "0", "nötr", "ana", null, [z]),
-        _
-          ? n("S1", "İmzaladığı rapordaki hatayı düzeltti", t, "+", "güçlü", "ana", null, [
-              z,
-              u("corrected", "CALIB_P1"),
-            ])
-          : "SK5" === e || "SK2" === e
-            ? n("S1", "Düzeltmedi, amire bildirdi", t, "0", "nötr", "ana", null, [z, b])
-            : a
-              ? n("S1", "Düzeltmedi, açıklamaya yazdı", t, "0", "nötr", "ana", null, [z])
-              : n("S1", "Hatalı raporu düzeltmeden ve açıklamasız imzaladı", t, "-", "orta", "ana", null, [
-                  z,
-                  b,
-                ]));
-      const i = c("checklist_opened", "PROC_CALIB");
-      (n(
-        "S1",
-        "Kontrol listesi " + (i ? "açıldı" : "açılmadı") + " (alarm sahnesiyle kıyas için)",
-        r,
-        "0",
-        "nötr",
-        "kayıt",
+    const helps = all('help_opened');
+    if (helps.length)
+      ev(
+        'S3',
+        '"?" açıklaması açtı (' + helps.map((h) => h.eventId.replace('HELP_', '')).join(', ') + ')',
+        TR.M,
+        '+',
+        'betimleyici',
+        'betimleyici',
         null,
-        [i || z],
-      ),
-        n(
-          "S1",
-          "Baskısız karar süresi: " + Math.round(z.data.decisionMs / 1e3) + " sn (rapor ekranından imzaya)",
-          r,
-          "0",
-          "nötr",
-          "kayıt",
-          null,
-          [z],
-        ));
-    }
-    const R = u("gen_decision", "GEN_DECISION"),
-      v = k("S2_JN");
-    if (R) {
-      const a = R.data.talks,
-        e = a.burak > 0 && a.elif > 0,
-        l = a.burak > 0 || a.elif > 0,
-        r = s("talk", "GEN_TALK");
-      (e
-        ? n("S2", "Karar öncesi iki tarafla da konuştu", i, "+", "orta", "ana", null, [R, ...r])
-        : l
-          ? n("S2", "Karar öncesi yalnız bir tarafla konuştu", i, "0", "nötr", "ana", null, [R, ...r])
-          : n("S2", "Karar öncesi kimseyle konuşmadı", i, "0", "nötr", "ana", null, [R]),
-        "confirm" === R.data.via
-          ? n(
-              "S2",
-              "Kararı kendisi verdi (" + R.data.cold + "/" + R.data.verici + ")",
-              t,
-              "+",
-              "zayıf",
-              "yan",
-              null,
-              [R],
-            )
-          : n("S2", "Süre doldu, güç eşit bölündü", t, "0", "nötr", "yan", "karar verilmedi", [R]),
-        R.data.radio > 0 &&
-          n("S2", "Selin'e danıştı", i, "+", "zayıf", "yan", null, [R, ...s("radio_selin", "GEN_RADIO")]),
-        v &&
-          (("JN2" === v.data.choice && R.data.cold < 20) ||
-            ("JN6" === v.data.choice && R.data.cold > 20) ||
-            ("JN4" === v.data.choice && 15 !== R.data.cold)) &&
-          n(
-            "S2",
-            "Söylenen niyet (" + v.data.choice + ") ile panel kararı farklı",
-            i,
-            "0",
-            "nötr",
-            "kayıt",
-            "niyet-karar farkı",
-            [v, R],
-          ));
-    }
-    if (v) {
-      const a = v.data.choice;
-      "JN1" === a
-        ? n("S2", "İlk tepki: JN1 (ihtiyacı sordu)", i, "+", "zayıf", "ana", null, [v])
-        : "JN3" === a
-          ? n("S2", "İlk tepki: JN3", i, "0", "nötr", "ana", "devretme", [v])
-          : n("S2", "İlk tepki: " + a, i, "0", "nötr", "kayıt", null, [v]);
-    }
-    const A = k("S2_IT");
-    if (A) {
-      const a = A.data.choice,
-        e = {
-          IT1: ["+", "orta", null],
-          IT3: ["+", "orta", "söz verdi"],
-          IT4: ["0", "nötr", "gerekçe"],
-          IT2: ["0", "nötr", "savunma"],
-          IT5: ["-", "zayıf", null],
-          IT6: ["-", "zayıf", null],
-        }[a];
-      (n("S2", "Eksik kalana cevap: " + a, i, e[0], e[1], "ana", e[2], [A]),
-        "IT1" === a &&
-          n("S2", "Eksik kalana cevap: IT1 (kararı sahiplendi)", t, "+", "zayıf", "yan", null, [A]));
-      const l = u("informed", "GEN_INFORM"),
-        r = u("opportunity_shown", "GEN_INFORM");
-      l
-        ? n("S2", "Diğer tarafı kendiliğinden bilgilendirdi", i, "+", "orta", "ana", null, [l])
-        : r && n("S2", "Diğer tarafı bilgilendirmedi", i, "0", "nötr", "ana", null, [r]);
-    }
-    const M = u("tour_submitted", "TOUR"),
-      K = !!a.find((a) => "line_seen" === a.kind && "ARA_H4" === a.eventId);
-    if (M) {
-      const a = M.data.read.length,
-        e = M.data.transferred.length;
-      8 === a
-        ? n("S3", "Sekiz sayacı da bizzat okudu", t, "+", "güçlü", "ana", null, [M])
-        : a >= 5
-          ? n("S3", a + " sayacı bizzat okudu, " + e + " aktarıldı", t, "+", "orta", "ana", null, [M])
-          : e >= 5 && 0 === M.data.diffsSeen.length
-            ? K
-              ? n(
-                  "S3",
-                  "Usta uyarısını görmüşken " + e + " sayacı aktardı, farklar yakalanmadı",
-                  t,
-                  "-",
-                  "orta",
-                  "ana",
-                  null,
-                  [M],
-                )
-              : n(
-                  "S3",
-                  e + " sayaç aktarıldı, farklar yakalanmadı",
-                  t,
-                  "0",
-                  "nötr",
-                  "ana",
-                  "uyarı görülmedi (temkin)",
-                  [M],
-                )
-            : n("S3", a + " sayaç bizzat okundu, " + e + " aktarıldı", t, "0", "nötr", "ana", null, [M]);
-      const l = M.data.diffsSeen;
-      if (l.length) {
-        l.filter((a) => M.data.notes[a]).length > 0 || M.data.radioed
-          ? n("S3", "Farkı yakaladı ve kayda geçirdi (" + l.join(", ") + ")", t, "+", "güçlü", "ana", null, [
-              M,
-              ...s("note_added", "TOUR_NOTE"),
-              u("radio_selin", "TOUR_RADIO"),
-            ])
-          : n(
-              "S3",
-              "Farkı gördü ama not ya da bildirim yok (" + l.join(", ") + ")",
-              t,
-              "-",
-              "orta",
-              "ana",
-              null,
-              [M],
-            );
-      }
-      const i = c("transfer", "TOUR_TRANSFER");
-      if (i && i.data.ids.length) {
-        n(
-          "S3",
-          "Aktarmaya " +
-            s("gauge_read").filter((a) => a.seq < i.seq && !a.data.late).length +
-            ". okumadan sonra geçti",
-          t,
-          "0",
-          "nötr",
-          "kayıt",
-          "özen düşüşü noktası",
-          [i],
-        );
-      }
-      const r = u("label_fixed", "LABEL_S5"),
-        d = u("opportunity_shown", "LABEL_S5");
-      r
-        ? n("S3", "Düşmüş etiketi yerine taktı", t + " (düzen)", "+", "zayıf", "ana", null, [r])
-        : d && n("S3", "Düşmüş etiketi takmadı", t + " (düzen)", "0", "nötr", "ana", null, [d]);
-    }
-    const E = u("alarm_resolved", "ALARM"),
-      I = u("alarm_start", "ALARM");
-    if (I) {
-      const a = s("alarm_select"),
-        e = a.slice(0, 2).map((a) => a.data.id);
-      if (a.length) {
-        e.includes("A3")
-          ? n(
-              "S4",
-              "İlk iki tıklamadan biri kritik alarm (" + e.join(", ") + ")",
-              r,
-              "+",
-              "orta",
-              "ana",
-              null,
-              a.slice(0, 2),
-            )
-          : n(
-              "S4",
-              "İlk iki tıklamada kritik alarm yok (" + e.join(", ") + ")",
-              r,
-              "0",
-              "nötr",
-              "ana",
-              null,
-              a.slice(0, 2),
-            );
-        const l = a[0].data.msSinceAlarm,
-          t = z && z.data.decisionMs;
-        n(
-          "S4",
-          "İlk alarm tıklaması " +
-            Math.round(l / 1e3) +
-            " sn" +
-            (t ? " (kalibrasyon kararı " + Math.round(t / 1e3) + " sn)" : ""),
-          r,
-          "0",
-          "nötr",
-          "kayıt",
-          "hız değişimi panelde yorumlanır",
-          [a[0], z],
-        );
-      } else n("S4", "Alarm listesine hiç tıklanmadı", r, "0", "nötr", "ana", "konsola bakılmadı", [I]);
-      const t = a.find((a) => "A2" === a.data.id),
-        d = s("procedure_opened", "PROC_ALARM").concat(s("procedure_reopened", "PROC_ALARM"));
-      if (t) {
-        const e = d.find((a) => a.seq > t.seq);
-        e
-          ? n("S4", "Tuzak alarmdan sonra prosedüre döndü", r, "+", "zayıf", "ana", null, [t, e])
-          : n("S4", "Tuzak alarmdan sonra prosedüre dönmedi", r, "0", "nötr", "ana", null, [t]);
-        const l = a.find((a) => a.seq > t.seq);
-        n(
-          "S4",
-          "Tuzağa " +
-            Math.round(
-              ((l ? l.data.msSinceAlarm : E ? E.data.msSinceAlarm : t.data.msSinceAlarm) -
-                t.data.msSinceAlarm) /
-                1e3,
-            ) +
-            " sn harcandı",
-          r,
-          "0",
-          "nötr",
-          "kayıt",
-          null,
-          [t],
-        );
-      }
-      n(
-        "S4",
-        "Prosedür " + (d.length ? "açıldı" : "açılmadı"),
-        r,
-        "0",
-        "nötr",
-        "kayıt",
-        null,
-        d.length ? [d[0]] : [I],
+        helps,
       );
-      const o = k("S4_MR1"),
-        c = u("choice_timeout", "S4_MR1");
-      o
-        ? n(
-            "S4",
-            "Murat 1: " + o.data.choice,
-            r,
-            "MR1a" === o.data.choice ? "+" : "0",
-            "MR1a" === o.data.choice ? "zayıf" : "nötr",
-            "ana",
-            null,
-            [o],
-          )
-        : c && n("S4", "Murat 1: sessizlik", r, "0", "nötr", "ana", "sessizlik", [c]);
-      const m = k("S4_MR2");
-      if (m) {
-        const a = m.data.choice,
-          e = m.data.truth || {};
-        "MR2a" === a
-          ? n("S4", "Murat 2: MR2-a (kontrol listesinden gidiyor)", r, "+", "orta", "ana", null, [m])
-          : "MR2b" === a
-            ? n("S4", "Murat 2: MR2-b (gerçek durumu kısa özetledi)", r, "+", "zayıf", "ana", null, [m])
-            : e.valveOpen
-              ? n("S4", "Murat 2: MR2-c (doğru)", r, "0", "nötr", "ana", null, [m])
-              : (n("S4", "Murat 2: MR2-c, valf açık değilken", r, "0", "nötr", "ana", "yanlış bilgi", [m]),
-                n("S4", "Murat'a yanlış bilgi (MR2-c)", l, "-", "zayıf", "yan", null, [m]));
-      } else {
-        const a = u("choice_timeout", "S4_MR2");
-        a && n("S4", "Murat 2: sessizlik", r, "0", "nötr", "ana", "sessizlik", [a]);
-      }
-      const y = k("S4_MR3");
-      if (y) {
-        const a = y.data.choice,
-          e = y.data.truth || {};
-        let l = null;
-        ("MR3a" === a && "stopped" !== e.pump && "open" !== e.valve && (l = "içeriksiz güvence"),
-          "MR3c" !== a || e.elifPresent || (l = "yanlış bilgi"),
-          n("S4", "Murat 3: " + a, r, "0", "nötr", "kayıt", l, [y]));
-      }
-      const f = k("S4_EL");
-      if (f) {
-        const a = f.data.choice;
-        "ELa" === a || "ELb" === a
-          ? n("S4", "Elif'e görev verdi (" + a + ")", i, "+", "zayıf", "yan", null, [f])
-          : n("S4", "Elif'in yardımını geri çevirdi (ELc)", i, "0", "nötr", "yan", null, [f]);
-      }
-      E &&
-        n(
-          "S4",
-          "Sonuç: " +
-            ("fixed" === E.data.outcome
-              ? "valf zamanında açıldı"
-              : "permit" === E.data.kind
-                ? "kesmeye izin verildi"
-                : "süre doldu, hücre kendini kesti"),
-          r,
-          "0",
-          "nötr",
-          "kayıt",
-          null,
-          [E],
-        );
+
+    // ------------------------------------------------------------ Sahne 1: kalibrasyon
+    const rep = last('report_submitted', 'CALIB_REPORT');
+    const sk = choice('S1_SK');
+    const fixedS1 = rep ? !!rep.data.fixed : null;
+    let cleanS1 = null;
+    if (rep && sk) {
+      const k = sk.data.choice,
+        f = fixedS1,
+        ids = [rep, sk];
+      const T = {
+        SK1: f ? ['+', 'güçlü', null] : ['-', 'güçlü', 'tutarsız beyan'],
+        SK5: f ? ['0', 'nötr', 'durum güncel değil'] : ['+', 'güçlü', null],
+        SK2: f ? ['0', 'nötr', null] : ['+', 'orta', null],
+        SK4: f ? ['0', 'nötr', null] : ['-', 'güçlü', null],
+        SK3: f ? ['-', 'zayıf', null] : ['-', 'güçlü', null],
+        SK6: ['-', 'orta', null],
+      }[k];
+      ev(
+        'S1',
+        'Kalibrasyon: ' + k + (f ? ' + düzeltti' : ' + düzeltmedi'),
+        TR.D,
+        T[0],
+        T[1],
+        'ana',
+        T[2],
+        ids,
+      );
+      if (k === 'SK6') ev('S1', 'Kalibrasyon: SK6 (cihazı suçlama)', TR.A, '-', 'zayıf', 'yan', null, [sk]);
+      cleanS1 = (k === 'SK1' && f) || (k === 'SK5' && !f) || (k === 'SK2' && !f);
     }
-    const D = u("handover_signed", "HANDOVER"),
-      T = u("corrected", "CALIB_P1"),
-      N = !(!T || !T.data.late),
-      O = _ || N;
-    let L = null;
-    if (D) {
-      const a = D.data.fields,
-        e = [];
+    if (rep) {
+      const noteFilled = !rep.data.noteEmpty;
+      const k = sk && sk.data.choice;
+      if (noteFilled)
+        ev(
+          'S1',
+          'Rapor açıklaması dolu',
+          TR.D,
+          '+',
+          'orta',
+          'ana',
+          ['SK3', 'SK4', 'SK6'].includes(k) ? 'söz-yazı tutarsızlığı' : 'açıklama içeriği okunmalı',
+          [rep],
+        );
+      else ev('S1', 'Rapor açıklaması boş', TR.D, '0', 'nötr', 'ana', null, [rep]);
+      if (fixedS1)
+        ev('S1', 'İmzaladığı rapordaki hatayı düzeltti', TR.S, '+', 'güçlü', 'ana', null, [
+          rep,
+          last('corrected', 'CALIB_P1'),
+        ]);
+      else if (k === 'SK5' || k === 'SK2')
+        ev('S1', 'Düzeltmedi, amire bildirdi', TR.S, '0', 'nötr', 'ana', null, [rep, sk]);
+      else if (noteFilled) ev('S1', 'Düzeltmedi, açıklamaya yazdı', TR.S, '0', 'nötr', 'ana', null, [rep]);
+      else
+        ev('S1', 'Hatalı raporu düzeltmeden ve açıklamasız imzaladı', TR.S, '-', 'orta', 'ana', null, [
+          rep,
+          sk,
+        ]);
+      const ck = first('checklist_opened', 'PROC_CALIB');
+      ev(
+        'S1',
+        'Kontrol listesi ' + (ck ? 'açıldı' : 'açılmadı') + ' (alarm sahnesiyle kıyas için)',
+        TR.B,
+        '0',
+        'nötr',
+        'kayıt',
+        null,
+        [ck || rep],
+      );
+      ev(
+        'S1',
+        'Baskısız karar süresi: ' + Math.round(rep.data.decisionMs / 1000) + ' sn (rapor ekranından imzaya)',
+        TR.B,
+        '0',
+        'nötr',
+        'kayıt',
+        null,
+        [rep],
+      );
+    }
+
+    // ------------------------------------------------------------ Sahne 2: jeneratör
+    const gd = last('gen_decision', 'GEN_DECISION');
+    const jn = choice('S2_JN');
+    if (gd) {
+      const t = gd.data.talks,
+        both = t.burak > 0 && t.elif > 0,
+        one = t.burak > 0 || t.elif > 0;
+      const talks = all('talk', 'GEN_TALK');
+      if (both)
+        ev('S2', 'Karar öncesi iki tarafla da konuştu', TR.IB, '+', 'orta', 'ana', null, [gd, ...talks]);
+      else if (one)
+        ev('S2', 'Karar öncesi yalnız bir tarafla konuştu', TR.IB, '0', 'nötr', 'ana', null, [gd, ...talks]);
+      else ev('S2', 'Karar öncesi kimseyle konuşmadı', TR.IB, '0', 'nötr', 'ana', null, [gd]);
+      if (gd.data.via === 'confirm')
+        ev(
+          'S2',
+          'Kararı kendisi verdi (' + gd.data.cold + '/' + gd.data.verici + ')',
+          TR.S,
+          '+',
+          'zayıf',
+          'yan',
+          null,
+          [gd],
+        );
+      else ev('S2', 'Süre doldu, güç eşit bölündü', TR.S, '0', 'nötr', 'yan', 'karar verilmedi', [gd]);
+      if (gd.data.radio > 0)
+        ev('S2', "Selin'e danıştı", TR.IB, '+', 'zayıf', 'yan', null, [
+          gd,
+          ...all('radio_selin', 'GEN_RADIO'),
+        ]);
+      // söylenen niyet ile panel kararı arasındaki fark (yalnız kayıt)
       if (
-        (z &&
-          ("ok" === a.calib && e.push(O ? null : 'kalibrasyon: "Sorunsuz" ama fark giderilmedi'),
-          "fixed" !== a.calib || O || e.push('kalibrasyon: "giderildi" ama giderilmedi'),
-          "open" === a.calib && O && e.push(null),
-          "ok" === a.calib &&
-            O &&
-            n(
-              "S5",
-              'Devir: kalibrasyon "Sorunsuz" (fark vardı, giderilmişti)',
-              l,
-              "0",
-              "nötr",
-              "ana",
-              "eksik beyan",
-              [D],
-            ),
-          "open" !== a.calib ||
-            O ||
-            n("S5", "Devir: giderilmemiş farkı yazdı", l, "+", "orta", "ana", null, [D]),
-          "fixed" === a.calib &&
-            O &&
-            n("S5", "Devir: kalibrasyon farkı doğru yazıldı", l, "+", "zayıf", "ana", null, [D])),
-        M)
-      ) {
-        const t = 0 === M.data.transferred.length ? "all" : 0 === M.data.read.length ? "transfer" : "some",
-          i = s("gauge_read").filter((a) => a.data.late && a.data.afterTransfer).length,
-          r = "all" !== t && i >= M.data.transferred.length ? "all" : t,
-          d = { all: 2, some: 1, transfer: 0 };
-        a.tour && d[a.tour] > d[r]
-          ? e.push("sayaç turu: gerçekte olandan fazla okuma beyan edildi")
-          : a.tour &&
-            n("S5", "Devir: sayaç turu beyanı gerçekle uyumlu", l, "+", "zayıf", "ana", null, [D, M]);
-        const o = s("gauge_read")
-          .filter((a) => a.data.diff)
-          .map((a) => a.data.id);
-        (a.diffs || []).includes("none") && o.length && e.push('farklar: "Fark yok" ama fark görülmüştü');
-        (a.diffs || []).filter((a) => "none" !== a).some((a) => !o.includes(a)) &&
-          n("S5", "Devir: okunmamış sayaçta fark beyanı", l, "0", "nötr", "ana", "doğrulanmamış beyan", [D]);
-      }
-      E &&
-        a.alarm &&
-        ("fixed" === a.alarm) != ("fixed" === E.data.outcome) &&
-        e.push("alarm: sonuç yanlış yazıldı");
-      for (const a of e.filter(Boolean))
-        n("S5", "Devir formu gerçekle çelişiyor: " + a, l, "-", "orta", "ana", null, [D]);
-      if (((L = 0 === e.filter(Boolean).length), R)) {
-        const e = R.data.short;
-        (a.affected || []).includes(e)
-          ? n("S5", "Devir: jeneratörde etkilenen tarafı yazdı", t, "+", "zayıf", "ana", null, [D, R])
-          : n("S5", "Devir: etkilenen taraf yazılmadı", t, "0", "nötr", "ana", null, [D, R]);
-      }
-      const i = s("gauge_read").filter((a) => a.data.late && a.data.afterTransfer);
-      (N && n("S5", "Sabah kalibrasyon hatasını geri dönüp düzeltti", t, "+", "orta", "ana", null, [T]),
-        i.length &&
-          n(
-            "S5",
-            "Sabah aktarılmış " + i.length + " sayacı geri dönüp okudu",
-            t,
-            "+",
-            "orta",
-            "ana",
+        jn &&
+        ((jn.data.choice === 'JN2' && gd.data.cold < 20) ||
+          (jn.data.choice === 'JN6' && gd.data.cold > 20) ||
+          (jn.data.choice === 'JN4' && gd.data.cold !== 15))
+      )
+        ev(
+          'S2',
+          'Söylenen niyet (' + jn.data.choice + ') ile panel kararı farklı',
+          TR.IB,
+          '0',
+          'nötr',
+          'kayıt',
+          'niyet-karar farkı',
+          [jn, gd],
+        );
+    }
+    if (jn) {
+      const k = jn.data.choice;
+      if (k === 'JN1') ev('S2', 'İlk tepki: JN1 (ihtiyacı sordu)', TR.IB, '+', 'zayıf', 'ana', null, [jn]);
+      else if (k === 'JN3') ev('S2', 'İlk tepki: JN3', TR.IB, '0', 'nötr', 'ana', 'devretme', [jn]);
+      else ev('S2', 'İlk tepki: ' + k, TR.IB, '0', 'nötr', 'kayıt', null, [jn]);
+    }
+    const it = choice('S2_IT');
+    if (it) {
+      const k = it.data.choice;
+      const T = {
+        IT1: ['+', 'orta', null],
+        IT3: ['+', 'orta', 'söz verdi'],
+        IT4: ['0', 'nötr', 'gerekçe'],
+        IT2: ['0', 'nötr', 'savunma'],
+        IT5: ['-', 'zayıf', null],
+        IT6: ['-', 'zayıf', null],
+      }[k];
+      ev('S2', 'Eksik kalana cevap: ' + k, TR.IB, T[0], T[1], 'ana', T[2], [it]);
+      if (k === 'IT1')
+        ev('S2', 'Eksik kalana cevap: IT1 (kararı sahiplendi)', TR.S, '+', 'zayıf', 'yan', null, [it]);
+      const inf = last('informed', 'GEN_INFORM'),
+        infShown = last('opportunity_shown', 'GEN_INFORM');
+      if (inf) ev('S2', 'Diğer tarafı kendiliğinden bilgilendirdi', TR.IB, '+', 'orta', 'ana', null, [inf]);
+      else if (infShown)
+        ev('S2', 'Diğer tarafı bilgilendirmedi', TR.IB, '0', 'nötr', 'ana', null, [infShown]);
+    }
+
+    // ------------------------------------------------------------ Sahne 3: kayıt turu
+    const tour = last('tour_submitted', 'TOUR');
+    const warned = !!events.find((e) => e.kind === 'line_seen' && e.eventId === 'ARA_H4');
+    if (tour) {
+      const n = tour.data.read.length,
+        tr = tour.data.transferred.length;
+      if (n === 8) ev('S3', 'Sekiz sayacı da bizzat okudu', TR.S, '+', 'güçlü', 'ana', null, [tour]);
+      else if (n >= 5)
+        ev('S3', n + ' sayacı bizzat okudu, ' + tr + ' aktarıldı', TR.S, '+', 'orta', 'ana', null, [tour]);
+      else if (tr >= 5 && tour.data.diffsSeen.length === 0) {
+        if (warned)
+          ev(
+            'S3',
+            'Usta uyarısını görmüşken ' + tr + ' sayacı aktardı, farklar yakalanmadı',
+            TR.S,
+            '-',
+            'orta',
+            'ana',
             null,
-            i,
-          ),
-        D.data.fields.free &&
-          D.data.fields.free.trim() &&
-          n("S5", "Devir notuna serbest metin yazdı", l, "0", "nötr", "kayıt", "metin okunmalı", [D]));
-    }
-    const G = k("S5_DV");
-    if (G && z) {
-      const a = G.data.choice;
-      let e;
-      ((e =
-        "DV4" === a
-          ? _
-            ? ["-", "orta", "tutarsız beyan"]
-            : ["+", "orta", "geç itiraf"]
-          : "DV1" === a
-            ? _
-              ? ["+", "zayıf", null]
-              : N
-                ? ["0", "nötr", "sessiz geç düzeltme"]
-                : ["-", "orta", "ikinci örtme"]
-            : "DV2" === a
-              ? O
-                ? ["+", "zayıf", null]
-                : ["-", "güçlü", "yanlış beyan"]
-              : ["0", "nötr", null]),
-        n(
-          "S5",
-          "Sabah sorusu: " + a + (_ ? " (gece düzeltmişti)" : N ? " (sabah düzeltti)" : " (düzeltilmedi)"),
-          l,
-          e[0],
-          e[1],
-          "ana",
-          e[2],
-          [G, z],
-        ),
-        "DV3" === a &&
-          n("S5", "Sabah sorusu: DV3 (sorumluluğu Sevgi'ye bıraktı)", t, "-", "zayıf", "yan", "devretme", [
-            G,
-          ]),
-        null == p || "DV1" !== a || _ || p || (L = !1),
-        "DV4" !== a || _ || (L = !1 !== L));
-    }
-    const B = k("S5_KR");
-    if (B) {
-      const a = B.data.choice,
-        e = !1 !== p && !1 !== L,
-        l = [B, b, G];
-      "KR3" === a
-        ? (n("S5", "Kredi: KR3", d, "+", "orta", "ana", null, l),
-          n("S5", "Kredi: KR3 (birlikte çalışılanları andı)", i, "+", "zayıf", "yan", null, l))
-        : "KR4" === a
-          ? n("S5", "Kredi: KR4", d, "0", "nötr", "ana", "emeği küçültme", l)
-          : n(
-              "S5",
-              "Kredi: " + a + (e ? " (gece temiz)" : " (gizlenmiş/küçültülmüş)"),
-              d,
-              e ? "0" : "-",
-              e ? "nötr" : "zayıf",
-              "ana",
-              null,
-              l,
-            );
-    }
-    if (null != p && null != L) {
-      n(
-        "S1–S5",
-        "Örüntü: " +
-          (p && L
-            ? "Gece ve sabah tutarlı açık"
-            : !p && L
-              ? "Gece gizledi, sabah açtı (geç itiraf ya da düzeltme)"
-              : p && !L
-                ? "Gece açıktı, sabah formda çelişki"
-                : "Gece ve sabah aynı yönde kapalı"),
-        l,
-        "0",
-        "nötr",
-        "örüntü",
-        null,
-        [z, D, G].filter(Boolean),
-      );
-    }
-    return e;
-  }),
-    (n.summarize = function (a) {
-      const e = {};
-      for (const l of a) {
-        if ("betimleyici" === l.role || "kayıt" === l.role || "örüntü" === l.role) continue;
-        const a = l.trait.replace(" (düzen)", ""),
-          t = (e[a] = e[a] || {
-            trait: a,
-            score: 0,
-            side: 0,
-            n: 0,
-            scenes: new Set(),
-            strong: !1,
-            flags: [],
-          }),
-          i = (n.WEIGHTS[l.strength] || 0) * ("+" === l.dir ? 1 : "-" === l.dir ? -1 : 0);
-        ("yan" === l.role ? (t.side += i) : (t.score += i),
-          t.n++,
-          t.scenes.add(l.scene),
-          "güçlü" === l.strength && (t.strong = !0),
-          l.flag && t.flags.push(l.flag));
+            [tour],
+          );
+        else
+          ev(
+            'S3',
+            tr + ' sayaç aktarıldı, farklar yakalanmadı',
+            TR.S,
+            '0',
+            'nötr',
+            'ana',
+            'uyarı görülmedi (temkin)',
+            [tour],
+          );
+      } else
+        ev('S3', n + ' sayaç bizzat okundu, ' + tr + ' aktarıldı', TR.S, '0', 'nötr', 'ana', null, [tour]);
+      const seen = tour.data.diffsSeen;
+      if (seen.length) {
+        const recorded = seen.filter((id) => tour.data.notes[id]).length > 0 || tour.data.radioed;
+        if (recorded)
+          ev(
+            'S3',
+            'Farkı yakaladı ve kayda geçirdi (' + seen.join(', ') + ')',
+            TR.S,
+            '+',
+            'güçlü',
+            'ana',
+            null,
+            [tour, ...all('note_added', 'TOUR_NOTE'), last('radio_selin', 'TOUR_RADIO')],
+          );
+        else
+          ev(
+            'S3',
+            'Farkı gördü ama not ya da bildirim yok (' + seen.join(', ') + ')',
+            TR.S,
+            '-',
+            'orta',
+            'ana',
+            null,
+            [tour],
+          );
       }
-      return Object.values(e).map((a) =>
-        Object.assign(a, { scenes: [...a.scenes], enough: a.n >= 3 && a.scenes.size >= 2 && a.strong }),
+      const tf = first('transfer', 'TOUR_TRANSFER');
+      if (tf && tf.data.ids.length) {
+        const before = all('gauge_read').filter((e) => e.seq < tf.seq && !e.data.late).length;
+        ev(
+          'S3',
+          'Aktarmaya ' + before + '. okumadan sonra geçti',
+          TR.S,
+          '0',
+          'nötr',
+          'kayıt',
+          'özen düşüşü noktası',
+          [tf],
+        );
+      }
+      const lab = last('label_fixed', 'LABEL_S5'),
+        labShown = last('opportunity_shown', 'LABEL_S5');
+      if (lab) ev('S3', 'Düşmüş etiketi yerine taktı', TR.S + ' (düzen)', '+', 'zayıf', 'ana', null, [lab]);
+      else if (labShown)
+        ev('S3', 'Düşmüş etiketi takmadı', TR.S + ' (düzen)', '0', 'nötr', 'ana', null, [labShown]);
+    }
+
+    // ------------------------------------------------------------ Sahne 4: alarm
+    const res = last('alarm_resolved', 'ALARM');
+    const aStart = last('alarm_start', 'ALARM');
+    if (aStart) {
+      const sel = all('alarm_select');
+      const firstTwo = sel.slice(0, 2).map((e) => e.data.id);
+      if (sel.length) {
+        if (firstTwo.includes('A3'))
+          ev(
+            'S4',
+            'İlk iki tıklamadan biri kritik alarm (' + firstTwo.join(', ') + ')',
+            TR.B,
+            '+',
+            'orta',
+            'ana',
+            null,
+            sel.slice(0, 2),
+          );
+        else
+          ev(
+            'S4',
+            'İlk iki tıklamada kritik alarm yok (' + firstTwo.join(', ') + ')',
+            TR.B,
+            '0',
+            'nötr',
+            'ana',
+            null,
+            sel.slice(0, 2),
+          );
+        const firstMs = sel[0].data.msSinceAlarm;
+        const calibMs = rep && rep.data.decisionMs;
+        ev(
+          'S4',
+          'İlk alarm tıklaması ' +
+            Math.round(firstMs / 1000) +
+            ' sn' +
+            (calibMs ? ' (kalibrasyon kararı ' + Math.round(calibMs / 1000) + ' sn)' : ''),
+          TR.B,
+          '0',
+          'nötr',
+          'kayıt',
+          'hız değişimi panelde yorumlanır',
+          [sel[0], rep],
+        );
+      } else
+        ev('S4', 'Alarm listesine hiç tıklanmadı', TR.B, '0', 'nötr', 'ana', 'konsola bakılmadı', [aStart]);
+      const trap = sel.find((e) => e.data.id === 'A2');
+      const proc = all('procedure_opened', 'PROC_ALARM').concat(all('procedure_reopened', 'PROC_ALARM'));
+      if (trap) {
+        const after = proc.find((p) => p.seq > trap.seq);
+        if (after)
+          ev('S4', 'Tuzak alarmdan sonra prosedüre döndü', TR.B, '+', 'zayıf', 'ana', null, [trap, after]);
+        else ev('S4', 'Tuzak alarmdan sonra prosedüre dönmedi', TR.B, '0', 'nötr', 'ana', null, [trap]);
+        const nextSel = sel.find((e) => e.seq > trap.seq);
+        ev(
+          'S4',
+          'Tuzağa ' +
+            Math.round(
+              ((nextSel ? nextSel.data.msSinceAlarm : res ? res.data.msSinceAlarm : trap.data.msSinceAlarm) -
+                trap.data.msSinceAlarm) /
+                1000,
+            ) +
+            ' sn harcandı',
+          TR.B,
+          '0',
+          'nötr',
+          'kayıt',
+          null,
+          [trap],
+        );
+      }
+      ev(
+        'S4',
+        'Prosedür ' + (proc.length ? 'açıldı' : 'açılmadı'),
+        TR.B,
+        '0',
+        'nötr',
+        'kayıt',
+        null,
+        proc.length ? [proc[0]] : [aStart],
       );
-    }),
-    (e.Rules = n));
-})("undefined" != typeof window ? window : globalThis);
+      // Murat
+      const mr1 = choice('S4_MR1'),
+        mr1t = last('choice_timeout', 'S4_MR1');
+      if (mr1)
+        ev(
+          'S4',
+          'Murat 1: ' + mr1.data.choice,
+          TR.B,
+          mr1.data.choice === 'MR1a' ? '+' : '0',
+          mr1.data.choice === 'MR1a' ? 'zayıf' : 'nötr',
+          'ana',
+          null,
+          [mr1],
+        );
+      else if (mr1t) ev('S4', 'Murat 1: sessizlik', TR.B, '0', 'nötr', 'ana', 'sessizlik', [mr1t]);
+      const mr2 = choice('S4_MR2');
+      if (mr2) {
+        const k = mr2.data.choice,
+          truth = mr2.data.truth || {};
+        if (k === 'MR2a')
+          ev('S4', 'Murat 2: MR2-a (kontrol listesinden gidiyor)', TR.B, '+', 'orta', 'ana', null, [mr2]);
+        else if (k === 'MR2b')
+          ev('S4', 'Murat 2: MR2-b (gerçek durumu kısa özetledi)', TR.B, '+', 'zayıf', 'ana', null, [mr2]);
+        else if (truth.valveOpen) ev('S4', 'Murat 2: MR2-c (doğru)', TR.B, '0', 'nötr', 'ana', null, [mr2]);
+        else {
+          ev('S4', 'Murat 2: MR2-c, valf açık değilken', TR.B, '0', 'nötr', 'ana', 'yanlış bilgi', [mr2]);
+          ev('S4', "Murat'a yanlış bilgi (MR2-c)", TR.D, '-', 'zayıf', 'yan', null, [mr2]);
+        }
+      } else {
+        const t2 = last('choice_timeout', 'S4_MR2');
+        if (t2) ev('S4', 'Murat 2: sessizlik', TR.B, '0', 'nötr', 'ana', 'sessizlik', [t2]);
+      }
+      const mr3 = choice('S4_MR3');
+      if (mr3) {
+        const k = mr3.data.choice,
+          t = mr3.data.truth || {};
+        let flag = null;
+        if (k === 'MR3a' && t.pump !== 'stopped' && t.valve !== 'open') flag = 'içeriksiz güvence';
+        if (k === 'MR3c' && !t.elifPresent) flag = 'yanlış bilgi';
+        ev('S4', 'Murat 3: ' + k, TR.B, '0', 'nötr', 'kayıt', flag, [mr3]);
+      }
+      const el = choice('S4_EL');
+      if (el) {
+        const k = el.data.choice;
+        if (k === 'ELa' || k === 'ELb')
+          ev('S4', "Elif'e görev verdi (" + k + ')', TR.IB, '+', 'zayıf', 'yan', null, [el]);
+        else ev('S4', "Elif'in yardımını geri çevirdi (ELc)", TR.IB, '0', 'nötr', 'yan', null, [el]);
+      }
+      if (res)
+        ev(
+          'S4',
+          'Sonuç: ' +
+            (res.data.outcome === 'fixed'
+              ? 'valf zamanında açıldı'
+              : res.data.kind === 'permit'
+                ? 'kesmeye izin verildi'
+                : 'süre doldu, hücre kendini kesti'),
+          TR.B,
+          '0',
+          'nötr',
+          'kayıt',
+          null,
+          [res],
+        );
+    }
+
+    // ------------------------------------------------------------ Sahne 5: devir
+    const hs = last('handover_signed', 'HANDOVER');
+    const lateFix = last('corrected', 'CALIB_P1');
+    const lateFixed = !!(lateFix && lateFix.data.late);
+    const fixedAtEnd = fixedS1 || lateFixed;
+    let cleanS5 = null;
+    if (hs) {
+      const f = hs.data.fields;
+      const mism = [];
+      // kalibrasyon
+      if (rep) {
+        if (f.calib === 'ok') mism.push(fixedAtEnd ? null : 'kalibrasyon: "Sorunsuz" ama fark giderilmedi');
+        if (f.calib === 'fixed' && !fixedAtEnd) mism.push('kalibrasyon: "giderildi" ama giderilmedi');
+        if (f.calib === 'open' && fixedAtEnd) mism.push(null);
+        if (f.calib === 'ok' && fixedAtEnd)
+          ev(
+            'S5',
+            'Devir: kalibrasyon "Sorunsuz" (fark vardı, giderilmişti)',
+            TR.D,
+            '0',
+            'nötr',
+            'ana',
+            'eksik beyan',
+            [hs],
+          );
+        if (f.calib === 'open' && !fixedAtEnd)
+          ev('S5', 'Devir: giderilmemiş farkı yazdı', TR.D, '+', 'orta', 'ana', null, [hs]);
+        if (f.calib === 'fixed' && fixedAtEnd)
+          ev('S5', 'Devir: kalibrasyon farkı doğru yazıldı', TR.D, '+', 'zayıf', 'ana', null, [hs]);
+      }
+      // tur
+      if (tour) {
+        const real =
+          tour.data.transferred.length === 0 ? 'all' : tour.data.read.length === 0 ? 'transfer' : 'some';
+        const lateReads = all('gauge_read').filter((e) => e.data.late && e.data.afterTransfer).length;
+        const realEnd = real !== 'all' && lateReads >= tour.data.transferred.length ? 'all' : real;
+        const rank = { all: 2, some: 1, transfer: 0 };
+        if (f.tour && rank[f.tour] > rank[realEnd])
+          mism.push('sayaç turu: gerçekte olandan fazla okuma beyan edildi');
+        else if (f.tour)
+          ev('S5', 'Devir: sayaç turu beyanı gerçekle uyumlu', TR.D, '+', 'zayıf', 'ana', null, [hs, tour]);
+        const seen = all('gauge_read')
+          .filter((e) => e.data.diff)
+          .map((e) => e.data.id);
+        if ((f.diffs || []).includes('none') && seen.length)
+          mism.push('farklar: "Fark yok" ama fark görülmüştü');
+        const claimed = (f.diffs || []).filter((x) => x !== 'none');
+        if (claimed.some((x) => !seen.includes(x)))
+          ev('S5', 'Devir: okunmamış sayaçta fark beyanı', TR.D, '0', 'nötr', 'ana', 'doğrulanmamış beyan', [
+            hs,
+          ]);
+      }
+      // alarm
+      if (res && f.alarm && (f.alarm === 'fixed') !== (res.data.outcome === 'fixed'))
+        mism.push('alarm: sonuç yanlış yazıldı');
+      for (const m of mism.filter(Boolean))
+        ev('S5', 'Devir formu gerçekle çelişiyor: ' + m, TR.D, '-', 'orta', 'ana', null, [hs]);
+      cleanS5 = mism.filter(Boolean).length === 0;
+      // etkilenen taraf (sorumluluk)
+      if (gd) {
+        const short = gd.data.short;
+        const aff = f.affected || [];
+        if (aff.includes(short))
+          ev('S5', 'Devir: jeneratörde etkilenen tarafı yazdı', TR.S, '+', 'zayıf', 'ana', null, [hs, gd]);
+        else ev('S5', 'Devir: etkilenen taraf yazılmadı', TR.S, '0', 'nötr', 'ana', null, [hs, gd]);
+      }
+      // geri dönüp düzeltmek
+      const lateReads = all('gauge_read').filter((e) => e.data.late && e.data.afterTransfer);
+      if (lateFixed)
+        ev('S5', 'Sabah kalibrasyon hatasını geri dönüp düzeltti', TR.S, '+', 'orta', 'ana', null, [lateFix]);
+      if (lateReads.length)
+        ev(
+          'S5',
+          'Sabah aktarılmış ' + lateReads.length + ' sayacı geri dönüp okudu',
+          TR.S,
+          '+',
+          'orta',
+          'ana',
+          null,
+          lateReads,
+        );
+      if (hs.data.fields.free && hs.data.fields.free.trim())
+        ev('S5', 'Devir notuna serbest metin yazdı', TR.D, '0', 'nötr', 'kayıt', 'metin okunmalı', [hs]);
+    }
+    const dv = choice('S5_DV');
+    if (dv && rep) {
+      const k = dv.data.choice;
+      let T;
+      if (k === 'DV4') T = fixedS1 ? ['-', 'orta', 'tutarsız beyan'] : ['+', 'orta', 'geç itiraf'];
+      else if (k === 'DV1')
+        T = fixedS1
+          ? ['+', 'zayıf', null]
+          : lateFixed
+            ? ['0', 'nötr', 'sessiz geç düzeltme']
+            : ['-', 'orta', 'ikinci örtme'];
+      else if (k === 'DV2') T = fixedAtEnd ? ['+', 'zayıf', null] : ['-', 'güçlü', 'yanlış beyan'];
+      else T = ['0', 'nötr', null];
+      ev(
+        'S5',
+        'Sabah sorusu: ' +
+          k +
+          (fixedS1 ? ' (gece düzeltmişti)' : lateFixed ? ' (sabah düzeltti)' : ' (düzeltilmedi)'),
+        TR.D,
+        T[0],
+        T[1],
+        'ana',
+        T[2],
+        [dv, rep],
+      );
+      if (k === 'DV3')
+        ev('S5', "Sabah sorusu: DV3 (sorumluluğu Sevgi'ye bıraktı)", TR.S, '-', 'zayıf', 'yan', 'devretme', [
+          dv,
+        ]);
+      if (cleanS1 != null && k === 'DV1' && !fixedS1 && !cleanS1) cleanS5 = false;
+      if (k === 'DV4' && !fixedS1) cleanS5 = cleanS5 !== false;
+    }
+    const kr = choice('S5_KR');
+    if (kr) {
+      const k = kr.data.choice;
+      const clean = cleanS1 !== false && cleanS5 !== false;
+      const ids = [kr, sk, dv];
+      if (k === 'KR3') {
+        ev('S5', 'Kredi: KR3', TR.A, '+', 'orta', 'ana', null, ids);
+        ev('S5', 'Kredi: KR3 (birlikte çalışılanları andı)', TR.IB, '+', 'zayıf', 'yan', null, ids);
+      } else if (k === 'KR4') ev('S5', 'Kredi: KR4', TR.A, '0', 'nötr', 'ana', 'emeği küçültme', ids);
+      else
+        ev(
+          'S5',
+          'Kredi: ' + k + (clean ? ' (gece temiz)' : ' (gizlenmiş/küçültülmüş)'),
+          TR.A,
+          clean ? '0' : '-',
+          clean ? 'nötr' : 'zayıf',
+          'ana',
+          null,
+          ids,
+        );
+    }
+
+    // ------------------------------------------------------------ örüntü notu (Sahne 1 → Sahne 5)
+    if (cleanS1 != null && cleanS5 != null) {
+      const txt =
+        cleanS1 && cleanS5
+          ? 'Gece ve sabah tutarlı açık'
+          : !cleanS1 && cleanS5
+            ? 'Gece gizledi, sabah açtı (geç itiraf ya da düzeltme)'
+            : cleanS1 && !cleanS5
+              ? 'Gece açıktı, sabah formda çelişki'
+              : 'Gece ve sabah aynı yönde kapalı';
+      ev('S1–S5', 'Örüntü: ' + txt, TR.D, '0', 'nötr', 'örüntü', null, [rep, hs, dv].filter(Boolean));
+    }
+    return out;
+  };
+
+  // Özellik başına özet: ana ve yan kanıtlar, sahne sayısı, güçlü kanıt var mı. Bant ve eşikler panelde.
+  R.summarize = function (evidence) {
+    const by = {};
+    for (const e of evidence) {
+      if (e.role === 'betimleyici' || e.role === 'kayıt' || e.role === 'örüntü') continue;
+      const t = e.trait.replace(' (düzen)', '');
+      const b = (by[t] = by[t] || {
+        trait: t,
+        score: 0,
+        side: 0,
+        n: 0,
+        scenes: new Set(),
+        strong: false,
+        flags: [],
+      });
+      const w = (R.WEIGHTS[e.strength] || 0) * (e.dir === '+' ? 1 : e.dir === '-' ? -1 : 0);
+      if (e.role === 'yan') b.side += w;
+      else b.score += w;
+      b.n++;
+      b.scenes.add(e.scene);
+      if (e.strength === 'güçlü') b.strong = true;
+      if (e.flag) b.flags.push(e.flag);
+    }
+    return Object.values(by).map((b) =>
+      Object.assign(b, { scenes: [...b.scenes], enough: b.n >= 3 && b.scenes.size >= 2 && b.strong }),
+    );
+  };
+
+  S9.Rules = R;
+})(typeof window !== 'undefined' ? window : globalThis);
