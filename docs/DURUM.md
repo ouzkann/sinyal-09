@@ -22,12 +22,13 @@ Son güncelleme: 2026-12-06 (Code: okunur adlar tamamlandı). Code her oturum so
 
 ## Sıradaki (öncelik sırasıyla)
 1. **Web adresinden yayın:** 3 MB sınırı kalktı. Ana teslim artık site (`npm run site` → `cikti/site/`, ≈2,3 MB, görseller ayrı webp); tek dosya `sinyal09.html` çevrimdışı yedek. Açık karar: nerede yayınlanacak (depo özel; GitHub Pages için depo açık olmalı ya da ücretli plan gerekir, alternatif Netlify/Cloudflare Pages). Oğuzkan'a soruldu.
-2. Kapısı olup girilmeyen iki oda (hangi iki oda: Oğuzkan'a sorulacak).
-3. Cihazların "bir tık daha canlı" ışığı tüm odaya yayılsın mı: hücre ve koridorda önce/sonra karşılaştırması gösterilecek.
-4. Yemek odasını daha etkili kullanmak (rutinler, olaylar, sohbetler; ölçümü etkilemez, yalnız merak notu).
-5. Vardiya sol kapısı görseli, vardiyanın sağ kapısından görünen yemek köşesinin yeni odaya benzetilmesi (ücretli olabilir, önce fiyat/onay).
-6. Hücre odası saat merkezi ve hücre camı ölçülerinin yeni görselde doğrulanması.
-7. Ses (sanat tarifi §9), vardiya eklemeleri (jeneratör paneli, Selin'in ceketi, Elif'in feneri).
+2. **Motor önce, kurgu sonra:** öneri `docs/ONERI_MOTOR_KURGU.md` (kurgu paketi, motor test sahnesi, çizim katmanı zayıflıkları). Onay bekliyor. Yayın öncesi eksikler: sayfa yenilenince oturum kaybı (kayıt/devam yok), sonuçların İK'ya gönderimi (sunucu yok), GPU'suz tarayıcıda yavaşlık.
+3. Kapısı olup girilmeyen iki oda (hangi iki oda: Oğuzkan'a sorulacak).
+4. Cihazların "bir tık daha canlı" ışığı tüm odaya yayılsın mı: hücre ve koridorda önce/sonra karşılaştırması gösterilecek.
+5. Yemek odasını daha etkili kullanmak (rutinler, olaylar, sohbetler; ölçümü etkilemez, yalnız merak notu).
+6. Vardiya sol kapısı görseli, vardiyanın sağ kapısından görünen yemek köşesinin yeni odaya benzetilmesi (ücretli olabilir, önce fiyat/onay).
+7. Hücre odası saat merkezi ve hücre camı ölçülerinin yeni görselde doğrulanması.
+8. Ses (sanat tarifi §9), vardiya eklemeleri (jeneratör paneli, Selin'in ceketi, Elif'in feneri).
 
 ## Açık kararlar (Oğuzkan)
 - **Kurgu yönü:** psikolog arkadaşın yeni senaryosu (kuzeyde veri merkezi, 25–30 dk, hayatta kalma teması yok) mı, mevcut gece kurgusu mu? Karar verilmedi. Altyapı (mantık/görüntü ayrımı, veri dosyası) kurgudan bağımsız tutuluyor.
@@ -40,4 +41,6 @@ Son güncelleme: 2026-12-06 (Code: okunur adlar tamamlandı). Code her oturum so
 - Tarayıcı testi odalara "ışınlanır" (`World.goRoom`); kapı yürüyüşünü ayrıca test etmiyor.
 - Yereldeki eski Codex V11 prototipi `arsiv/codex-v11` dalına arşivlendi (GitHub); main'e karışmadı.
 - Proje OneDrive altında: `node_modules` ve `.git` senkronla kilitlenme/yavaşlık yapabilir; OneDrive dışına taşıma önerildi (karar Oğuzkan'da).
+- Site derlemesi (`cikti/site/`) `file://` ile açılmaz (tuval piksel okuması); yerelde `python -m http.server -d cikti/site`. Tek dosya `sinyal09.html` dosyadan açılır.
+- WebKit/Firefox'ta (Playwright yapımları) kare çizimi 95–140 ms: oyun saati yavaşlar, tüm gece testi WebKit'te zaman aşımına düşer. Ayrıntı `docs/ONERI_MOTOR_KURGU.md` §5.
 - Windows'ta Python `python` komutuyla çağrılır (`python3` olmayabilir).
