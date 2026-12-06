@@ -1,5 +1,5 @@
 // Başsız oynanış testi: mantık katmanını tarayıcısız, zamanı elle ilerleterek baştan sona oynatır.
-// Üç yapay aday + Sahne 1/5 kombinasyon taraması. Çalıştır: node tests/basliksiz.js
+// Üç yapay aday + Sahne 1/5 kombinasyon taraması. Çalıştır: node tests/mantik_tum_gece.js
 'use strict';
 const path = require('path');
 const assert = require('assert');
@@ -97,6 +97,12 @@ async function sahne1(h, o) {
 }
 
 async function sahne2(h, o) {
+  // Ara sahne yemek odasında: Burak çağırır, aday yemek odasına yürür (zone 'yemek'), Hasan'ın çayı
+  if (h.scene() === 'ARA') {
+    assert.ok(h.flag('araCall'), 'ARA: Burak çağırdı');
+    await h.zone('yemek');
+    await h.zone('vardiya');
+  }
   if (h.scene() !== 'S2') { console.log(S9g().EventLog.events.slice(-8).map(e=>e.kind+' '+e.eventId+' '+JSON.stringify(e.data).slice(0,120)).join('\n'), S9g().Director.busy, S9g().State.s.ui); } assert.strictEqual(h.scene(), 'S2', 'S2 başladı');
   for (const who of o.talk || []) await h.act(who);
   if (o.radio) await h.act('telsiz');

@@ -1,0 +1,15 @@
+{
+  "name": "sinyal-09",
+  "private": true,
+  "description": "SİNYAL 09 · staj adayı değerlendirme oyunu (tarayıcı, piksel sanat)",
+  "scripts": {
+    "test": "node tests/mantik_tum_gece.js",
+    "test:tarayici": "python tests/tarayici_tum_gece.py",
+    "gom": "python tools/gorselleri_gom.py",
+    "build": "python tools/build.py --kucult"
+  },
+  "devDependencies": {
+    "prettier": "^3.6.0",
+    "terser": "^5.44.0"
+  }
+}

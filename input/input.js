@@ -1,71 +1,83 @@
-// Girdi bağdaştırıcıları: cihaz olaylarını komutlara çevirir. Mantık hangi cihazdan geldiğini bilmez.
-//   klavye  → moveDir · interact(odaktaki nesne) · advance · choose · panel close
-//   işaretçi → moveTo (tıklayıp yürüme) · moveTo + then:interact (nesneye tıklama) · advance · choose
-// İzometrik sürümde işaretçi bağdaştırıcısı zemin ışın testiyle değişir; komutlar aynı kalır.
-(function (S9) {
-  'use strict';
-  const { Cmd, State } = S9;
-  const Input = {};
-
-  Input.keyboard = {
+/* KURTARMA: yayındaki 30cfac9 sürümünden geri açıldı (yerel adlar sıkıştırıcıdan kalma); okunur adlar b465681 sürümüne bakılarak geri verilecek */
+!(function (e) {
+  "use strict";
+  const { Cmd: t, State: o } = e,
+    i = {};
+  ((i.keyboard = {
     keys: {},
-    attach(view) {
-      const map = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' };
-      const sendDir = () => {
-        const k = this.keys;
-        Cmd.dispatch({ type: 'moveDir', dx: (k.right ? 1 : 0) - (k.left ? 1 : 0), dy: (k.down ? 1 : 0) - (k.up ? 1 : 0) });
-      };
-      const on = (e, down) => {
-        const tag = e.target && e.target.tagName;
-        if ((tag === 'TEXTAREA' || tag === 'INPUT') && e.code !== 'Escape') return;
-        const k = map[e.code];
-        if (k) {
-          e.preventDefault();
-          if (State.s.ui.choice && down && (k === 'up' || k === 'down')) { S9.UI.choiceKey(k); return; }
-          if (this.keys[k] !== down) { this.keys[k] = down; sendDir(); }
-          return;
-        }
-        if (!down) return;
-        if (e.code === 'F9') { view.toggleDev(); e.preventDefault(); return; }
-        if (State.s.ui.choice) {
-          if (/^Digit[1-9]$/.test(e.code)) S9.UI.choiceKey(+e.code.slice(5));
-          else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE') S9.UI.choiceKey('ok');
-          e.preventDefault(); return;
-        }
-        if (e.code === 'Escape') { if (!S9.UI.closeOverlay()) S9.UI.closePanel(); return; }
-        if (e.code === 'KeyH' && !State.s.ui.panel) { S9.UI.toggleHistory(); return; }
-        if (e.code === 'Space' || e.code === 'KeyE' || e.code === 'Enter') {
-          e.preventDefault();
-          if (State.s.ui.dialog) { S9.UI.advance(); return; }   // telsiz repliği panel açıkken de ilerler
-          if (State.s.ui.panel) return;
-          if (view.focus) Cmd.dispatch({ type: 'interact', objectId: view.focus.id });
-        }
-      };
-      window.addEventListener('keydown', e => on(e, true));
-      window.addEventListener('keyup', e => on(e, false));
-      window.addEventListener('blur', () => { this.keys = {}; sendDir(); });
+    attach(i) {
+      const c = {
+          ArrowLeft: "left",
+          KeyA: "left",
+          ArrowRight: "right",
+          KeyD: "right",
+          ArrowUp: "up",
+          KeyW: "up",
+          ArrowDown: "down",
+          KeyS: "down",
+        },
+        d = () => {
+          const e = this.keys;
+          t.dispatch({
+            type: "moveDir",
+            dx: (e.right ? 1 : 0) - (e.left ? 1 : 0),
+            dy: (e.down ? 1 : 0) - (e.up ? 1 : 0),
+          });
+        },
+        n = (n, r) => {
+          const s = n.target && n.target.tagName;
+          if (("TEXTAREA" === s || "INPUT" === s) && "Escape" !== n.code) return;
+          const a = c[n.code];
+          if (a)
+            return (
+              n.preventDefault(),
+              o.s.ui.choice && r && ("up" === a || "down" === a)
+                ? void e.UI.choiceKey(a)
+                : void (this.keys[a] !== r && ((this.keys[a] = r), d()))
+            );
+          if (r) {
+            if ("F9" === n.code) return (i.toggleDev(), void n.preventDefault());
+            if (o.s.ui.choice)
+              return (
+                /^Digit[1-9]$/.test(n.code)
+                  ? e.UI.choiceKey(+n.code.slice(5))
+                  : ("Enter" !== n.code && "Space" !== n.code && "KeyE" !== n.code) || e.UI.choiceKey("ok"),
+                void n.preventDefault()
+              );
+            if ("Escape" !== n.code)
+              if ("KeyH" !== n.code || o.s.ui.panel) {
+                if ("Space" === n.code || "KeyE" === n.code || "Enter" === n.code) {
+                  if ((n.preventDefault(), o.s.ui.dialog)) return void e.UI.advance();
+                  if (o.s.ui.panel) return;
+                  i.focus && t.dispatch({ type: "interact", objectId: i.focus.id });
+                }
+              } else e.UI.toggleHistory();
+            else e.UI.closeOverlay() || e.UI.closePanel();
+          }
+        };
+      (window.addEventListener("keydown", (e) => n(e, !0)),
+        window.addEventListener("keyup", (e) => n(e, !1)),
+        window.addEventListener("blur", () => {
+          ((this.keys = {}), d());
+        }));
     },
-  };
-
-  Input.pointer = {
-    attach(view) {
-      view.cv.addEventListener('pointerdown', (e) => {
-        if (State.s.ui.dialog && !State.s.ui.choice) { S9.UI.advance(); return; }
-        if (view.locked()) return;
-        const w = view.screenToWorld(e.clientX, e.clientY);
-        const obj = view.objectAt(w.x, w.y);
-        if (obj) {
-          const near = Math.abs(obj.x - view.player.x) < obj.range;
-          const act = { type: 'interact', objectId: obj.id };
-          if (near) Cmd.dispatch(act);
-          else Cmd.dispatch({ type: 'moveTo', x: obj.x + (view.player.x < obj.x ? -8 : 8), y: view.player.y, then: act });
-        } else if (w.y > 150) {
-          Cmd.dispatch({ type: 'moveTo', x: w.x, y: S9.clamp(w.y, S9.FLOOR_BACK, S9.FLOOR_FRONT) });
-        }
-      });
-    },
-  };
-
-  S9.Input = Input;
+  }),
+    (i.pointer = {
+      attach(i) {
+        i.cv.addEventListener("pointerdown", (c) => {
+          if (o.s.ui.dialog && !o.s.ui.choice) return void e.UI.advance();
+          if (i.locked()) return;
+          const d = i.screenToWorld(c.clientX, c.clientY),
+            n = i.objectAt(d.x, d.y);
+          if (n) {
+            const e = Math.abs(n.x - i.player.x) < n.range,
+              o = { type: "interact", objectId: n.id };
+            e
+              ? t.dispatch(o)
+              : t.dispatch({ type: "moveTo", x: n.x + (i.player.x < n.x ? -8 : 8), y: i.player.y, then: o });
+          } else d.y > 150 && t.dispatch({ type: "moveTo", x: d.x, y: e.World.clampWalk(d.x, d.y) });
+        });
+      },
+    }),
+    (e.Input = i));
 })(window.S9);
-

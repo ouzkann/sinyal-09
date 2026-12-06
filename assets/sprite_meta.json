@@ -1,0 +1,250 @@
+{
+ "sira": [
+  "konsol",
+  "yemek",
+  "koridor",
+  "portre_hasan",
+  "portre_elif",
+  "hasan",
+  "elif",
+  "hucre",
+  "portre_burak",
+  "portre_selin",
+  "portre_player",
+  "burak",
+  "selin",
+  "vardiya_esya",
+  "vardiya",
+  "player"
+ ],
+ "karakterler": {
+  "elif": {
+   "frames": 16,
+   "w": 330,
+   "h": 480,
+   "pivotX": 132,
+   "fps": 9,
+   "heightU": 52,
+   "anims": {
+    "walk": [
+     0,
+     2,
+     3,
+     4,
+     6,
+     7
+    ],
+    "idle": [
+     8,
+     8,
+     8,
+     9,
+     8,
+     8,
+     9,
+     9
+    ],
+    "talk": [
+     10,
+     11
+    ],
+    "work": [
+     12,
+     13
+    ],
+    "hold": [
+     14
+    ],
+    "point": [
+     15
+    ],
+    "cross": [
+     8
+    ]
+   }
+  },
+  "hasan": {
+   "frames": 16,
+   "w": 330,
+   "h": 480,
+   "pivotX": 132,
+   "fps": 9,
+   "heightU": 50.4,
+   "anims": {
+    "walk": [
+     0,
+     2,
+     3,
+     4,
+     6,
+     7
+    ],
+    "idle": [
+     8,
+     8,
+     8,
+     9,
+     8,
+     8,
+     9,
+     9
+    ],
+    "talk": [
+     10,
+     11
+    ],
+    "work": [
+     12,
+     13
+    ],
+    "hold": [
+     14
+    ],
+    "point": [
+     15
+    ],
+    "cross": [
+     8
+    ]
+   }
+  },
+  "burak": {
+   "frames": 17,
+   "w": 330,
+   "h": 480,
+   "pivotX": 132,
+   "fps": 9,
+   "heightU": 52,
+   "anims": {
+    "walk": [
+     0,
+     2,
+     3,
+     4,
+     6,
+     7
+    ],
+    "idle": [
+     8,
+     8,
+     8,
+     9,
+     8,
+     8,
+     9,
+     9
+    ],
+    "talk": [
+     10,
+     11
+    ],
+    "work": [
+     12,
+     13
+    ],
+    "hold": [
+     14
+    ],
+    "point": [
+     15
+    ],
+    "cross": [
+     8
+    ],
+    "sleep": [
+     16
+    ]
+   }
+  },
+  "selin": {
+   "frames": 16,
+   "w": 330,
+   "h": 480,
+   "pivotX": 132,
+   "fps": 9,
+   "heightU": 52,
+   "anims": {
+    "walk": [
+     0,
+     2,
+     3,
+     4,
+     6,
+     7
+    ],
+    "idle": [
+     8,
+     8,
+     8,
+     9,
+     8,
+     8,
+     9,
+     9
+    ],
+    "talk": [
+     10,
+     11
+    ],
+    "work": [
+     12,
+     13
+    ],
+    "hold": [
+     14
+    ],
+    "point": [
+     15
+    ],
+    "cross": [
+     8
+    ]
+   }
+  },
+  "player": {
+   "frames": 16,
+   "w": 330,
+   "h": 480,
+   "pivotX": 132,
+   "fps": 9,
+   "heightU": 52,
+   "anims": {
+    "walk": [
+     0,
+     2,
+     3,
+     4,
+     6,
+     7
+    ],
+    "idle": [
+     8,
+     8,
+     8,
+     9,
+     8,
+     8,
+     9,
+     9
+    ],
+    "talk": [
+     10,
+     11
+    ],
+    "work": [
+     12,
+     13
+    ],
+    "hold": [
+     14
+    ],
+    "point": [
+     15
+    ],
+    "cross": [
+     8
+    ]
+   }
+  }
+ }
+}

@@ -1,188 +1,218 @@
-// Dünya: oda şeridi, kapılar, kamera, ışık geçişleri. Çizim sırası presenter.js render'da.
-(function (S9) {
-  'use strict';
-
-  const STRIPS = { A: ['vardiya', 'hucre'] };   // iki oda: vardiya ve hücre odası
-
-  const World = {
-    strip: 'A', camX: 0, camTarget: 0, rooms: {}, list: { A: [] }, doors: [], entities: [],
-    lighting: null, t: 0,
-  };
-
-  World.init = function (progress) {
-    let seed = 11;
-    for (const s in STRIPS) {
-      let x = 0;
-      STRIPS[s].forEach(id => {
-        const R = S9.ROOMS[id];
-        R.id = id; R.strip = s; R.x0 = x;
-        let L;
-        if (R.image) {
-          // üretilmiş arka plan oyun ızgarasında (1 piksel = 1 birim): karakterlerle aynı piksel boyunda görünür
-          L = S9.canvas(R.w, S9.H);
-          const im = S9.IMG[R.image];
-          if (im) { L.ctx.imageSmoothingEnabled = true; L.ctx.imageSmoothingQuality = 'high'; L.ctx.drawImage(im, 0, 0, R.w, S9.H); L.ctx.imageSmoothingEnabled = false; }
-          R.props && R.props(L.ctx, S9.rng(seed++ * 977));
-        } else {
-          L = S9.canvas(R.w, S9.H);
-          R.paint(L.ctx, S9.rng(seed++ * 977), R.w);
+/* KURTARMA: yayındaki 30cfac9 sürümünden geri açıldı (yerel adlar sıkıştırıcıdan kalma); okunur adlar b465681 sürümüne bakılarak geri verilecek */
+!(function (t) {
+  "use strict";
+  const i = { A: ["vardiya"], B: ["hucre"], C: ["koridor"], D: ["yemek"] },
+    o = {
+      strip: "A",
+      camX: 0,
+      camTarget: 0,
+      rooms: {},
+      list: { A: [], B: [], C: [], D: [] },
+      doors: [],
+      entities: [],
+      lighting: null,
+      t: 0,
+      init: function (o) {
+        let n = 11;
+        for (const s in i) {
+          let a = 0;
+          i[s].forEach((i) => {
+            const r = t.ROOMS[i];
+            let e;
+            if (((r.id = i), (r.strip = s), (r.x0 = a), r.image)) {
+              e = t.canvas(r.w, t.H);
+              const i = t.IMG[r.image];
+              (i &&
+                ((e.ctx.imageSmoothingEnabled = !0),
+                (e.ctx.imageSmoothingQuality = "high"),
+                e.ctx.drawImage(i, 0, 0, r.w, t.H),
+                (e.ctx.imageSmoothingEnabled = !1)),
+                r.props && r.props(e.ctx, t.rng(977 * n++)));
+            } else ((e = t.canvas(r.w, t.H)), r.paint(e.ctx, t.rng(977 * n++), r.w));
+            ((r.layer = e),
+              (r.baked = t.bakeLights(r.w, t.H, r.lights, r.ambient)),
+              (a += r.w),
+              this.list[s].push(r),
+              (this.rooms[i] = r),
+              o && o(i));
+          });
         }
-        R.layer = L;
-        R.baked = S9.bakeLights(R.w, S9.H, R.lights, R.ambient);
-        x += R.w;
-        this.list[s].push(R);
-        this.rooms[id] = R;
-        progress && progress(id);
-      });
-    }
-    this.lighting = new S9.Lighting();
-    // kapılar: iki oda arasındaki yan duvarda (S9.Depth çizer). x+22 = sınır, hareket ve açılma buna göre.
-    // kapı kilidi mantıktan okunur (S9.Director.canPass); görüntü kendi karar vermez
-    const NAMES = { vardiya: 'VARDİYA', hucre: 'HÜCRE' };   // tabela hikâyedeki adı gösterir
-    const mk = (fromId, toId, logicTo) => {
-      const R = this.rooms[fromId], X = R.x0 + R.w;
-      this.doors.push({ strip: R.strip, X, x: X - 22, open: 0, from: fromId, to: toId, labelTo: NAMES[toId], labelFrom: NAMES[fromId],
-        locked: () => !S9.Director.canPass(fromId, logicTo || toId) });
+        this.lighting = new t.Lighting();
+      },
+      img: function (i) {
+        const o = this._imgs || (this._imgs = {});
+        if (!o[i] && t.IMAGES[i]) {
+          const n = new Image();
+          ((n.src = t.IMAGES[i]), (o[i] = n));
+        }
+        return o[i] && o[i].complete ? o[i] : null;
+      },
+      goRoom: function (t) {
+        const i = this.rooms[t];
+        ((this.strip = i.strip), (this.camX = this.camTarget = i.x0 - (i.camExtraL || 0)));
+      },
+      stripWidth: function (t) {
+        const i = this.list[t || this.strip],
+          o = i[i.length - 1];
+        return o.x0 + o.w;
+      },
+      roomAt: function (t, i) {
+        const o = this.list[i || this.strip];
+        for (const i of o) if (t >= i.x0 && t < i.x0 + i.w) return i;
+        return o[o.length - 1];
+      },
+      floorBack: function (i, o) {
+        const n = this.roomAt(i, o ?? this.strip);
+        if (!n || !n.inner) return t.FLOOR_BACK;
+        const s = i - n.x0,
+          a = n.inner;
+        for (const [t, i, o] of a.zones) if (s >= t && s <= i) return o;
+        return t.FLOOR_BACK;
+      },
+      clampWalk: function (i, o) {
+        return t.clamp(o, this.floorBack(i), t.FLOOR_FRONT);
+      },
+      blockX: function (i, o, n) {
+        const s = this.list[this.strip],
+          a = s[0],
+          r = s[s.length - 1];
+        let e = a.x0 + (a.walk ? a.walk[0] : 24),
+          c = r.x0 + (r.walk ? r.walk[1] : r.w - 24);
+        for (const t of this.doors) {
+          if (t.strip !== this.strip) continue;
+          const o = t.x + 22;
+          (t.open > 0.8 && !t.locked(n)) || (i <= o ? (c = Math.min(c, o - 12)) : (e = Math.max(e, o + 12)));
+        }
+        return t.clamp(o, e, c);
+      },
+      updateDoors: function (i, o, n) {
+        for (const s of this.doors) {
+          if (s.strip !== this.strip) continue;
+          const a = Math.abs(o.x - (s.x + 22)) < 44 && !s.locked(n),
+            r = t.View.npcs.some(
+              (t) => t.visible && t.strip === this.strip && Math.abs(t.x - (s.x + 22)) < 34,
+            ),
+            e = a || r ? 1 : 0;
+          if (
+            (e !== s.want && ((s.want = e), (s.wait = e ? 0.45 : 0), e && t.audio && t.audio.ui()),
+            s.wait > 0)
+          ) {
+            ((s.wait -= i), (s.state = "unlock"));
+            continue;
+          }
+          const c = s.open;
+          ((s.vel = t.clamp((s.vel || 0) + (e ? 1 : -1) * i * 3.2, -1.4, 1.1)),
+            (s.open = t.clamp(s.open + s.vel * i, 0, 1)),
+            (0 !== s.open && 1 !== s.open) || (s.vel = 0));
+          const h = s.open !== c;
+          (!h || (0 !== c && 1 !== c) || (t.audio && t.audio.door(), 0 === c && (s.dust = 1)),
+            !h && s.wasMoving && t.audio && t.audio.thunk(),
+            (s.wasMoving = h),
+            (s.moving = h),
+            (s.dust = Math.max(0, (s.dust || 0) - 0.9 * i)),
+            (s.state = s.locked(n)
+              ? "locked"
+              : h
+                ? e
+                  ? "opening"
+                  : "closing"
+                : s.open > 0.99
+                  ? "open"
+                  : "idle"));
+        }
+      },
+      updateCamera: function (i, o) {
+        const n = this.roomAt(o),
+          s = t.Depth.CAM_EXTRA,
+          a = null == n.camExtraL ? s : n.camExtraL,
+          r = null == n.camExtraR ? s : n.camExtraR,
+          e = t.clamp(o - t.W / 2, n.x0 - a, n.x0 + n.w - t.W + r);
+        ((this.camTarget = e),
+          (this.camX += (e - this.camX) * Math.min(1, 4.2 * i)),
+          Math.abs(e - this.camX) < 0.3 && (this.camX = e));
+      },
+      drawRoomsBack: function (i, o) {
+        const n = Math.round(this.camX),
+          s = this.list[this.strip],
+          a = s[0],
+          r = s[s.length - 1];
+        (i.drawImage(a.layer.c, a.x0 - a.w - n, 0, a.w, t.H),
+          i.drawImage(r.layer.c, r.x0 + r.w - n, 0, r.w, t.H));
+        for (const a of s) {
+          const s = a.x0 - n;
+          s > t.W || s + a.w < 0 || (i.drawImage(a.layer.c, s, 0, a.w, t.H), a.dyn && a.dyn(i, this.t, s, o));
+        }
+        (t.Depth.drawFloorLines(i, s, n), t.Depth.drawUnderframe(i, s, n));
+      },
+      drawRoomsOver: function (t) {
+        const i = Math.round(this.camX);
+        for (const o of this.list[this.strip]) o.over && o.over(t, o.x0 - i);
+      },
+      overY: function () {
+        const t = this.list[this.strip].find((t) => t.over);
+        return t ? t.overY : null;
+      },
+      lightRooms: function (i, o, n) {
+        const s = Math.round(this.camX),
+          a = this.list[this.strip];
+        if (n) {
+          const a = (n.dynLights ? n.dynLights(i, this.t) : []).map((t) =>
+            Object.assign({}, t, { x: t.x + n.x0 }),
+          );
+          return void o(n, s, a, 0, t.W);
+        }
+        const r = (i) => {
+          const o = t.Depth.geom({ X: i }, s);
+          return "left" === o.side ? t.Depth.front(o.xR) : "right" === o.side ? t.Depth.front(o.xL) : i - s;
+        };
+        a.forEach((n, e) => {
+          const c = 0 === e ? 0 : Math.max(0, Math.round(r(n.x0))),
+            h = e === a.length - 1 ? t.W : Math.min(t.W, Math.round(r(n.x0 + n.w)));
+          if (h <= c) return;
+          const l = (n.dynLights ? n.dynLights(i, this.t) : []).map((t) =>
+            Object.assign({}, t, { x: t.x + n.x0 }),
+          );
+          o(n, s, l, c, h);
+        });
+      },
+      drawLighting: function (i, o, n, s) {
+        const a = this.lighting;
+        this.lightRooms(
+          o,
+          (o, s, r, e, c) => {
+            (i.save(),
+              i.beginPath(),
+              i.rect(e, 0, c - e, t.H),
+              i.clip(),
+              (o.image && "bg" === n) ||
+                ("glow" === n
+                  ? ((i.globalCompositeOperation = "lighter"), i.drawImage(a.glowBuf(o, s, r), 0, 0))
+                  : ((i.globalCompositeOperation = "multiply"), i.drawImage(a.mulBuf(o, s, r), 0, 0))),
+              i.restore());
+          },
+          s,
+        );
+      },
+      drawFrontLit: function (i, o, n, s) {
+        this.front ||
+          ((this.front = t.canvas(t.W * t.RES, t.H * t.RES)),
+          (this.frontLit = t.canvas(t.W * t.RES, t.H * t.RES)),
+          [this.front.ctx, this.frontLit.ctx].forEach((i) => {
+            (i.setTransform(t.RES, 0, 0, t.RES, 0, 0), (i.imageSmoothingEnabled = !1));
+          }));
+        const a = this.front.ctx,
+          r = this.frontLit.ctx;
+        (a.clearRect(0, 0, t.W, t.H),
+          n(a),
+          (r.globalCompositeOperation = "source-over"),
+          r.clearRect(0, 0, t.W, t.H),
+          r.drawImage(this.front.c, 0, 0, t.W, t.H),
+          this.drawLighting(r, o, "front", s),
+          (r.globalCompositeOperation = "destination-in"),
+          r.drawImage(this.front.c, 0, 0, t.W, t.H),
+          (r.globalCompositeOperation = "source-over"),
+          i.drawImage(this.frontLit.c, 0, 0, t.W, t.H));
+      },
     };
-    mk('vardiya', 'hucre');   // kilit mantıktaki vardiya↔hücre geçişinden okunur
-  };
-
-  World.stripWidth = function (s) { const L = this.list[s || this.strip]; const last = L[L.length - 1]; return last.x0 + last.w; };
-  World.roomAt = function (x, s) {
-    const L = this.list[s || this.strip];
-    for (const R of L) if (x >= R.x0 && x < R.x0 + R.w) return R;
-    return L[L.length - 1];
-  };
-
-  // Hareket sınırı: kapalı kapılar ve kat sonu duvarları geçilmez.
-  World.blockX = function (fromX, toX, st) {
-    const L = this.list[this.strip];
-    let minX = L[0].x0 + 24, maxX = this.stripWidth() - 24;
-    for (const d of this.doors) {
-      if (d.strip !== this.strip) continue;
-      const bx = d.x + 22; // kapı ortası
-      const passable = d.open > 0.8 && !d.locked(st);
-      if (!passable) {
-        if (fromX <= bx) maxX = Math.min(maxX, bx - 12);
-        else minX = Math.max(minX, bx + 12);
-      }
-    }
-    return S9.clamp(toX, minX, maxX);
-  };
-
-  // Kapı: kilitliyken kırmızı lamba. Biri yaklaşınca amber yanıp söner, kilit açılır (kısa bekleme),
-  // lamba yeşile döner ve ağır kanatlar yavaş başlayıp hızlanarak açılır; uzaklaşınca amber yanarak kapanır.
-  // Yalnız görüntü: kilidin kendisi mantıktan okunur (d.locked).
-  World.updateDoors = function (dt, player, st) {
-    for (const d of this.doors) {
-      if (d.strip !== this.strip) continue;
-      const near = Math.abs(player.x - (d.x + 22)) < 44 && !d.locked(st);
-      const npcNear = S9.View.npcs.some(e => e.visible && e.strip === this.strip && Math.abs(e.x - (d.x + 22)) < 34);
-      const want = near || npcNear ? 1 : 0;
-      if (want !== d.want) { d.want = want; d.wait = want ? 0.45 : 0; if (want) S9.audio && S9.audio.ui(); }
-      if (d.wait > 0) { d.wait -= dt; d.state = 'unlock'; continue; }      // kilit açılıyor: amber yanıp söner
-      const before = d.open;
-      d.vel = S9.clamp((d.vel || 0) + (want ? 1 : -1) * dt * 3.2, -1.4, 1.1);  // ağır: yavaş başlar, hızlanır
-      d.open = S9.clamp(d.open + d.vel * dt, 0, 1);
-      if (d.open === 0 || d.open === 1) d.vel = 0;
-      const moving = d.open !== before;
-      if (moving && (before === 0 || before === 1)) { S9.audio && S9.audio.door(); if (before === 0) d.dust = 1; }
-      if (!moving && d.wasMoving) S9.audio && S9.audio.thunk();
-      d.wasMoving = moving; d.moving = moving;
-      d.dust = Math.max(0, (d.dust || 0) - dt * 0.9);
-      d.state = d.locked(st) ? 'locked' : moving ? (want ? 'opening' : 'closing') : d.open > 0.99 ? 'open' : 'idle';
-    }
-  };
-
-  World.updateCamera = function (dt, focusX) {
-    const R = this.roomAt(focusX);
-    const E = S9.Depth.CAM_EXTRA; // yan duvar ve kapısı görünsün diye oda kenarını biraz aşar
-    const eL = R.camExtraL == null ? E : R.camExtraL, eR = R.camExtraR == null ? E : R.camExtraR;
-    const want = S9.clamp(focusX - S9.W / 2, R.x0 - eL, R.x0 + R.w - S9.W + eR);
-    this.camTarget = want;
-    this.camX += (want - this.camX) * Math.min(1, dt * 4.2);
-    if (Math.abs(want - this.camX) < 0.3) this.camX = want;
-  };
-
-  World.drawRoomsBack = function (g, st) {
-    const camX = Math.round(this.camX);
-    const L = this.list[this.strip], first = L[0], last = L[L.length - 1];
-    // kat uçlarının ötesi: yan duvarın altında ve üstünde zemin/tavan devam etsin diye odanın kopyası
-    g.drawImage(first.layer.c, first.x0 - first.w - camX, 0, first.w, S9.H);
-    g.drawImage(last.layer.c, last.x0 + last.w - camX, 0, last.w, S9.H);
-    for (const R of L) {
-      const ox = R.x0 - camX;
-      if (ox > S9.W || ox + R.w < 0) continue;
-      g.drawImage(R.layer.c, ox, 0, R.w, S9.H);
-      R.dyn && R.dyn(g, this.t, ox, st);
-    }
-    S9.Depth.drawFloorLines(g, L, camX);
-    S9.Depth.drawUnderframe(g, L, camX);
-  };
-
-  // Işık üç geçişte uygulanır:
-  //   'bg'   : oda yüzeyi (yön katmanlı pişirme), arka plan çizildikten sonra çarpılır,
-  //   'front': karakterler ve yan duvarlar ayrı bir katmanda düz ışıkla çarpılır,
-  //   'glow' : lamba parıltıları her şeyin üstüne eklenir.
-  World.lightRooms = function (st, fn, only) {
-    const camX = Math.round(this.camX), L = this.list[this.strip];
-    if (only) { // tek bir odanın ışığı bütün ekrana
-      const dyn = (only.dynLights ? only.dynLights(st, this.t) : []).map(Lt => Object.assign({}, Lt, { x: Lt.x + only.x0 }));
-      fn(only, camX, dyn, 0, S9.W); return;
-    }
-    // iki odanın ışık sınırı ekranda düz bir çizgi değil, aradaki duvarın ön kesitidir:
-    // geçiş duvarın arkasında kalır, duvarın üstünde ve altında ışık basamağı görünmez
-    const edge = (X) => {
-      const gm = S9.Depth.geom({ X }, camX);
-      return gm.side === 'left' ? S9.Depth.front(gm.xR) : gm.side === 'right' ? S9.Depth.front(gm.xL) : X - camX;
-    };
-    L.forEach((R, i) => {
-      // kat uçlarındaki odalar ekran kenarına kadar uzanır (ötesindeki kopya da aydınlansın)
-      const x0 = i === 0 ? 0 : Math.max(0, Math.round(edge(R.x0))), x1 = i === L.length - 1 ? S9.W : Math.min(S9.W, Math.round(edge(R.x0 + R.w)));
-      if (x1 <= x0) return;
-      const dyn = (R.dynLights ? R.dynLights(st, this.t) : []).map(Lt => Object.assign({}, Lt, { x: Lt.x + R.x0 }));
-      fn(R, camX, dyn, x0, x1);
-    });
-  };
-
-  World.drawLighting = function (g, st, mode, only) {
-    const lt = this.lighting;
-    this.lightRooms(st, (R, camX, dyn, x0, x1) => {
-      g.save(); g.beginPath(); g.rect(x0, 0, x1 - x0, S9.H); g.clip();
-      if (R.image && mode === 'bg') {
-        // üretilmiş görselin ışığı kendi içinde: yalnızca hikâyedeki karartma uygulanır
-      } else if (mode === 'glow') {
-        g.globalCompositeOperation = 'lighter';
-        g.drawImage(lt.glowBuf(R, camX, dyn), 0, 0);
-      } else {
-        g.globalCompositeOperation = 'multiply';
-        g.drawImage(lt.mulBuf(R, camX, dyn), 0, 0);
-      }
-      g.restore();
-    }, only);
-  };
-
-  // Ön katman: verilen çizim fonksiyonu saydam bir katmana çizilir, düz ışıkla çarpılır ve
-  // yalnızca çizilen pikseller ana tuvale aktarılır (karakterlerin arkası görünmez).
-  World.drawFrontLit = function (g, st, draw, only) {
-    if (!this.front) {
-      this.front = S9.canvas(S9.W * S9.RES, S9.H * S9.RES); this.frontLit = S9.canvas(S9.W * S9.RES, S9.H * S9.RES);
-      [this.front.ctx, this.frontLit.ctx].forEach(c => { c.setTransform(S9.RES, 0, 0, S9.RES, 0, 0); c.imageSmoothingEnabled = false; });
-    }
-    const A = this.front.ctx, B = this.frontLit.ctx;
-    A.clearRect(0, 0, S9.W, S9.H);
-    draw(A);
-    B.globalCompositeOperation = 'source-over';
-    B.clearRect(0, 0, S9.W, S9.H);
-    B.drawImage(this.front.c, 0, 0, S9.W, S9.H);
-    this.drawLighting(B, st, 'front', only);
-    B.globalCompositeOperation = 'destination-in';
-    B.drawImage(this.front.c, 0, 0, S9.W, S9.H);
-    B.globalCompositeOperation = 'source-over';
-    g.drawImage(this.frontLit.c, 0, 0, S9.W, S9.H);
-  };
-
-  World.STRIPS = STRIPS;
-  S9.World = World;
+  ((o.STRIPS = i), (t.World = o));
 })(window.S9);
-

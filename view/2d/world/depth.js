@@ -1,340 +1,386 @@
-// Derinlik katmanı. Oda boyamaları arka duvar düzleminde durur; bu dosya önlerine
-// tek kaçış noktalı (ekran ortası) bir perspektif kurar:
-//   - zemin ek yerleri kameraya doğru açılır, zeminin altındaki taşıyıcılar önde olduğu için
-//     daha hızlı kayar (paralaks),
-//   - odalar arasında ve kat uçlarında kalın yan duvarlar durur; odalar arası geçiş bu yan
-//     duvarlardaki kapılardan yürünerek yapılır. Duvarın hangi yüzü görünür, kamera nereye
-//     baktığına göre her karede hesaplanır.
-// Yalnızca çizim yapar; kapının açık/kilitli olduğunu mantıktan (World.doors) okur.
-(function (S9) {
-  'use strict';
-  const P = S9.PAL, p = S9.paint;
-
-  const D = S9.Depth = {
-    VPX: 256, VPY: 120,   // kaçış noktası (ekran)
-    KF: 1.5,              // ön düzlemin (zeminin ön kenarı) arka duvara göre büyüklüğü
-    CEIL: 37, FLOOR: 200, // arka duvarın tavan ve zemin çizgisi
-    T: 16,                // yan duvar kalınlığı (arka düzlemde)
-    U0: 0.3, U1: 0.9,     // kapı açıklığının derinlik aralığı (0 arka, 1 ön)
-    DTOP: 104,            // kapının üst kenarı (arka düzlem ölçüsünde)
-    CAM_EXTRA: 100,       // kamera oda kenarını bu kadar aşabilir: yan duvar ve kapı görünsün
-  };
-
-  // Oda geometrisi: üretilmiş görselli odaların zemin çizgisi farklıdır (room.depth).
-  const BASE = { CEIL: 37, FLOOR: 200, KF: 1.5 };
-  D.use = function (R) { Object.assign(D, BASE, (R && R.depth) || {}); };
-  // ayağı y'de duran bir karakterin derinliğe göre büyüklüğü (yürüme bandının ortası = 1)
-  D.actorScale = function (R, y) {
-    D.use(R);
-    const front = D.VPY + (D.FLOOR - D.VPY) * D.KF;
-    const u = S9.clamp((y - D.FLOOR) / (front - D.FLOOR), 0, 1);
-    const mid = ((S9.FLOOR_BACK + S9.FLOOR_FRONT) / 2 - D.FLOOR) / (front - D.FLOOR);
-    // actorBase: üretilmiş görselli odalarda insan boyu görselin ölçeğine uyar (referansta ~100 birim)
-    const s = D.k(u) / D.k(mid) * ((R && R.actorBase) || 1);
-    D.use(null);
-    return s;
-  };
-  D.front = (xb) => D.VPX + (xb - D.VPX) * D.KF;
-  D.k = (u) => 1 + (D.KF - 1) * u;
-  D.y = (yb, u) => D.VPY + (yb - D.VPY) * D.k(u);
-
-  // ---------------------------------------------------------------- zemin ve taşıyıcılar
-  // Arka plana (ışıktan önce) çizilir; oda ışığı bunları da aydınlatır.
-  D.drawFloorLines = function (g, list, camX) {
-    for (const R of list) {
-      const ox = R.x0 - camX;
-      if (R.image || ox > S9.W + 200 || ox + R.w < -200) continue; // üretilmiş görselin kendi zemini var
-      for (let lx = 0; lx <= R.w; lx += 64) {
-        const xb = ox + lx, xf = D.front(xb);
-        if (Math.max(xb, xf) < -2 || Math.min(xb, xf) > S9.W + 2) continue;
-        g.globalAlpha = 0.55;
-        p.line(g, xb, D.FLOOR, xf, 240, 1, P.ink);
-        g.globalAlpha = 1;
-        // perçinler ek yerinin hemen yanında, derinlikle aralanır
-        for (const u of [0.12, 0.36, 0.6, 0.84]) {
-          const x = xb + (xf - xb) * u + 3 * D.k(u), y = D.y(D.FLOOR, u);
-          p.px(g, Math.round(x), Math.round(y), '#4a5668');
+/* KURTARMA: yayındaki 30cfac9 sürümünden geri açıldı (yerel adlar sıkıştırıcıdan kalma); okunur adlar b465681 sürümüne bakılarak geri verilecek */
+!(function (t) {
+  "use strict";
+  const o = t.PAL,
+    n = t.paint,
+    e = (t.Depth = {
+      VPX: 256,
+      VPY: 120,
+      KF: 1.5,
+      CEIL: 37,
+      FLOOR: 200,
+      T: 16,
+      U0: 0.3,
+      U1: 0.9,
+      DTOP: 104,
+      CAM_EXTRA: 100,
+    }),
+    a = { CEIL: 37, FLOOR: 200, KF: 1.5 };
+  function r(n) {
+    return t.shade(o.steel2, 0.78 + 0.42 * n);
+  }
+  ((e.use = function (t) {
+    Object.assign(e, a, (t && t.depth) || {});
+  }),
+    (e.actorScale = function (o, n) {
+      const a = n;
+      (o && o.inner && o.inner.flatY && (n = Math.max(n, o.inner.flatY)), e.use(o));
+      const r = e.VPY + (e.FLOOR - e.VPY) * e.KF,
+        s = t.clamp((n - e.FLOOR) / (r - e.FLOOR), 0, 1),
+        h = ((t.FLOOR_BACK + t.FLOOR_FRONT) / 2 - e.FLOOR) / (r - e.FLOOR),
+        l = (e.k(s) / e.k(h)) * ((o && o.actorBase) || 1),
+        c = o && o.inner && a < e.FLOOR ? Math.max(0.6, (a - o.inner.vpY) / (e.FLOOR - o.inner.vpY)) : 1;
+      return (e.use(null), l * c);
+    }),
+    (e.front = (t) => e.VPX + (t - e.VPX) * e.KF),
+    (e.k = (t) => 1 + (e.KF - 1) * t),
+    (e.y = (t, o) => e.VPY + (t - e.VPY) * e.k(o)),
+    (e.drawFloorLines = function (a, r, s) {
+      for (const h of r) {
+        const r = h.x0 - s;
+        if (!(h.image || r > t.W + 200 || r + h.w < -200))
+          for (let s = 0; s <= h.w; s += 64) {
+            const h = r + s,
+              l = e.front(h);
+            if (!(Math.max(h, l) < -2 || Math.min(h, l) > t.W + 2)) {
+              ((a.globalAlpha = 0.55), n.line(a, h, e.FLOOR, l, 240, 1, o.ink), (a.globalAlpha = 1));
+              for (const t of [0.12, 0.36, 0.6, 0.84]) {
+                const o = h + (l - h) * t + 3 * e.k(t),
+                  r = e.y(e.FLOOR, t);
+                n.px(a, Math.round(o), Math.round(r), "#4a5668");
+              }
+            }
+          }
+      }
+    }),
+    (e.drawUnderframe = function (a, r, s) {
+      const h = r[0],
+        l = r[r.length - 1];
+      for (let r = h.x0 - 240 + 30; r < l.x0 + l.w + 240; r += 120) {
+        const h = Math.round(e.front(r - s));
+        if (h < -120 || h > t.W + 120) continue;
+        const l = 21;
+        (n.rect(a, h, 252, l, 36, o.steel1),
+          n.rect(a, h, 252, 1, 36, o.steel3),
+          n.rect(a, h + l - 1, 252, 1, 36, o.ink),
+          n.line(a, h + l, 258, h + l + 69, 300, 2, o.night),
+          n.line(a, h, 258, h - 69, 300, 2, o.night));
+      }
+    }),
+    (e.walls = function (t) {
+      const o = [];
+      for (const n of t.doors) n.strip === t.strip && o.push({ X: n.X, door: n });
+      const n = t.list[t.strip],
+        e = n[0],
+        a = n[n.length - 1];
+      return (o.push({ X: e.x0, end: "L" }), o.push({ X: a.x0 + a.w, end: "R" }), o);
+    }));
+  const s = "#d6a53a",
+    h = "#17161a";
+  function l(n, a, r, l) {
+    const c = e.DTOP;
+    if (n > 0.965) return "#0b0d12";
+    if (n > 0.84) return Math.floor(0.5 * a + 18 * n) % 4 < 2 ? s : h;
+    if (n < 0.05) return t.shade(o.steel2, 0.8 * l);
+    if (a > e.FLOOR - 12)
+      return a > e.FLOOR - 12 && a < e.FLOOR - 11
+        ? t.shade(o.steel6, l)
+        : Math.abs(n - 0.15) < 0.03 || Math.abs(n - 0.7) < 0.03
+          ? Math.round(a) % 6 == 0
+            ? t.shade(o.steel6, l)
+            : t.shade(o.steel2, l)
+          : t.shade(o.steel2, 0.95 * l);
+    if (n > 0.28 && n < 0.74 && a > c + 15 && a < c + 33) {
+      if (a < c + 16.5 || a > c + 31.5 || n < 0.3 || n > 0.72) return t.shade(o.steel1, l);
+      return (0.06 * (a - c) + n) % 0.5 < 0.05 ? "#5d7a94" : t.shade("#1d2b3a", 0.9 + 0.2 * (n - 0.28));
+    }
+    for (const n of [c + 9, c + 44, c + 66]) {
+      if (a >= n && a < n + 1.2) return t.shade(o.steel5, 1.05 * l);
+      if (a >= n + 1.2 && a < n + 2.6) return t.shade(o.steel1, l);
+    }
+    return Math.abs(n - 0.1) < 0.025 && Math.round(a) % 11 == 0
+      ? t.shade(o.steel6, l)
+      : t.shade(o.steel4, l * (0.9 + 0.12 * Math.sin(3.1 * n)));
+  }
+  function c(o, a, r, s, h, c) {
+    const d = t.World.t || 0,
+      i = e.k(r),
+      f = t.smooth(c.open || 0),
+      u = (e.U0 + e.U1) / 2,
+      M = (e.U1 - e.U0) / 2,
+      O = 0.55 * f;
+    for (let r = s; r < h; r++) {
+      const s = e.VPY + (r - e.VPY) / i,
+        h = s > e.FLOOR - 14 ? (s - (e.FLOOR - 14)) / 14 : 0;
+      n.px(o, a, r, t.mix("#080b10", "#6fa9bd", t.clamp(O * (0.35 + 0.65 * h) + 0.18 * O, 0, 0.75)));
+    }
+    let m = -1;
+    if (
+      (r < u && r < e.U0 + M * (1 - f)
+        ? (m = (r - (e.U0 - M * f)) / M)
+        : r >= u && r > e.U1 - M * (1 - f) && (m = (e.U1 + M * f - r) / M),
+      m < 0)
+    )
+      return;
+    const x = c.moving && Math.floor(26 * d) % 2 ? 1 : 0,
+      p = 1.05 + 0.4 * r;
+    for (let r = s; r < h; r++) {
+      const s = e.VPY + (r - e.VPY) / i + 0.6 * x;
+      n.px(o, a, r, l(t.clamp(m, 0, 1), s, 0, p));
+    }
+  }
+  function d(a, r, l, c, d, f) {
+    const u = t.World.t || 0,
+      M = (t) => r + l * t;
+    for (const [s, h] of [
+      [e.U0 - 0.045, e.U0],
+      [e.U1, e.U1 + 0.045],
+    ]) {
+      const c = Math.round(Math.min(M(s), M(h))),
+        d = Math.round(Math.max(M(s), M(h)));
+      for (let h = c; h <= d; h++) {
+        const i = l ? t.clamp((h - r) / l, 0, 1) : s,
+          f = Math.round(e.y(e.DTOP - 5, i)),
+          u = Math.round(e.y(e.FLOOR, i)),
+          M = s < e.U0 ? h === (l > 0 ? d : c) : h === (l > 0 ? c : d);
+        (n.rect(a, h, f, 1, u - f, M ? o.ink : t.shade(o.steel5, 0.85 + 0.3 * i)), n.px(a, h, f, o.steel6));
+      }
+    }
+    const O = Math.round(M(e.U0 - 0.045)),
+      m = Math.round(M(e.U1 + 0.045));
+    for (let c = Math.min(O, m); c <= Math.max(O, m); c++) {
+      const d = l ? t.clamp((c - r) / l, 0, 1) : 0.5,
+        i = Math.round(e.y(e.DTOP - 6, d)),
+        f = Math.round(e.y(e.DTOP, d));
+      for (let t = i; t < f; t++) n.px(a, c, t, t === i ? o.steel6 : Math.floor(0.5 * c + t) % 4 < 2 ? s : h);
+      n.px(a, c, f, o.ink);
+    }
+    const x = (e.U0 + e.U1) / 2,
+      p = c.state || "idle",
+      L = Math.floor(6 * u) % 2 == 0,
+      g =
+        "locked" === p
+          ? "#d8483a"
+          : "unlock" === p || "closing" === p
+            ? L
+              ? "#ffb347"
+              : "#8a5a1c"
+            : "opening" === p || "open" === p
+              ? "#56e08f"
+              : "#c48a2e",
+      R = "idle" !== p && !(!1 === L && ("unlock" === p || "closing" === p)),
+      F = Math.min(0.22, 6.6 / Math.max(1, Math.abs(l))),
+      U = x - F,
+      b = x + F,
+      P = Math.round(Math.min(M(U), M(b))),
+      y = Math.round(Math.max(M(U), M(b)));
+    for (let s = P; s < y; s++) {
+      const h = (s + 0.5 - r) / l,
+        c = (h - U) / (b - U),
+        d = Math.round(e.y(e.DTOP - 13, h)),
+        i = Math.round(e.y(e.DTOP - 6, h)),
+        f = i - d;
+      if (
+        (R &&
+          ((a.globalAlpha = 0.16),
+          n.rect(a, s, d - 3, 1, f + 6, g),
+          (a.globalAlpha = 0.22),
+          n.rect(a, s, d - 1, 1, f + 2, g),
+          (a.globalAlpha = 1)),
+        n.rect(a, s, d, 1, f, o.steel1),
+        n.px(a, s, d, o.steel5),
+        n.px(a, s, i - 1, o.ink),
+        c > 0.18 && c < 0.82 && f >= 4)
+      ) {
+        const o = d + Math.round(0.3 * f),
+          e = d + Math.round(0.72 * f);
+        (n.rect(a, s, o, 1, Math.max(1, e - o), g), c < 0.36 && n.px(a, s, o, t.mix(g, "#ffffff", 0.6)));
+      }
+    }
+    if (R) {
+      const o = Math.round(M(b + 1.6 * F)),
+        s = Math.round(M(b));
+      for (let h = Math.min(s, o); h < Math.max(s, o); h++) {
+        const o = (h + 0.5 - r) / l,
+          s = 1 - Math.abs((o - b) / (1.6 * F));
+        ((a.globalAlpha = 0.12 * t.clamp(s, 0, 1)),
+          n.rect(
+            a,
+            h,
+            Math.round(e.y(e.DTOP - 14, o)),
+            1,
+            Math.round(e.y(e.DTOP - 5, o) - e.y(e.DTOP - 14, o)),
+            g,
+          ));
+      }
+      a.globalAlpha = 1;
+    }
+    const T = t.smooth(c.open || 0);
+    if (T > 0.02) {
+      const t = M(e.U0),
+        o = M(e.U1),
+        n = e.y(e.FLOOR, e.U0),
+        r = e.y(e.FLOOR, e.U1),
+        s = Math.sign(l || 1);
+      for (let e = 0; e < 4; e++) {
+        const h = (e + 1) / 4;
+        ((a.globalAlpha = 0.13 * T * (1 - 0.6 * h)),
+          (a.fillStyle = "#8fd0e6"),
+          a.beginPath(),
+          a.moveTo(t, n),
+          a.lineTo(o, r),
+          a.lineTo(o - 28 * s * h, r + 14 * h),
+          a.lineTo(t - 18 * s * h, n + 12 * h),
+          a.closePath(),
+          a.fill());
+      }
+      a.globalAlpha = 1;
+    }
+    for (
+      let s = Math.min(Math.round(M(e.U0)), Math.round(M(e.U1)));
+      s <= Math.max(Math.round(M(e.U0)), Math.round(M(e.U1)));
+      s++
+    ) {
+      const h = l ? t.clamp((s - r) / l, 0, 1) : 0.5;
+      n.px(a, s, Math.round(e.y(e.FLOOR, h)) - 1, o.steel6);
+    }
+    if (c.dust > 0)
+      for (let t = 0; t < 14; t++) {
+        const o = (0.618 * t) % 1,
+          r = 1 - c.dust,
+          s = e.U0 + (e.U1 - e.U0) * o,
+          h = Math.round(M(s) + 10 * (o - 0.5) * r * Math.sign(l || 1)),
+          d = Math.round(e.y(e.FLOOR - 2 - r * (6 + ((0.37 * t) % 1) * 8), s));
+        ((a.globalAlpha = 0.55 * c.dust), n.px(a, h, d, "#b9c3cf"), (a.globalAlpha = 1));
+      }
+    f &&
+      (function (a, r, s, h, l) {
+        let c = i[h];
+        if (!c) {
+          const e = n.textWidth(h) + 6,
+            a = t.canvas(e, 11);
+          ((a.ctx.imageSmoothingEnabled = !1),
+            n.sign(a.ctx, 0, 0, h, { bg: o.steel1, fg: o.frost }),
+            (c = i[h] = { c: a.c, w: e }));
         }
-      }
-    }
-  };
-
-  // Zeminin altındaki taşıyıcı yapı: ön düzlemde, 1,5 kat hızlı kayar.
-  D.drawUnderframe = function (g, list, camX) {
-    const first = list[0], last = list[list.length - 1];
-    const step = 120;
-    for (let xw = first.x0 - 240 + 30; xw < last.x0 + last.w + 240; xw += step) {
-      const x = Math.round(D.front(xw - camX));
-      if (x < -120 || x > S9.W + 120) continue;
-      const w = 21;
-      p.rect(g, x, 252, w, 36, P.steel1);
-      p.rect(g, x, 252, 1, 36, P.steel3);
-      p.rect(g, x + w - 1, 252, 1, 36, P.ink);
-      p.line(g, x + w, 258, x + w + 69, 300, 2, P.night);
-      p.line(g, x, 258, x - 69, 300, 2, P.night);
-    }
-  };
-
-  // ---------------------------------------------------------------- yan duvarlar
-  // Duvar listesi: oda sınırlarındaki kapılar + her katın iki ucu.
-  D.walls = function (W) {
-    const out = [];
-    for (const d of W.doors) if (d.strip === W.strip) out.push({ X: d.X, door: d });
-    const L = W.list[W.strip], first = L[0], last = L[L.length - 1];
-    out.push({ X: first.x0, end: 'L' });
-    out.push({ X: last.x0 + last.w, end: 'R' });
-    return out;
-  };
-
-  // Bir sütunun rengi: derinliğe göre hafif açılır (ön taraf odaya daha yakın, daha aydınlık).
-  function faceCol(u) { return S9.shade(P.steel2, 0.78 + 0.42 * u); }
-
-  // ---------------------------------------------------------------- kapı
-  // Ağır sürgülü çift kanat. Kanat dokusu kanadın kendi koordinatına (lu) bağlı: kanat açılırken
-  // nervürler, pencere ve ikaz şeridi kanatla birlikte kayar. yb: arka düzlem ölçüsünde yükseklik.
-  const HAZ_Y = '#d6a53a', HAZ_K = '#17161a';
-  function leafColor(lu, yb, u, sh) {
-    const D0 = D.DTOP;
-    if (lu > 0.965) return '#0b0d12';                                                      // birleşme contası
-    if (lu > 0.84) return (Math.floor(yb * 0.5 + lu * 18) % 4 < 2) ? HAZ_Y : HAZ_K;       // ikaz şeridi
-    if (lu < 0.05) return S9.shade(P.steel2, sh * 0.8);                                    // dış kenar
-    if (yb > D.FLOOR - 12) {                                                                // tekme sacı
-      if (yb > D.FLOOR - 12 && yb < D.FLOOR - 11) return S9.shade(P.steel6, sh);
-      if (Math.abs(lu - 0.15) < 0.03 || Math.abs(lu - 0.7) < 0.03) return (Math.round(yb) % 6 === 0) ? S9.shade(P.steel6, sh) : S9.shade(P.steel2, sh);
-      return S9.shade(P.steel2, sh * 0.95);
-    }
-    if (lu > 0.28 && lu < 0.74 && yb > D0 + 15 && yb < D0 + 33) {                         // pencere
-      if (yb < D0 + 16.5 || yb > D0 + 31.5 || lu < 0.3 || lu > 0.72) return S9.shade(P.steel1, sh);
-      const diag = ((yb - D0) * 0.06 + lu) % 0.5;
-      return diag < 0.05 ? '#5d7a94' : S9.shade('#1d2b3a', 0.9 + 0.2 * (lu - 0.28));
-    }
-    for (const r of [D0 + 9, D0 + 44, D0 + 66]) {                                         // yatay nervürler
-      if (yb >= r && yb < r + 1.2) return S9.shade(P.steel5, sh * 1.05);
-      if (yb >= r + 1.2 && yb < r + 2.6) return S9.shade(P.steel1, sh);
-    }
-    if (Math.abs(lu - 0.1) < 0.025 && Math.round(yb) % 11 === 0) return S9.shade(P.steel6, sh); // perçin
-    return S9.shade(P.steel4, sh * (0.9 + 0.12 * Math.sin(lu * 3.1)));
+        const d = Math.min(0.85, (1.2 * c.w) / Math.max(1, Math.abs(s))),
+          f = l - d / 2,
+          u = l + d / 2,
+          M = r + s * f,
+          O = r + s * u,
+          m = Math.round(Math.min(M, O)),
+          x = Math.round(Math.max(M, O));
+        if (x < 0 || m > t.W || x === m) return;
+        for (let o = m; o < x; o++) {
+          const n = (o + 0.5 - r) / s;
+          let h = (n - f) / (u - f);
+          s < 0 && (h = 1 - h);
+          const l = t.clamp(Math.floor(h * c.w), 0, c.w - 1),
+            d = Math.round(e.y(e.DTOP - 27, n)),
+            i = Math.round(e.y(e.DTOP - 16, n));
+          a.drawImage(c.c, l, 0, 1, 11, o, d, 1, Math.max(1, i - d));
+        }
+      })(a, r, l, f, x);
   }
-  function drawDoorColumn(g, x, u, dTop, bot, door) {
-    const t = S9.World.t || 0, k = D.k(u);
-    const o = S9.smooth(door.open || 0), mid = (D.U0 + D.U1) / 2, half = (D.U1 - D.U0) / 2;
-    // aralık: karanlık geçit, karşı odanın soğuk ışığı açıklıkla artar
-    const lit = o * 0.55;
-    for (let y = dTop; y < bot; y++) {
-      const yb = D.VPY + (y - D.VPY) / k, fl = yb > D.FLOOR - 14 ? (yb - (D.FLOOR - 14)) / 14 : 0;
-      p.px(g, x, y, S9.mix('#080b10', '#6fa9bd', S9.clamp(lit * (0.35 + 0.65 * fl) + lit * 0.18, 0, 0.75)));
+  const i = {};
+  function f(a, s, h, l, i) {
+    const f = e.front(s),
+      u = f - s;
+    if (Math.abs(u) < 1) return;
+    const M = u > 0 ? 1 : -1,
+      O = Math.round(s),
+      m = Math.round(f);
+    let x = -1;
+    for (let l = O; M > 0 ? l <= m : l >= m; l += M) {
+      if (l < 0 || l >= t.W) {
+        x = (l - s) / u;
+        continue;
+      }
+      const d = t.clamp((l - s) / u, 0, 1),
+        i = Math.floor(e.y(e.CEIL, d)),
+        f = Math.ceil(e.y(e.FLOOR, d)),
+        M = h && d >= e.U0 && d <= e.U1,
+        O = Math.round(e.y(e.DTOP, d)),
+        m = r(d);
+      if (M) (n.rect(a, l, i, 1, O - i, m), c(a, l, d, O, f, h));
+      else {
+        n.rect(a, l, i, 1, f - i, m);
+        const r = Math.round(120 * d);
+        for (let o = i + ((7 * r) & 7); o < f; o += 9 + ((13 * r + o) % 5))
+          n.px(a, l, o, (r + o) & 1 ? t.shade(m, 0.86) : t.shade(m, 1.08));
+        const s = Math.round(e.y(e.FLOOR - 8, d));
+        (n.rect(a, l, s, 1, f - s, t.shade(o.steel1, 0.9 + 0.2 * d)),
+          n.px(a, l, Math.round(e.y(150, d)), t.shade(o.steel4, 0.9 + 0.2 * d)),
+          n.px(a, l, Math.round(e.y(70, d)), t.shade(o.steel1, 1)));
+      }
+      n.px(a, l, i, o.ink);
+      for (const e of [0.12, 0.95])
+        x >= 0 && (x - e) * (d - e) <= 0 && n.rect(a, l, i, 1, (M ? O : f) - i, t.shade(o.steel1, 0.8));
+      x = d;
     }
-    let lu = -1;
-    if (u < mid && u < D.U0 + half * (1 - o)) lu = (u - (D.U0 - half * o)) / half;
-    else if (u >= mid && u > D.U1 - half * (1 - o)) lu = (D.U1 + half * o - u) / half;
-    if (lu < 0) return;
-    const shake = door.moving && (Math.floor(t * 26) % 2) ? 1 : 0;   // ağır kanat titreşimi
-    const sh = 1.05 + 0.4 * u;
-    for (let y = dTop; y < bot; y++) {
-      const yb = D.VPY + (y - D.VPY) / k + shake * 0.6;
-      p.px(g, x, y, leafColor(S9.clamp(lu, 0, 1), yb, u, sh));
-    }
+    h && d(a, s, u, h, 0, i);
   }
-  function drawDoorFrame(g, xb, span, door, st, label) {
-    const t = S9.World.t || 0;
-    const X = (u) => xb + span * u;
-    // dikmeler: kalın, iç kenarı koyu (gövde hissi)
-    for (const [ua, ub] of [[D.U0 - 0.045, D.U0], [D.U1, D.U1 + 0.045]]) {
-      const x0 = Math.round(Math.min(X(ua), X(ub))), x1 = Math.round(Math.max(X(ua), X(ub)));
-      for (let x = x0; x <= x1; x++) {
-        const u = span ? S9.clamp((x - xb) / span, 0, 1) : ua;
-        const yt = Math.round(D.y(D.DTOP - 5, u)), yf = Math.round(D.y(D.FLOOR, u));
-        const inner = (ua < D.U0 ? x === (span > 0 ? x1 : x0) : x === (span > 0 ? x0 : x1));
-        p.rect(g, x, yt, 1, yf - yt, inner ? P.ink : S9.shade(P.steel5, 0.85 + 0.3 * u));
-        p.px(g, x, yt, P.steel6);
+  ((e.geom = function (o, n) {
+    const a = e.T,
+      r = ("L" === o.end ? o.X - 3 * a : "R" === o.end ? o.X : o.X - a / 2) - n,
+      s = ("L" === o.end ? o.X : "R" === o.end ? o.X + 3 * a : o.X + a / 2) - n;
+    return {
+      xL: r,
+      xR: s,
+      side: r > e.VPX ? "left" : s < e.VPX ? "right" : "none",
+      onScreen: !(Math.max(e.front(s), s) < -4 || Math.min(e.front(r), r) > t.W + 4),
+    };
+  }),
+    (e.facingRoom = function (t, o, n) {
+      const a = o.list[o.strip];
+      if ("L" === t.end) return a[0];
+      if ("R" === t.end) return a[a.length - 1];
+      const r = e.geom(t, n);
+      return o.rooms["right" === r.side ? t.door.to : t.door.from];
+    }),
+    (e.beyond = function (o, n, a) {
+      const r = [];
+      e.use(a);
+      for (const s of e.walls(o)) {
+        if (!s.door) continue;
+        const { xL: o, xR: h } = e.geom(s, n);
+        a.id === s.door.from
+          ? r.push({ x0: Math.round(Math.min(e.front(o), o)), x1: t.W, room: s.door.to })
+          : a.id === s.door.to &&
+            r.push({ x0: 0, x1: Math.round(Math.max(e.front(h), h)), room: s.door.from });
       }
-    }
-    // lento: ikaz şeritli kiriş
-    const xa = Math.round(X(D.U0 - 0.045)), xc = Math.round(X(D.U1 + 0.045));
-    for (let x = Math.min(xa, xc); x <= Math.max(xa, xc); x++) {
-      const u = span ? S9.clamp((x - xb) / span, 0, 1) : 0.5;
-      const y0 = Math.round(D.y(D.DTOP - 6, u)), y1 = Math.round(D.y(D.DTOP, u));
-      for (let y = y0; y < y1; y++) p.px(g, x, y, y === y0 ? P.steel6 : (Math.floor(x * 0.5 + y) % 4 < 2 ? HAZ_Y : HAZ_K));
-      p.px(g, x, y1, P.ink);
-    }
-    // durum lambası kutusu: lentonun üstünde, duvara yapışık; duvarla birlikte derinliğe doğru daralır
-    const um = (D.U0 + D.U1) / 2;
-    const s = door.state || 'idle', blink = Math.floor(t * 6) % 2 === 0;
-    const lamp = s === 'locked' ? '#d8483a' : s === 'unlock' ? (blink ? '#ffb347' : '#8a5a1c') : s === 'closing' ? (blink ? '#ffb347' : '#8a5a1c')
-      : (s === 'opening' || s === 'open') ? '#56e08f' : '#c48a2e';
-    const halo = s !== 'idle' && !(blink === false && (s === 'unlock' || s === 'closing'));
-    const hw = Math.min(0.22, 11 * 0.6 / Math.max(1, Math.abs(span))), la = um - hw, lb = um + hw;
-    const lxs = Math.round(Math.min(X(la), X(lb))), lxe = Math.round(Math.max(X(la), X(lb)));
-    for (let x = lxs; x < lxe; x++) {
-      const u = (x + 0.5 - xb) / span, tt = (u - la) / (lb - la);
-      const y0 = Math.round(D.y(D.DTOP - 13, u)), y1 = Math.round(D.y(D.DTOP - 6, u)), hh = y1 - y0;
-      if (halo) {
-        g.globalAlpha = 0.16; p.rect(g, x, y0 - 3, 1, hh + 6, lamp);
-        g.globalAlpha = 0.22; p.rect(g, x, y0 - 1, 1, hh + 2, lamp); g.globalAlpha = 1;
+      return (e.use(null), r.filter((o) => o.x1 > o.x0 && o.x1 > 0 && o.x0 < t.W));
+    }),
+    (e.drawWall = function (a, r, s, h, l) {
+      const { xL: c, xR: d, side: i, onScreen: u } = e.geom(r, s);
+      if (u) {
+        if (
+          (e.use(l),
+          "left" === i
+            ? f(a, c, r.door, 0, r.door && r.door.labelTo)
+            : "right" === i
+              ? f(a, d, r.door, 0, r.door && r.door.labelFrom)
+              : (n.rect(a, Math.round(c), e.CEIL, Math.round(d - c), e.FLOOR - e.CEIL, o.steel1),
+                r.door && n.rect(a, Math.round(c), e.DTOP, Math.round(d - c), e.FLOOR - e.DTOP, "#0b0f15")),
+          (function (e, a, r) {
+            const s = Math.round(Math.min(a, r)),
+              h = Math.round(Math.max(a, r));
+            if (!(h < 0 || s > t.W)) {
+              n.rect(e, s, 0, h - s, 247, o.steel0);
+              for (let t = -40; t < 247; t += 5) n.line(e, s, t, h, t + (h - s), 1, o.deep);
+              (n.rect(e, s, 0, 1, 247, o.steel3), n.rect(e, h - 1, 0, 1, 247, o.ink));
+            }
+          })(a, e.front(c), e.front(d)),
+          "L" === r.end)
+        ) {
+          const r = Math.round(Math.min(e.front(c), c));
+          r > 0 && n.rect(a, 0, 0, r, t.H, o.ink);
+        }
+        if ("R" === r.end) {
+          const r = Math.round(Math.max(e.front(d), d));
+          r < t.W && n.rect(a, r, 0, t.W - r, t.H, o.ink);
+        }
+        e.use(null);
       }
-      p.rect(g, x, y0, 1, hh, P.steel1); p.px(g, x, y0, P.steel5); p.px(g, x, y1 - 1, P.ink);
-      if (tt > 0.18 && tt < 0.82 && hh >= 4) {
-        const a = y0 + Math.round(hh * 0.3), b = y0 + Math.round(hh * 0.72);
-        p.rect(g, x, a, 1, Math.max(1, b - a), lamp);
-        if (tt < 0.36) p.px(g, x, a, S9.mix(lamp, '#ffffff', 0.6));
-      }
-    }
-    if (halo) {   // halenin duvarın üstüne vuran ince parıltısı (ön kenara doğru)
-      const xe = Math.round(X(lb + hw * 1.6)), xs2 = Math.round(X(lb));
-      for (let x = Math.min(xs2, xe); x < Math.max(xs2, xe); x++) {
-        const u = (x + 0.5 - xb) / span, k = 1 - Math.abs((u - lb) / (hw * 1.6));
-        g.globalAlpha = 0.12 * S9.clamp(k, 0, 1); p.rect(g, x, Math.round(D.y(D.DTOP - 14, u)), 1, Math.round(D.y(D.DTOP - 5, u) - D.y(D.DTOP - 14, u)), lamp);
-      }
-      g.globalAlpha = 1;
-    }
-    // açıkken eşikten odaya sızan soğuk ışık (zeminde, kameraya doğru açılan yelpaze)
-    const oo = S9.smooth(door.open || 0);
-    if (oo > 0.02) {
-      const ax = X(D.U0), bx = X(D.U1), ay = D.y(D.FLOOR, D.U0), by = D.y(D.FLOOR, D.U1), dir = Math.sign(span || 1);
-      for (let i = 0; i < 4; i++) {
-        const k = (i + 1) / 4;
-        g.globalAlpha = oo * 0.13 * (1 - k * 0.6); g.fillStyle = '#8fd0e6';
-        g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.lineTo(bx - dir * 28 * k, by + 14 * k); g.lineTo(ax - dir * 18 * k, ay + 12 * k); g.closePath(); g.fill();
-      }
-      g.globalAlpha = 1;
-    }
-    // eşik
-    for (let x = Math.min(Math.round(X(D.U0)), Math.round(X(D.U1))); x <= Math.max(Math.round(X(D.U0)), Math.round(X(D.U1))); x++) {
-      const u = span ? S9.clamp((x - xb) / span, 0, 1) : 0.5;
-      p.px(g, x, Math.round(D.y(D.FLOOR, u)) - 1, P.steel6);
-    }
-    // açılırken eşikten kalkan toz
-    if (door.dust > 0) {
-      for (let i = 0; i < 14; i++) {
-        const f = (i * 0.618) % 1, life = 1 - door.dust;
-        const u = D.U0 + (D.U1 - D.U0) * f, x = Math.round(X(u) + (f - 0.5) * 10 * life * Math.sign(span || 1));
-        const y = Math.round(D.y(D.FLOOR - 2 - life * (6 + 8 * ((i * 0.37) % 1)), u));
-        g.globalAlpha = door.dust * 0.55; p.px(g, x, y, '#b9c3cf'); g.globalAlpha = 1;
-      }
-    }
-    // tabela: duvar düzleminde, perspektifle kısalır (karşıya dönük değil)
-    if (label) drawWallSign(g, xb, span, label, um);
-  }
-  const signCache = {};
-  function drawWallSign(g, xb, span, label, um) {
-    let sc = signCache[label];
-    if (!sc) {
-      const w = p.textWidth(label) + 6, c = S9.canvas(w, 11);
-      c.ctx.imageSmoothingEnabled = false; p.sign(c.ctx, 0, 0, label, { bg: P.steel1, fg: P.frost });
-      sc = signCache[label] = { c: c.c, w };
-    }
-    const du = Math.min(0.85, sc.w * 1.2 / Math.max(1, Math.abs(span))), ua = um - du / 2, ub = um + du / 2;   // tabelanın duvar boyunca kapladığı derinlik
-    const xa = xb + span * ua, xc = xb + span * ub, xs = Math.round(Math.min(xa, xc)), xe = Math.round(Math.max(xa, xc));
-    if (xe < 0 || xs > S9.W || xe === xs) return;
-    for (let x = xs; x < xe; x++) {
-      const u = (x + 0.5 - xb) / span;
-      let t = (u - ua) / (ub - ua); if (span < 0) t = 1 - t;
-      const col = S9.clamp(Math.floor(t * sc.w), 0, sc.w - 1);
-      const y0 = Math.round(D.y(D.DTOP - 27, u)), y1 = Math.round(D.y(D.DTOP - 16, u));
-      g.drawImage(sc.c, col, 0, 1, 11, x, y0, 1, Math.max(1, y1 - y0));
-    }
-  }
-
-  // Görünen yan yüz: arka kenarı xb (ekran) olan düzlem. door: kapı nesnesi ya da null.
-  function drawFace(g, xb, door, st, label) {
-    const xf = D.front(xb), span = xf - xb;
-    if (Math.abs(span) < 1) return;
-    const dir = span > 0 ? 1 : -1;
-    const x0 = Math.round(xb), x1 = Math.round(xf);
-    let prevU = -1;
-    for (let x = x0; dir > 0 ? x <= x1 : x >= x1; x += dir) {
-      if (x < 0 || x >= S9.W) { prevU = (x - xb) / span; continue; }
-      const u = S9.clamp((x - xb) / span, 0, 1);
-      const top = Math.floor(D.y(D.CEIL, u)), bot = Math.ceil(D.y(D.FLOOR, u));
-      const inDoor = door && u >= D.U0 && u <= D.U1;
-      const dTop = Math.round(D.y(D.DTOP, u));
-      const col = faceCol(u);
-      if (inDoor) {
-        p.rect(g, x, top, 1, dTop - top, col);
-        drawDoorColumn(g, x, u, dTop, bot, door);
-      } else {
-        p.rect(g, x, top, 1, bot - top, col);
-        // doku: sütun başına sabit (titremesin), duvar boyamasındaki kumlanmaya benzer
-        const ci = Math.round(u * 120); // duvar üzerindeki sütun kimliği: kamera kayınca doku yerinde kalır
-        for (let yy = top + ((ci * 7) & 7); yy < bot; yy += 9 + ((ci * 13 + yy) % 5)) p.px(g, x, yy, ((ci + yy) & 1) ? S9.shade(col, 0.86) : S9.shade(col, 1.08));
-        // süpürgelik ve korkuluk bandı
-        const sk = Math.round(D.y(D.FLOOR - 8, u));
-        p.rect(g, x, sk, 1, bot - sk, S9.shade(P.steel1, 0.9 + 0.2 * u));
-        p.px(g, x, Math.round(D.y(150, u)), S9.shade(P.steel4, 0.9 + 0.2 * u));
-        p.px(g, x, Math.round(D.y(70, u)), S9.shade(P.steel1, 1));
-      }
-      // tavan birleşimi
-      p.px(g, x, top, P.ink);
-      // dikey panel ek yerleri
-      for (const s of [0.12, 0.95]) if (prevU >= 0 && (prevU - s) * (u - s) <= 0) p.rect(g, x, top, 1, (inDoor ? dTop : bot) - top, S9.shade(P.steel1, 0.8));
-      prevU = u;
-    }
-    if (door) drawDoorFrame(g, xb, span, door, st, label);
-  }
-
-  // Duvarın kamera önündeki kesiti: tavan çizgisinden zeminin ön kenarına kadar koyu, taralı.
-  function drawCap(g, xa, xb) {
-    const x0 = Math.round(Math.min(xa, xb)), x1 = Math.round(Math.max(xa, xb));
-    if (x1 < 0 || x0 > S9.W) return;
-    p.rect(g, x0, 0, x1 - x0, 247, P.steel0);
-    for (let y = -40; y < 247; y += 5) p.line(g, x0, y, x1, y + (x1 - x0), 1, P.deep);
-    p.rect(g, x0, 0, 1, 247, P.steel3);
-    p.rect(g, x1 - 1, 0, 1, 247, P.ink);
-  }
-
-  // Bir duvarın ekran düzlemleri ve kameraya dönük yüzü.
-  D.geom = function (wl, camX) {
-    const T = D.T;
-    // uç duvarlar oda dışında durur; ara duvarlar sınırın iki yanına taşar
-    const xL = (wl.end === 'L' ? wl.X - T * 3 : wl.end === 'R' ? wl.X : wl.X - T / 2) - camX;
-    const xR = (wl.end === 'L' ? wl.X : wl.end === 'R' ? wl.X + T * 3 : wl.X + T / 2) - camX;
-    const side = xL > D.VPX ? 'left' : xR < D.VPX ? 'right' : 'none';
-    const onScreen = !(Math.max(D.front(xR), xR) < -4 || Math.min(D.front(xL), xL) > S9.W + 4);
-    return { xL, xR, side, onScreen };
-  };
-
-  // Duvar, baktığı odanın ışığıyla aydınlanır (sınırın öbür yanındaki odanınkiyle değil).
-  D.facingRoom = function (wl, W, camX) {
-    const L = W.list[W.strip];
-    if (wl.end === 'L') return L[0];
-    if (wl.end === 'R') return L[L.length - 1];
-    const gm = D.geom(wl, camX);
-    return W.rooms[gm.side === 'right' ? wl.door.to : wl.door.from];
-  };
-
-  // Geçilmemiş kapının ötesi: oyuncunun bulunduğu odadan bakınca duvarın öbür yanı karanlıkta kalır.
-  // [{x0,x1,room}] ekran aralıkları döner; açıklık (reveal) oyuncu geçince yumuşakça açılır.
-  D.beyond = function (W, camX, cur) {
-    const out = [];
-    D.use(cur);
-    for (const wl of D.walls(W)) {
-      if (!wl.door) continue;
-      const { xL, xR } = D.geom(wl, camX);
-      if (cur.id === wl.door.from) out.push({ x0: Math.round(Math.min(D.front(xL), xL)), x1: S9.W, room: wl.door.to });   // duvarın arka kenarından itibaren: altı ve üstü de dahil
-      else if (cur.id === wl.door.to) out.push({ x0: 0, x1: Math.round(Math.max(D.front(xR), xR)), room: wl.door.from });
-    }
-    D.use(null);
-    return out.filter(r => r.x1 > r.x0 && r.x1 > 0 && r.x0 < S9.W);
-  };
-
-  // Yan duvarlar düz ışıkla aydınlanan ön katmana çizilir, böylece arkalarındaki odanın
-  // kabartması üzerlerine basılmaz.
-  D.drawWall = function (g, wl, camX, st, room) {
-    const { xL, xR, side, onScreen } = D.geom(wl, camX);
-    if (!onScreen) return;
-    D.use(room);
-    // tabela, bakılan taraftan gidilecek odanın adını gösterir
-    if (side === 'left') drawFace(g, xL, wl.door, st, wl.door && wl.door.labelTo);
-    else if (side === 'right') drawFace(g, xR, wl.door, st, wl.door && wl.door.labelFrom);
-    else {
-      // kaçış noktası duvarın içinde: yalnızca duvar ucu ve kapı ağzı görünür
-      p.rect(g, Math.round(xL), D.CEIL, Math.round(xR - xL), D.FLOOR - D.CEIL, P.steel1);
-      if (wl.door) p.rect(g, Math.round(xL), D.DTOP, Math.round(xR - xL), D.FLOOR - D.DTOP, '#0b0f15');
-    }
-    drawCap(g, D.front(xL), D.front(xR));
-    // kat ucu: duvarın ötesi dışarısıdır, ekranın o kenarına kadar koyu kalır
-    if (wl.end === 'L') { const e = Math.round(Math.min(D.front(xL), xL)); if (e > 0) p.rect(g, 0, 0, e, S9.H, P.ink); }
-    if (wl.end === 'R') { const e = Math.round(Math.max(D.front(xR), xR)); if (e < S9.W) p.rect(g, e, 0, S9.W - e, S9.H, P.ink); }
-    D.use(null);
-  };
+    }));
 })(window.S9);

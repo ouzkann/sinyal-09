@@ -1,8 +1,8 @@
 # SİNYAL 09 · Görsel üretim teknikleri
 
-Vardiya odası bölümünü yaparken denenmiş, işe yaramış ve yaramamış yöntemler. Yeni bir oda, karakter ya da benzer bir piksel sanat oyunu yaparken önce bunu oku.
+Vardiya odasından ilk geceye kadar denenmiş, işe yaramış ve yaramamış yöntemler. Yeni bir oda, karakter ya da benzer bir piksel sanat oyunu yaparken önce bunu oku.
 
-Bütün betikler `tools/varlik/` içinde, kaynak görseller `assets/kaynak/` içinde, oyuna gömülü hâlleri `assets/images.js` içinde.
+Bütün betikler `tools/gorsel/` içinde. Üretim özgünleri `assets/kaynak/`, oyunda kullanılan son hâller `assets/gorseller/` içinde; `assets/images.js` bunlardan `tools/gorselleri_gom.py` ile üretilir.
 
 ---
 
@@ -116,7 +116,7 @@ Duruş karesinden baş ve omuz kesilir (`pivot − 95 … pivot + 75`, tepeden 1
 
 ## 9. Yön Katmanlı Işık (normal map)
 
-Kodla çizilen odalarda yön katmanı boyamadan çıkarılır (`normals.js`):
+*(Tarihçe: kodla çizilen odalar 060775b'de kaldırıldı, `normals.js` artık yok. Yöntem yeni kodla çizim gerekirse diye duruyor.)* Kodla çizilen odalarda yön katmanı boyamadan çıkarılır (`normals.js`):
 - Düzlem: tavan aşağı, duvar kameraya, zemin yukarı bakar.
 - Ayrıntı: parlaklığın 3×3 ortalamasından Sobel eğimi.
 
@@ -148,6 +148,28 @@ Durağan üretilmiş arka planı yaşayan bir yere çevirir:
 - **Kenar ışığı:** En güçlü yakın ışığa bakan dış kenar, ışığın renginde. Abartılırsa sarı bir hat olur: alfa en fazla 0,42, ikinci sıra çok soluk.
 - "Görsel efektleri azalt" açıksa titreme ve toz durur, kar yavaşlar.
 
+## 12. Katmanlı Odalar ve Kapı Ardı Kesiti (üçüncü tur, 2026-12-05)
+
+- Oda = arka plan görseli + ayrı nesne katmanları (`rooms.js` `R.<oda>`). Tamamen kodla çizim yok; durumlu parçalar (kapı kanadı, saat, ibre) ayrı katmanda.
+- Odalar ayrı şeritlerdedir; bağlantılar `layout.js` `graph` içinde (`vardiya ↔ koridor ↔ hucre`, `vardiya ↔ yemek`). Geçiş: kapıya yürü, kanat açılır (`animDoor`), karartma, `World.goRoom`, öbür kapıdan çık.
+- Kapı açılırken ardında gidilen odanın **gerçek kesiti** görünür. Kullanıcı bunu özellikle beğendi.
+- Yemek odası Figma ile üretildi (Seedream değil). Farklı araçtan gelen oda, aynı ızgaraya (512×288) ve aynı `actorBase`'e oturtulunca uyumlu durdu.
+
+## 13. Merdivensiz İniş ve Arkadan/Önden Görünüm
+
+- Merdiven modellenmez: çukurun ortasında 2-3 basamak ipucu çizilir. `V.stairWalk(aktör, inerMi)`: inerken karakter **arkası dönük** (`view='back'`), ön kenarın altına batar (`sink`, `clipY`) ve küçülür (`zoom`); çıkarken **önden** yükselir.
+- Batan karakterde kenar ışığı ve yansıma kapatılır. Kapatılmazsa "iz ayrılıyor" hatası çıkar (eski bir hata buydu).
+- Arka/ön sprite'lar elle, kodla çizilir (`view/2d/art/backs.js`, `S9.BackSprite(id, front)`). Çizim ölçeği `Q=1.8`: odada karakter ≈1,7–1,9 kat göründüğü için 1:1 piksel kalsın diye. Kareler: idle, walk(4), work(2).
+- Her karakter ayrı siluet: boy, omuz, saç/bere/kulaklık/at kuyruğu/topuz/sırt çantası. Aynı kaynaktan türetilen yüzlerin "kardeş" görünmesini siluet ve renk farkı kapatır.
+- NPC cihaz başında çalışırken **sırtı dönük** durur (`work` görevi otomatik `back`).
+
+## 14. Işık Canlılığı (`life.js`)
+
+- `Life.blink(t, tohum, aralık, st)`: floresanın göz kırpması (çift sönüp yanma). `Life.blinkDim`: oda bir an loşlaşır. Seyrek olmalı; sık olursa rahatsız eder ve ışığa duyarlı oyuncu için risk olur. "Görsel efektleri azalt"ta kapalı.
+- `Life.dust(..., tohum, renk)`, `Life.steam` (çaydanlık buharı). Tohum her lambada farklı olmalı ki hepsi aynı anda kırpmasın.
+- Silindir/hücre canlılığı: sık küçük + seyrek iri baloncuk, süzülen parçacık, kayan ışık şeridi, yavaş "nefes alan" parlama.
+- Kullanıcı gözlemi: cihazlar odanın geri kalanından "bir tık daha canlı" durunca ayrışıyor. Tüm odaya yaymak açık karar (önce/sonra karşılaştırmasıyla karar verilecek).
+
 ---
 
 ## Yeni bir oda için reçete
@@ -157,12 +179,12 @@ Durağan üretilmiş arka planı yaşayan bir yere çevirir:
 3. Hikâyenin istediği ama görselde olmayan etkileşim nesnelerini elle çiz (rampa, sel-out, temas gölgesi).
 4. Karakter gerekiyorsa: ya yeşil perde sayfası (yürüme + poz, 2 üretim), ya da var olan şeritten bölge boyamayla türetme (0 kredi).
 5. Canlılık: cam maskesi, lamba titremesi, gerekiyorsa ıslak zemin.
-6. Gerçek klavye girdisiyle uçtan uca oynat (`tests/vardiya_oynanis.py` örnek), ekran görüntülerine bak.
+6. Gerçek klavye girdisiyle uçtan uca oynat (`tests/tarayici_tum_gece.py`), ekran görüntülerine bak.
 7. Mantık, günlük ve puanlama dosyalarına dokunma. Görsel iş yalnız `view/` ve `assets/` içinde kalır.
 
 ## Tuzaklar
 
-- `assets/images.js` düzenlenirken ilk `};` eşleşmesini değiştirme: `window.S9 = window.S9 || {};` satırına denk geliyor. Dosyayı baştan yaz ya da anahtar adına göre değiştir.
+- `assets/images.js` elle düzenlenmez. Görseli `assets/gorseller/` içine koy, `python3 tools/gorselleri_gom.py` çalıştır.
 - Ücretli adımlardan (görsel üretimi) önce açık onay al. Önce `estimate_only` ile fiyatı göster.
 - Dış paket kurmak kullanıcı izni ister (2026-12-03'te verildi, yalnız çalışma alanına).
 - Piksel yazı tipi Google Fonts'tan gelir. Çevrimdışıyken normal yazı tipine düşer, oyun bozulmaz.

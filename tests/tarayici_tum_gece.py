@@ -1,11 +1,11 @@
 """Yeni kurgu: tek geceyi tarayıcıda baştan sona oynatır (dürüst ve özenli aday).
 Diyaloglar ve seçimler klavyeyle, cihaz ekranlarının düğmeleri gerçek tıklamayla. Odalar arası geçişte
 oyuncu kapıdan yürütülmez, yerine konur (kapı ayrı testte). Her ekranın görüntüsü alınır.
-  python3 tests/gece_oynanis.py [URL] [çıktı klasörü]"""
-import sys, os, json
+  python3 tests/tarayici_tum_gece.py [URL] [çıktı klasörü]"""
+import sys, os, json, pathlib
 from playwright.sync_api import sync_playwright
-URL = sys.argv[1] if len(sys.argv) > 1 else 'file:///home/claude/sinyal-09/index.html'
-OUT = sys.argv[2] if len(sys.argv) > 2 else '/home/claude/work/shots/gece'
+URL = sys.argv[1] if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parent.parent.joinpath('index.html').as_uri()
+OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'cikti', 'ekran', 'gece')
 os.makedirs(OUT, exist_ok=True)
 ANS = {'S1_SK': 'SK1', 'ARA_YAN': 'Y1', 'S2_JN': 'JN1', 'S2_IT': 'IT1', 'S4_MR1': 'MR1a', 'S4_EL': 'ELa', 'S4_MR2': 'MR2b', 'S4_MR3': 'MR3a', 'S5_DV': 'DV1', 'S5_KR': 'KR3'}
 n = [0]
@@ -33,7 +33,8 @@ def act(pg, oid, wait=400):
     S(pg, f"S9.Cmd.dispatch({{type:'interact', objectId:'{oid}'}})"); pg.wait_for_timeout(wait)
 
 def place(pg, room, x):
-    S(pg, f"() => {{ const P = S9.View.player; P.x = S9.World.rooms['{room}'].x0 + {x}; P.y = 226; P.target = null; }}"); pg.wait_for_timeout(700)
+    # odalar ayrı şeritlerde: önce o odaya geç (kapı yürüyüşü ayrı test), sonra oyuncuyu yerleştir
+    S(pg, f"() => {{ const W = S9.World, P = S9.View.player; if (W.goRoom) {{ W.goRoom('{room}'); P.strip = W.strip; }} P.resetView && P.resetView(); P.x = W.rooms['{room}'].x0 + {x}; P.y = 226; P.target = null; }}"); pg.wait_for_timeout(700)
 
 def click(pg, a, extra=''):
     pg.locator(f'#panel [data-a="{a}"]{extra}').first.click(); pg.wait_for_timeout(350)
@@ -62,6 +63,8 @@ with sync_playwright() as p:
     shot(pg, 's1_rapor_duzeltildi'); click(pg, 'send')
     place(pg, 'vardiya', 260); pg.wait_for_timeout(600); drain(pg)
     # Ara + Sahne 2 başı
+    wait_until(pg, "S9.State.s.sceneId === 'ARA' && S9.State.s.flags.araCall", 30000); drain(pg)
+    place(pg, 'yemek', 200)
     wait_until(pg, "S9.State.s.sceneId === 'ARA' && !!S9.State.s.ui.dialog", 30000); pg.wait_for_timeout(300); shot(pg, 'ara'); drain(pg)
     wait_until(pg, "S9.State.s.sceneId === 'S2' && !!S9.State.s.ui.dialog", 30000); pg.wait_for_timeout(300); shot(pg, 's2_elif'); drain(pg)
     wait_until(pg, "S9.State.s.flags.genOpen", 30000); shot(pg, 's2_serbest')

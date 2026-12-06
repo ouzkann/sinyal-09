@@ -1,19 +1,10 @@
 # SİNYAL 09
 
-K-09 ve Ece, Mert, Deniz, Ada ile dört sektörde geçen çevrimdışı karar oyunu. Staj değerlendirmesinin diğer aşamalarını destekleyen araştırma prototipi; otomatik işe alım kararı veya kişilik testi değildir.
+Staj adaylarının davranış örüntülerini (dürüstlük ve alçakgönüllülük, sorumluluk ve düzen, iş birliği, baskı altında sakinlik, merak) oyunlaştırılmış bir gece vardiyasıyla gözlemleyen değerlendirme prototipi. Tarayıcıda, indirmesiz açılır. İşe alım kararı vermez; sonuçlar İK görüşmesine soru hazırlamak içindir.
 
-## Korunan referanslar
+- **Oyna:** `index.html` dosyasını tarayıcıda aç. Geliştirici paneli: F9.
+- **Test:** `npm test` (mantık) · `npm run test:tarayici` (tarayıcıda tüm gece)
+- **Tek dosya:** `npm run build` → `cikti/sinyal09.html`
+- **Geliştirici rehberi:** [CLAUDE.md](CLAUDE.md) · **Durum:** [docs/DURUM.md](docs/DURUM.md) · **Görsel yöntemler:** [docs/GORSEL_TEKNIKLER.md](docs/GORSEL_TEKNIKLER.md)
 
-`sinyal_09_ilk_surum/` teslim alınan V9.8, V9.9 ve V10.0 dosyalarını değiştirilmeden içerir. `docs/archive-manifest.json` SHA-256 özetlerini kaydeder. Geçmiş test sonuçları önceki geliştiricinin kayıtlarıdır; bu sürümün test sonuçları sayılmaz.
-
-V10.0: `sinyal_09_ilk_surum/SINYAL09_V100_ADAY_OYUNU.html` ve ayrı İK paneli tarayıcıda açılır.
-
-Yeni sürüm ayrı geliştirme dalında hazırlanıyor. Geçerli çalıştırma ve test yönergeleri sürüm tesliminde burada bulunacak.
-
-## Dikey kesit (bu dal: `dikey-kesit`)
-
-Yandan bakışlı ilk oynanabilir dilim. Mantık (`data/`, `core/`) ile görüntü (`view/2d/`) ayrı tutulur.
-
-- Oynamak: `index.html` dosyasını tarayıcıda açın (sunucu gerekmez). Geliştirici paneli: F9 ya da adrese `?dev=1`.
-- Tek dosya sürüm: `python3 tools/build.py` → `dist/sinyal09_dikey_kesit.html`.
-- Bu dal, 2 Aralık 2026 tarihli artifact'teki tek dosya modüllerine ayrılarak oluşturuldu; yeniden birleştirilen dosya orijinaliyle bayt bayt aynı. `tests/` klasörü artifact'te olmadığı için henüz yok.
+Eski sürümler (V9.8–V10 referans paketi, Codex V11, dikey kesit) git geçmişinde ve `arsiv/*` dallarında durur.
