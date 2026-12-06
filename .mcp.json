@@ -3,6 +3,10 @@
     "playwright": {
       "command": "cmd",
       "args": ["/c", "npx", "@playwright/mcp@latest"]
+    },
+    "pixelbolt": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "pixelbolt@0.23.0", "mcp", "--root", ".", "--out", "cikti/pixelbolt"]
     }
   }
 }
