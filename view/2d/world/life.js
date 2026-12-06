@@ -1,168 +1,189 @@
-/* KURTARMA: yayındaki 30cfac9 sürümünden geri açıldı (yerel adlar sıkıştırıcıdan kalma); okunur adlar b465681 sürümüne bakılarak geri verilecek */
-!(function (t) {
-  "use strict";
-  const o = (t.Life = {});
-  ((o.flicker = function (o, r, n) {
-    if (t.View && t.View.vs && t.View.vs.reduced) return 0.92;
-    const a =
-        0.5 * Math.sin(2.1 * o + r) + 0.3 * Math.sin(5.3 * o + 2.7 * r) + 0.2 * Math.sin(11.7 * o + 0.3 * r),
-      i = Math.sin(0.37 * o + 5 * r) > 0.985 ? 0.35 : 0;
-    return t.clamp(1 - n * (0.5 + 0.5 * a) - i, 0.4, 1);
-  }),
-    (o.blink = function (o, r, n, a) {
-      if ((a && a.reduced) || (t.View && t.View.vs && t.View.vs.reduced)) return 1;
-      const i = Math.floor(o / n),
-        e = o - i * n,
-        s = 43758.5453 * Math.sin(12.9898 * (i + 1) + 78.233 * r),
-        l = e - (s - Math.floor(s)) * (n - 0.7);
-      return l < 0 || l > 0.36
-        ? 1
-        : l < 0.07
-          ? 0.18
-          : l < 0.15
-            ? 0.92
-            : l < 0.23
-              ? 0.28
-              : l < 0.3
-                ? 0.8
-                : 0.95;
-    }),
-    (o.blinkDim = function (o, r, n, a, i) {
-      a >= 0.999 ||
-        ((o.fillStyle = "rgba(4,8,16," + ((1 - a) * (i || 0.3)).toFixed(3) + ")"),
-        o.fillRect(Math.max(0, r), 0, n, t.H));
-    }));
-  const r = [];
-  for (let t = 0; t < 150; t++)
-    r.push({
+// Canlılık katmanı: üretilmiş (durağan) arka planları yaşayan bir yere çevirir.
+//   - kar: yalnızca pencere camının parlak kısmına düşer (çerçeve ve kayıtlara değil)
+//   - toz: lamba ışığında yavaşça süzülen zerreler
+//   - buhar: çaydanlık/bardak üstünde kıvrılarak yükselen soluk tüy
+//   - titreme: lamba ve fener ışığında hafif, ara sıra belirgin dalgalanma
+//   - kırpışma: arızalı floresanın ara sıra kısa, düzensiz sönüp yanması (yanıp sönme değil, tek seferlik)
+//   - yansıma: ıslak zeminde karakterlerin soluk ters görüntüsü
+//   - kenar ışığı: güçlü bir ışığa yakın karakterin o ışığa bakan kenarı aydınlanır
+// "Görsel efektleri azalt" ayarı açıksa titreme, kırpışma, toz ve buhar durur, kar yavaşlar.
+(function (S9) {
+  'use strict';
+  const L = (S9.Life = {});
+
+  // 0..1 arası pürüzsüz gürültü + ara sıra kısa düşüş
+  L.flicker = function (t, seed, depth) {
+    if (S9.View && S9.View.vs && S9.View.vs.reduced) return 0.92;
+    const n =
+      0.5 * Math.sin(t * 2.1 + seed) + 0.3 * Math.sin(t * 5.3 + seed * 2.7) + 0.2 * Math.sin(t * 11.7 + seed * 0.3);
+    const dip = Math.sin(t * 0.37 + seed * 5) > 0.985 ? 0.35 : 0;
+    return S9.clamp(1 - depth * (0.5 + 0.5 * n) - dip, 0.4, 1);
+  };
+
+  // kırpışma: her `period` saniyede bir, rastgele bir anda ~0,36 sn süren düzensiz sönme dizisi.
+  // Dönem içindeki an tohumdan (seed) gelir, her dönem farklıdır. 1 = tam yanık.
+  L.blink = function (t, seed, period, st) {
+    if ((st && st.reduced) || (S9.View && S9.View.vs && S9.View.vs.reduced)) return 1;
+    const cycle = Math.floor(t / period),
+      local = t - cycle * period;
+    const h = Math.sin((cycle + 1) * 12.9898 + seed * 78.233) * 43758.5453; // dönem başına sözde rastgele
+    const u = local - (h - Math.floor(h)) * (period - 0.7);
+    return u < 0 || u > 0.36 ? 1 : u < 0.07 ? 0.18 : u < 0.15 ? 0.92 : u < 0.23 ? 0.28 : u < 0.3 ? 0.8 : 0.95;
+  };
+
+  // kırpışmanın görüntüsü: lambanın düştüğü dikey şeridi parlaklık kadar karartır
+  L.blinkDim = function (g, x, w, k, depth) {
+    if (k >= 0.999) return;
+    g.fillStyle = 'rgba(4,8,16,' + ((1 - k) * (depth || 0.3)).toFixed(3) + ')';
+    g.fillRect(Math.max(0, x), 0, w, S9.H);
+  };
+
+  // pencere camı maskesi: arka planın o bölgedeki parlak, mavimsi pikselleri
+  function glassMask(R) {
+    if (R._glass) return R._glass;
+    const G = R.glass,
+      d = R.layer.ctx.getImageData(G.x, G.y, G.w, G.h).data,
+      m = new Uint8Array(G.w * G.h);
+    for (let i = 0; i < m.length; i++) {
+      const r = d[i * 4],
+        g = d[i * 4 + 1],
+        b = d[i * 4 + 2];
+      m[i] = r * 0.3 + g * 0.59 + b * 0.11 > 92 && b >= r ? 1 : 0;
+    }
+    return (R._glass = m);
+  }
+
+  const flakes = [];
+  for (let i = 0; i < 150; i++)
+    flakes.push({
       x: Math.random(),
       y: Math.random(),
-      s: 0.35 + 0.9 * Math.random(),
-      ph: 6.28 * Math.random(),
+      s: 0.35 + Math.random() * 0.9,
+      ph: Math.random() * 6.28,
       big: Math.random() < 0.18,
     });
-  o.snow = function (o, n, a, i, e) {
-    if (!n.glass || !n.layer) return;
-    const s = n.glass,
-      l = (function (t) {
-        if (t._glass) return t._glass;
-        const o = t.glass,
-          r = t.layer.ctx.getImageData(o.x, o.y, o.w, o.h).data,
-          n = new Uint8Array(o.w * o.h);
-        for (let t = 0; t < n.length; t++) {
-          const o = r[4 * t],
-            a = r[4 * t + 1],
-            i = r[4 * t + 2];
-          n[t] = 0.3 * o + 0.59 * a + 0.11 * i > 92 && i >= o ? 1 : 0;
-        }
-        return (t._glass = n);
-      })(n),
-      c = e && e.reduced ? 0.4 : 1,
-      f = Math.round(r.length * (t.Mood.cur ? t.Mood.cur.snow : 1));
-    for (let t = 0; t < f; t++) {
-      const n = r[t],
-        e = ((n.y + 0.09 * a * n.s * c) % 1) * s.h,
-        f = 0 | (((((n.x + 0.03 * a * c + 0.012 * Math.sin(0.9 * a * n.s + n.ph)) % 1) + 1) % 1) * s.w),
-        h = 0 | e;
-      l[h * s.w + f] &&
-        ((o.fillStyle = n.big ? "rgba(240,246,255,0.9)" : "rgba(225,234,248,0.6)"),
-        o.fillRect(i + s.x + f, s.y + h, n.big ? 2 : 1, 1));
+
+  L.snow = function (g, R, t, ox, st) {
+    if (!R.glass || !R.layer) return;
+    const G = R.glass,
+      m = glassMask(R),
+      sp = st && st.reduced ? 0.4 : 1;
+    const n = Math.round(flakes.length * (S9.Mood.cur ? S9.Mood.cur.snow : 1));
+    for (let i = 0; i < n; i++) {
+      const f = flakes[i];
+      const y = ((f.y + t * 0.09 * f.s * sp) % 1) * G.h;
+      const x = ((((f.x + t * 0.03 * sp + Math.sin(t * 0.9 * f.s + f.ph) * 0.012) % 1) + 1) % 1) * G.w;
+      const ix = x | 0,
+        iy = y | 0;
+      if (!m[iy * G.w + ix]) continue;
+      g.fillStyle = f.big ? 'rgba(240,246,255,0.9)' : 'rgba(225,234,248,0.6)';
+      g.fillRect(ox + G.x + ix, G.y + iy, f.big ? 2 : 1, 1);
     }
   };
-  const n = [];
-  for (let t = 0; t < 18; t++)
-    n.push({
-      x: 2 * Math.random() - 1,
-      y: Math.random(),
-      ph: 6.28 * Math.random(),
-      s: 0.4 + 0.6 * Math.random(),
-    });
-  ((o.dust = function (o, r, a, i, e, s, l) {
-    if (e && e.reduced) return;
-    r += 37.1 * (s || 0);
-    const c = t.Mood.cur ? t.Mood.cur.dust * t.Mood.cur.lamp : 1;
-    if (!(c < 0.05)) {
-      r *= 0.4 + 0.6 * c;
-      for (const t of n) {
-        const n = (t.y + 0.012 * r * t.s) % 1,
-          e = i + 6 + 90 * n,
-          f = a + t.x * (8 + 34 * n) + 3 * Math.sin(0.6 * r * t.s + t.ph),
-          h = 0.35 * c * Math.sin(n * Math.PI) * (0.6 + 0.4 * Math.sin(1.7 * r + t.ph));
-        h <= 0.02 ||
-          ((o.fillStyle = "rgba(" + (l || "255,214,150") + "," + h.toFixed(3) + ")"),
-          o.fillRect(Math.round(f + 3 * (s || 0)), Math.round(e), 1, 1));
-      }
+
+  const motes = [];
+  for (let i = 0; i < 18; i++)
+    motes.push({ x: Math.random() * 2 - 1, y: Math.random(), ph: Math.random() * 6.28, s: 0.4 + Math.random() * 0.6 });
+
+  // lamba konisi içinde (tepe: cx,cy; aşağı doğru genişler).
+  // phase: aynı odada birden çok koni varsa zerreler aynı anda hareket etmesin; rgb: ışığın rengi
+  L.dust = function (g, t, cx, cy, st, phase, rgb) {
+    if (st && st.reduced) return;
+    t += (phase || 0) * 37.1;
+    const k = S9.Mood.cur ? S9.Mood.cur.dust * S9.Mood.cur.lamp : 1; // S3'te yavaşlar, alarmda yok
+    if (k < 0.05) return;
+    t *= 0.4 + 0.6 * k;
+    for (const m of motes) {
+      const v = (m.y + t * 0.012 * m.s) % 1,
+        y = cy + 6 + v * 90;
+      const x = cx + m.x * (8 + v * 34) + Math.sin(t * 0.6 * m.s + m.ph) * 3;
+      const a = 0.35 * k * Math.sin(v * Math.PI) * (0.6 + 0.4 * Math.sin(t * 1.7 + m.ph));
+      if (a <= 0.02) continue;
+      g.fillStyle = 'rgba(' + (rgb || '255,214,150') + ',' + a.toFixed(3) + ')';
+      g.fillRect(Math.round(x + (phase || 0) * 3), Math.round(y), 1, 1);
     }
-  }),
-    (o.steam = function (t, o, r, n, a, i) {
-      if (!a || !a.reduced)
-        for (let a = 0; a < (i || 7); a++) {
-          const e = (0.28 * o + a / (i || 7)) % 1,
-            s = n - 22 * e,
-            l = r + Math.sin(1.1 * o + 2.3 * a + 5 * e) * (1.5 + 4 * e),
-            c = 0.32 * Math.sin(e * Math.PI);
-          c < 0.03 ||
-            ((t.fillStyle = "rgba(226,236,246," + c.toFixed(3) + ")"),
-            t.fillRect(Math.round(l), Math.round(s), e > 0.5 ? 2 : 1, 1));
-        }
-    }),
-    (o.reflections = function (o, r, n, a) {
-      const i = r.list[r.strip];
-      for (const r of i) {
-        if (!r.wetFloor) continue;
-        const i = r.x0 - a;
-        if (!(i > t.W || i + r.w < 0)) {
-          (o.save(),
-            o.beginPath(),
-            o.rect(
-              Math.max(0, i),
-              r.wetFloor.y0,
-              Math.min(t.W, i + r.w) - Math.max(0, i),
-              r.wetFloor.y1 - r.wetFloor.y0,
-            ),
-            o.clip(),
-            (o.globalAlpha = 0.2));
-          for (const t of n) t.x < r.x0 - 40 || t.x > r.x0 + r.w + 40 || t.sink > 0 || t.drawMirrored(o, a);
-          o.restore();
+  };
+
+  // buhar: (x,y) noktasından yükselen n tüy; yükseldikçe genişler ve kıvrılır, ortada en belirgin
+  L.steam = function (g, t, x, y, st, n) {
+    if (st && st.reduced) return;
+    for (let i = 0; i < (n || 7); i++) {
+      const v = (t * 0.28 + i / (n || 7)) % 1;
+      const py = y - v * 22;
+      const sx = x + Math.sin(t * 1.1 + i * 2.3 + v * 5) * (1.5 + v * 4);
+      const a = 0.32 * Math.sin(v * Math.PI);
+      if (a < 0.03) continue;
+      g.fillStyle = 'rgba(226,236,246,' + a.toFixed(3) + ')';
+      g.fillRect(Math.round(sx), Math.round(py), v > 0.5 ? 2 : 1, 1);
+    }
+  };
+
+  // ıslak zemin: karakterleri ayak çizgisinden aşağı ters çevirip soluk çizer
+  L.reflections = function (g, W, actors, camX) {
+    const L0 = W.list[W.strip];
+    for (const R of L0) {
+      if (!R.wetFloor) continue;
+      const ox = R.x0 - camX;
+      if (ox > S9.W || ox + R.w < 0) continue;
+      g.save();
+      g.beginPath();
+      g.rect(Math.max(0, ox), R.wetFloor.y0, Math.min(S9.W, ox + R.w) - Math.max(0, ox), R.wetFloor.y1 - R.wetFloor.y0);
+      g.clip();
+      g.globalAlpha = 0.2;
+      for (const a of actors) {
+        if (a.x < R.x0 - 40 || a.x > R.x0 + R.w + 40) continue;
+        if (a.sink > 0) continue; // merdivenden inip çıkan karakterin yansıması olmaz
+        a.drawMirrored(g, camX);
+      }
+      g.restore();
+    }
+  };
+
+  // Kenar ışığı: odadaki en güçlü yakın ışığa göre (yalnızca görsel karakterlerde).
+  // Önceden bütün kenarlar bütün karakterlerin üstüne basılıyordu: arkada kalan karakterin kenar
+  // çizgisi öndekinin gövdesinde "hayalet iz" gibi görünüyordu. Şimdi kenarlar ayrı bir katmanda
+  // derinlik sırasıyla toplanır; her karakter çizilmeden önce kendi silüeti, gerisinde kalanların
+  // kenar ışığını o katmandan siler.
+  L.rims = function (g, W, actors, camX) {
+    if (!L.rimBuf) {
+      L.rimBuf = S9.canvas(S9.W * S9.RES, S9.H * S9.RES);
+      L.rimBuf.ctx.setTransform(S9.RES, 0, 0, S9.RES, 0, 0);
+      L.rimBuf.ctx.imageSmoothingEnabled = false;
+    }
+    const r = L.rimBuf.ctx;
+    r.clearRect(0, 0, S9.W, S9.H);
+    let any = false;
+    for (const a of actors) {
+      // actors: arkadan öne sıralı
+      if (any) {
+        r.globalCompositeOperation = 'destination-out';
+        a.draw(r, camX);
+      }
+      if (!a.sprite || !a.sprite.drawRim) continue;
+      const R = W.roomAt(a.x, a.strip);
+      if (!R || !R.lights) continue;
+      let best = null,
+        bw = 0;
+      const chest = a.y - 40;
+      for (const Lt of S9.Mood.rimLights(R)) {
+        const lx = R.x0 + Lt.x,
+          d = Math.hypot(lx - a.x, (Lt.y - chest) * 0.6);
+        const w = (Lt.int || 1) * Math.max(0, 1 - d / (Lt.r * 0.9));
+        if (w > bw && Math.abs(lx - a.x) > 6) {
+          bw = w;
+          best = { x: lx, color: Lt.color, max: Lt.rimMax || 0.42 };
         }
       }
-    }),
-    (o.rims = function (r, n, a, i) {
-      o.rimBuf ||
-        ((o.rimBuf = t.canvas(t.W * t.RES, t.H * t.RES)),
-        o.rimBuf.ctx.setTransform(t.RES, 0, 0, t.RES, 0, 0),
-        (o.rimBuf.ctx.imageSmoothingEnabled = !1));
-      const e = o.rimBuf.ctx;
-      e.clearRect(0, 0, t.W, t.H);
-      let s = !1;
-      for (const o of a) {
-        if (
-          (s && ((e.globalCompositeOperation = "destination-out"), o.draw(e, i)),
-          !o.sprite || !o.sprite.drawRim)
-        )
-          continue;
-        const r = n.roomAt(o.x, o.strip);
-        if (!r || !r.lights) continue;
-        let a = null,
-          l = 0;
-        const c = o.y - 40;
-        for (const n of t.Mood.rimLights(r)) {
-          const t = r.x0 + n.x,
-            i = Math.hypot(t - o.x, 0.6 * (n.y - c)),
-            e = (n.int || 1) * Math.max(0, 1 - i / (0.9 * n.r));
-          e > l && Math.abs(t - o.x) > 6 && ((l = e), (a = { x: t, color: n.color, max: n.rimMax || 0.42 }));
-        }
-        !a ||
-          l < 0.08 ||
-          ((e.globalCompositeOperation = "lighter"),
-          o.drawRim(e, i, a.x > o.x ? 1 : -1, a.color, t.clamp(0.7 * l, 0, a.max)),
-          (s = !0));
-      }
-      ((e.globalCompositeOperation = "source-over"),
-        s &&
-          (r.save(),
-          (r.globalCompositeOperation = "lighter"),
-          r.drawImage(o.rimBuf.c, 0, 0, t.W, t.H),
-          r.restore()));
-    }));
+      if (!best || bw < 0.08) continue;
+      r.globalCompositeOperation = 'lighter';
+      a.drawRim(r, camX, best.x > a.x ? 1 : -1, best.color, S9.clamp(bw * 0.7, 0, best.max));
+      any = true;
+    }
+    r.globalCompositeOperation = 'source-over';
+    if (!any) return;
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    g.drawImage(L.rimBuf.c, 0, 0, S9.W, S9.H);
+    g.restore();
+  };
 })(window.S9);
