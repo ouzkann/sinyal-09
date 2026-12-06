@@ -1,0 +1,675 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SİNYAL 09 · Karar kanıtı incelemesi · V11</title><style>:root{font-family:'Segoe UI',system-ui,sans-serif;color:#172326;background:#edf2f1;--accent:#257563;--muted:#52625f;--border:#e1e7e4}*{box-sizing:border-box}body{margin:0;font-size:14px;line-height:1.55}button,input,textarea,select{font:inherit}button{min-height:40px;padding:8px 14px;color:#20312d;border:1px solid #bac7c1;border-radius:5px;background:#fff;cursor:pointer}button:hover{background:#f1f5f3}button:disabled{color:#63726c;background:#edf1ef;cursor:default}:focus-visible{outline:3px solid #277b67;outline-offset:3px}a{color:#216b5a}h1,h2,h3,p{margin-top:0}h1{font-size:26px;letter-spacing:-.025em;line-height:1.2;margin-bottom:8px;font-weight:650}h2{font-size:18px;margin-bottom:14px;font-weight:600;line-height:1.4}h3{font-size:15px;margin-bottom:8px;font-weight:600}p{margin-bottom:14px}small,.muted{font-size:12px;color:var(--muted)}.topbar{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;gap:24px}.brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:650;color:#273b33;text-decoration:none}.brand svg{color:#257563}.brand span{font-size:13px;font-weight:400;margin-left:12px;color:#52625f}.local-label{font-size:12px;color:#52625f}.sidebar{position:fixed;top:64px;bottom:0;left:0;width:224px;padding:22px 16px;display:flex;flex-direction:column}.side-caption{font-size:12px;color:#52625f;margin:0 12px 14px}.sidebar nav{display:grid;gap:5px}.sidebar nav button{background:transparent;border:0;text-align:left;padding:10px 12px}.sidebar nav button[aria-current=page]{background:#dfe7e3;font-weight:600}.sidebar-bottom{margin-top:auto;padding:18px 12px}.sidebar-bottom b{font-size:12px;font-weight:500}.sidebar-bottom p{color:#52625f;font-size:12px;margin:8px 0 0}#workspace{margin:0 8px 8px 224px;background:#fff;border:1px solid var(--border);border-radius:16px;min-height:calc(100vh - 72px);padding:30px;max-width:1800px}.page-heading{display:flex;justify-content:space-between;gap:20px;align-items:flex-start}.page-heading p{color:#52625f;max-width:720px;font-size:14px}.page-heading button{flex:none}.import-row{display:flex;gap:24px;justify-content:space-between;align-items:flex-end;padding:18px 0;border-bottom:1px solid var(--border);margin-bottom:16px}.import-row label{display:block;font-size:13px;margin-bottom:8px}input[type=file]{max-width:360px;width:100%;font-size:13px}input::file-selector-button{font:inherit;background:#20382e;color:white;border:0;border-radius:4px;padding:11px 14px;margin-right:12px;cursor:pointer}.demo-actions{display:flex;gap:6px;align-items:center}.demo-actions span{font-size:12px;color:#52625f;margin-right:4px}.demo-actions button{min-width:40px}.status{padding:12px 15px;background:#f1f5f3;font-size:13px}.status.warn{background:#fff6e8;border-left:3px solid #9f6516}.status.error{background:#fff0eb;border-left:3px solid #a6442b}#import-status{font-size:13px;color:#52625f}.overview-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}.panel{border:1px solid var(--border);border-radius:8px;padding:20px;min-width:0}.panel p:last-child{margin-bottom:0}.session-strip{display:flex;flex-wrap:wrap;gap:22px;padding:0 0 20px;margin-bottom:20px;border-bottom:1px solid var(--border)}.session-strip div{min-width:100px}.session-strip small{display:block}.session-strip b{font-size:20px;font-weight:500;display:block;margin-top:4px;font-variant-numeric:tabular-nums}.session-strip .lead b{font-size:30px}.coverage-row{display:grid;grid-template-columns:minmax(0,1fr) 58px;column-gap:15px;padding:12px 0}.coverage-row button{border:0;padding:0;min-height:28px;text-align:left;font-size:14px;background:transparent}.coverage-row .count{text-align:right;font-variant-numeric:tabular-nums}.coverage-track{height:5px;background:#e7efeb;grid-column:1/-1;margin-top:7px}.coverage-track i{display:block;height:100%;background:#347b65}.legend-note{font-size:12px;color:#52625f;margin:16px 0 0}.review-list{list-style:none;padding:0;margin:0}.review-list li{padding:12px 0;border-bottom:1px solid #eef1ef}.review-list li:last-child{border:0}.review-list a,.text-button{background:none;border:0;padding:0;min-height:30px;color:#216b5a;text-align:left}.evidence-detail{margin-top:24px}.trace-tools{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:20px 0}select{min-height:42px;padding:9px 12px;background:#fff;border:1px solid #bac7c1;border-radius:4px;color:#20312d;max-width:100%}.trace-table{width:100%;border-collapse:collapse;font-size:14px}.trace-table th{text-align:left;font-weight:500;color:#52625f;font-size:12px;padding:8px 12px}.trace-table td{padding:14px 12px;border-top:1px solid var(--border);vertical-align:top}.trace-table td:first-child{width:32%;font-weight:500}.trace-table td:last-child{width:90px;text-align:right}.trace-table button{min-height:36px;font-size:13px;padding:7px 10px}.detail-header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin:22px 0}.detail-header h2{margin:0}.context-box{background:#f3f6f4;padding:18px;margin:16px 0}.context-box p:last-child{margin-bottom:0}.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px}.fact-list{margin:0;padding-left:20px}.fact-list li{margin:12px 0}.quote{border-left:3px solid #a7bdb1;padding:3px 0 3px 14px;white-space:pre-wrap;overflow-wrap:anywhere}.rubric-line{padding:14px 0;border-bottom:1px solid var(--border)}.rubric-line:last-child{border:0}.rubric-line b{display:block;margin-bottom:6px;font-size:13px}.notes-field label{display:block;margin:16px 0 8px;font-size:14px}textarea{width:100%;min-height:140px;border:1px solid #aebeb5;border-radius:5px;padding:12px;resize:vertical;color:#1f3028;background:#fff}.actions{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}.actions .primary{background:#21382d;color:white;border-color:#21382d}.timeline{padding-left:24px;max-width:900px}.timeline li{padding:9px 0}.timeline time{font-size:12px;color:#52625f;display:block;font-variant-numeric:tabular-nums}.timeline p{font-size:13px;margin:4px 0}.empty{padding:22px;background:#f4f7f5;border-radius:8px;max-width:800px}.method{max-width:900px}.method h2{margin-top:28px}code{font-size:12px;overflow-wrap:anywhere}.comparison{display:grid;grid-template-columns:1fr 1fr;gap:24px}.comparison article{min-width:0}.comparison h3{margin:18px 0 8px}.comparison p{font-size:13px}.badge{display:inline-block;padding:3px 8px;border-radius:4px;background:#e8eeea;font-size:12px;color:#344b3e;margin:4px 6px 4px 0}.warning-text{color:#895615}.error-text{color:#9c3d28}
+@media(max-width:1100px){.sidebar{position:static;width:auto;padding:8px 16px}.sidebar nav{display:flex;flex-wrap:wrap;gap:4px}.side-caption,.sidebar-bottom{display:none}.sidebar nav button{min-height:42px;font-size:13px}#workspace{margin:8px;padding:24px;min-height:calc(100vh - 150px)}.overview-grid{gap:18px}.brand span{margin-left:0}.topbar{padding:0 22px}}
+@media(max-width:640px){.topbar{height:58px;padding:0 16px}.brand{font-size:17px}.brand span,.local-label{display:none}.sidebar{padding:0 12px 5px}.sidebar nav{display:grid;grid-template-columns:1fr 1fr;gap:2px}.sidebar nav button{padding:8px;font-size:13px}#workspace{padding:20px 16px;border-radius:10px;margin:4px;min-height:0}.page-heading{display:block}h1{font-size:24px}.page-heading button{margin:0 0 12px;min-height:44px}.import-row{display:block;padding-top:10px}.demo-actions{margin-top:18px}.demo-actions button{min-height:44px;min-width:44px}.overview-grid,.two-col,.comparison{grid-template-columns:1fr;gap:18px}.panel{padding:16px}.session-strip{gap:15px}.session-strip b{font-size:17px}.session-strip .lead b{font-size:27px}.session-strip div{min-width:90px}.trace-table thead{display:none}.trace-table,.trace-table tbody,.trace-table tr,.trace-table td{display:block;width:100%!important}.trace-table tr{border-top:1px solid var(--border);padding:12px 0}.trace-table td{border:0;padding:5px 0}.trace-table td:last-child{text-align:left}.trace-table button{min-height:44px}.detail-header{align-items:flex-start}.detail-header h2{font-size:20px}.trace-tools{display:block}.trace-tools label{display:block;margin-bottom:8px}select{width:100%}.timeline{padding-left:18px}.coverage-row button{min-height:44px}.coverage-row{align-items:center}.brand svg{width:24px}input[type=file]{max-width:100%}.actions button{min-height:44px}.text-button{min-height:44px}}
+@media print{body{background:#fff}.topbar{padding:0}.sidebar,.import-row,.page-heading button,.actions,.trace-tools,button{display:none!important}#workspace{margin:0;padding:0;border:0}.overview-grid,.two-col{display:block}.panel{break-inside:avoid;margin-bottom:14px}#content{overflow:visible}.status{border:1px solid #ccc}.topbar{height:45px}.trace-table td{font-size:11px}}
+</style></head><body>
+<header class="topbar"><a href="#" class="brand" id="hr-home"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M3 23V12M10 23V4M17 23V8M24 23V17" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>SİNYAL 09 <span>İK çalışma alanı</span></a><span class="local-label">Çevrimdışı inceleme</span></header>
+<aside class="sidebar"><p class="side-caption">İnceleme</p><nav aria-label="Panel bölümleri"><button data-view="overview" aria-current="page">Kanıt özeti</button><button data-view="trace">Karar dosyası</button><button data-view="timeline">Olay geçmişi</button><button data-view="notes">Mülakat notları</button><button data-view="compare">İki oturumu incele</button><button data-view="method">Yöntem ve sınırlar</button></nav><div class="sidebar-bottom"><b>V11.0 · pilot-r3</b><p>Kararlar görünür.<br>Yorumlar bağlama bağlı.</p></div></aside>
+<main id="workspace"><div class="page-heading"><div><h1 id="page-title">Karar kanıtı incelemesi</h1><p id="subtitle">Bir oturum açarak adayın kararlarını ve o anda sunulan bilgileri incele.</p></div><button id="print-button">Yazdır / PDF</button></div>
+<section class="import-row" aria-label="Oturum yükleme"><div><label for="report-file">Karar dosyası</label><input type="file" id="report-file" accept=".json,application/json"></div><div class="demo-actions"><span>Sentetik örnek</span><button data-demo="A">A</button><button data-demo="B">B</button><button data-demo="C">C</button></div></section>
+<p id="import-status" role="status">Henüz oturum yüklenmedi. Dosyalar sunucuya gönderilmez.</p><section id="content"></section></main><script>(() => {
+  // src/story.js
+  var VERSION = "11.0.0";
+  var SCHEMA = "s09-evidence-3";
+  var SCENARIO_VERSION = "last-signal-11.0";
+  var RUBRIC_VERSION = "pilot-r3-qualitative";
+  var CREW = [
+    { id: "ece", name: "Ece", role: "G\xFCvenlik ve ya\u015Fam deste\u011Fi", color: "#7ed9b4", hair: "#453227" },
+    { id: "mert", name: "Mert", role: "Enerji ve onar\u0131m", color: "#efb773", hair: "#62412e" },
+    { id: "deniz", name: "Deniz", role: "Operasyon ve koordinasyon", color: "#91b9dd", hair: "#242d32" },
+    { id: "ada", name: "Ada", role: "Veri ve haberle\u015Fme", color: "#e5a8b0", hair: "#482a33" }
+  ];
+  var SECTORS = [
+    { name: "Uyan\u0131\u015F", area: "Giri\u015F halkas\u0131", description: "Filtreleri da\u011F\u0131t, iki bataryay\u0131 planla ve kesik kayd\u0131n izini s\xFCr.", color: "#7ed9b4", debrief: "Anten art\u0131k bizi duyuyor. Kay\u0131ttaki sesin zaman\u0131n\u0131 h\xE2l\xE2 bilmiyoruz; enerji kat\u0131na ge\xE7ip ikinci kayna\u011F\u0131 a\xE7al\u0131m." },
+    { name: "K\u0131r\u0131k devre", area: "Enerji kat\u0131", description: "G\xFCc\xFC geri getir. So\u011Futmay\u0131 ve \xE7eli\u015Fen sens\xF6rleri birlikte ele al.", color: "#efb773", debrief: "Ana hat kararl\u0131. Enerji geri gelince g\xFCvenlik sistemi de uyand\u0131; personel listesini do\u011Frulamadan kap\u0131lar\u0131 a\xE7m\u0131yor." },
+    { name: "Sessiz koridor", area: "G\xFCvenlik halkas\u0131", description: "Eski kodu s\u0131nayarak ar\u015Five ula\u015F ve ge\xE7i\u015Fleri ekip\xE7e g\xFCvenceye al.", color: "#91b9dd", debrief: "Ar\u015Fiv kap\u0131s\u0131 a\xE7\u0131ld\u0131. Kayd\u0131n, f\u0131rt\u0131nadan \xF6nceki bir tatbikata ait oldu\u011Funu \xF6\u011Frendik. \u015Eimdiki m\xFCrettebat\u0131n d\xF6rt \xFCyesi de g\xFCvende; kendi \xE7a\u011Fr\u0131m\u0131z\u0131 g\xF6nderebiliriz." },
+    { name: "Son iletim", area: "Haberle\u015Fme g\xFCvertesi", description: "Ya\u015Fam deste\u011Fini dengele. Dar kanalda neyi g\xF6nderece\u011Fine karar ver.", color: "#e5a8b0", debrief: "Kanal a\xE7\u0131k. Son yay\u0131n\u0131n, yapt\u0131\u011F\u0131m\u0131z plan\u0131n izini ta\u015F\u0131yacak." }
+  ];
+  var option = (id, title, text, result) => ({ id, title, text, result });
+  var scene = (id, stage, title, station, base, voices, options, puzzle = null) => ({ id, stage, title, station, base, voices, options, puzzle });
+  var SCENARIOS = [
+    scene(
+      "suit",
+      0,
+      "\u0130ki filtre, d\xF6rt ki\u015Fi",
+      "Filtre dolab\u0131",
+      "\u0130ki yedek filtre var. Ece ve Deniz koridorda, Mert ve Ada kapal\u0131 kontrol odas\u0131nda. Koridor sens\xF6r\xFC dalgal\u0131; onar\u0131m yap\u0131l\u0131rken kap\u0131n\u0131n a\xE7\u0131lmas\u0131 gerekiyor. Her plan ekibe duyurulacak.",
+      [["ece", "Koridorda daha fazla maruziyet olabilir. \xD6l\xE7\xFCm d\xFCzelene kadar ge\xE7i\u015Fi azaltabiliriz."], ["mert", "Onar\u0131m ekibini korursak havaland\u0131rmay\u0131 daha erken a\xE7ar\u0131m. Ama bu s\u0131rada koridordakiler bekleyecek."]],
+      [option("A", "Maruziyeti \xF6ncele", "Filtreleri koridordaki Ece ve Deniz\u2019e ver; onar\u0131m\u0131 kapal\u0131 kap\u0131n\u0131n arkas\u0131ndan ba\u015Flat.", "Ece ve Deniz koridorda \xE7al\u0131\u015Fabiliyor. Mert kap\u0131y\u0131 a\xE7madan haz\u0131rl\u0131k yap\u0131yor; onar\u0131m daha sonra ba\u015Flayacak."), option("B", "Onar\u0131m\u0131 \xF6ncele", "Filtreleri onar\u0131m ekibine aktar; Ece ve Deniz\u2019i kapal\u0131 bekleme alan\u0131na al.", "Mert onar\u0131ma ba\u015Flad\u0131. Ece ve Deniz g\xFCvenli alana ge\xE7ti; koridor g\xF6zlemi uzaktan s\xFCr\xFCyor."), option("C", "\xD6l\xE7\xFCm\xFC \xF6ncele", "Ge\xE7i\u015Fleri k\u0131sa s\xFCre durdur; Ece\u2019nin ta\u015F\u0131nabilir \xF6l\xE7\xFCm\xFCyle filtreleri da\u011F\u0131t.", "Ge\xE7i\u015Fler durdu. Ece \xF6l\xE7\xFCm\xFC tamamlayana kadar haz\u0131rl\u0131klar bekliyor; filtreler kullan\u0131m i\xE7in haz\u0131r.")]
+    ),
+    scene(
+      "reserve",
+      0,
+      "\u0130ki bataryan\u0131n i\u015Fi",
+      "Batarya raf\u0131",
+      "\u0130ki bataryan\u0131n her biri bir sistemi 20 dakika besler. Bir batarya erken i\u015Faret vericisini, biri \xE7evre taramas\u0131n\u0131 \xE7al\u0131\u015Ft\u0131r\u0131r. Hen\xFCz kurtarma gemisiyle ba\u011Flant\u0131 yok. Ana anten her planda onar\u0131labilir.",
+      [["deniz", "\u0130\u015Faret \u015Fimdi \xE7al\u0131\u015F\u0131rsa bizi arayan ekip daha erken konum alabilir."], ["ada", "\xC7evre taramas\u0131 antene yakla\u015Fan par\xE7alar\u0131 g\xF6sterecek. \u0130kinci bataryay\u0131 yedekte tutman\u0131n da de\u011Feri var."]],
+      [option("A", "\u0130ki sistemi a\xE7", "Bir bataryay\u0131 i\u015Farete, birini taramaya ay\u0131r; ikisinin de s\xFCresini izle.", "Erken i\u015Faret ve \xE7evre taramas\u0131 ba\u015Flad\u0131. Ta\u015F\u0131nabilir yedek kalmad\u0131."), option("B", "\xC7a\u011Fr\u0131 ve yedek", "\u0130\u015Fareti a\xE7, ikinci bataryay\u0131 ar\u0131za ihtimaline sakla; \xE7evreyi sabit kamerayla izle.", "Erken i\u015Faret \xE7al\u0131\u015F\u0131yor, bir batarya yedekte. Sabit kamera baz\u0131 b\xF6lgeleri g\xF6remiyor."), option("C", "Tarama ve yedek", "Taramay\u0131 a\xE7, ikinci bataryay\u0131 sakla; erken \xE7a\u011Fr\u0131y\u0131 ana antene b\u0131rak.", "D\u0131\u015F yakla\u015F\u0131m daha g\xF6r\xFCn\xFCr oldu, bir batarya yedekte. Erken i\u015Faret g\xF6nderilmedi.")]
+    ),
+    scene(
+      "memory",
+      0,
+      "\u0130ki farkl\u0131 yank\u0131",
+      "Anten konsolu",
+      "Antenin iki kanal\u0131 ayn\u0131 i\xE7eri\u011Fi farkl\u0131 zaman damgalar\u0131yla al\u0131yor. Bir kanal daha g\xFC\xE7l\xFC. \u0130kinci do\u011Frulama yap\u0131labilir; bu s\u0131rada ilk \xE7a\u011Fr\u0131 gecikir. Hi\xE7bir se\xE7enek kesin ba\u011Flant\u0131 garantisi vermiyor.",
+      [["mert", "G\xFC\xE7l\xFC kanaldan k\u0131sa bir deneme g\xF6nderebilirim."], ["ada", "\u0130ki kanal\u0131n saatlerini e\u015Fle\u015Ftirirsem yank\u0131y\u0131 ay\u0131rabiliriz. Tek kanal\u0131 se\xE7mek h\xE2l\xE2 makul bir acil \xE7\xF6z\xFCm."]],
+      [option("A", "Deneyerek do\u011Frula", "G\xFC\xE7l\xFC kanaldan deneme g\xF6nder; yan\u0131t gelmeden tam yay\u0131na ge\xE7me.", "K\u0131sa deneme g\xF6nderildi. Ekip yan\u0131t\u0131 izliyor; zay\u0131f kanal beklemede."), option("B", "\u0130ki kayna\u011F\u0131 e\u015Fle\u015Ftir", "Mert ve Ada ikinci \xE7evrimi birlikte kontrol etsin; ilk \xE7a\u011Fr\u0131y\u0131 beklet.", "Saat fark\u0131 do\u011Fruland\u0131. \u0130lk \xE7a\u011Fr\u0131 gecikti, iki kanal\u0131n ili\u015Fkisi art\u0131k daha a\xE7\u0131k."), option("C", "Tek kanal\u0131 yal\u0131t", "Zay\u0131f kanal\u0131 kapat; g\xFC\xE7l\xFC kanalda hata sayac\u0131n\u0131 izleyerek ilerle.", "Tek kanal\u0131n hata sayac\u0131 a\xE7\u0131ld\u0131. Yedek kanal kullan\u0131lm\u0131yor; ba\u011Flant\u0131 sadele\u015Fti.")],
+      "antenna"
+    ),
+    scene(
+      "record",
+      0,
+      "\u201CBurada insanlar var.\u201D",
+      "Kay\u0131t terminali",
+      "Bozuk kay\u0131tta bu s\xF6zler duyuluyor. Tarih damgas\u0131 okunam\u0131yor. Ada sesin eski bir tatbikattan gelmi\u015F olabilece\u011Fini s\xF6yl\xFCyor; Deniz i\xE7eride ba\u015Fka biri varsa arama haz\u0131rl\u0131\u011F\u0131n\u0131 geciktirmek istemiyor.",
+      [["ada", "Bu ses bir kan\u0131t, ama \u015Fu anda ya\u015Fayan birinin kan\u0131t\u0131 de\u011Fil."], ["deniz", "Bir arama haz\u0131rl\u0131\u011F\u0131 yapabilirim. Sahaya \xE7\u0131kmak ba\u015Fka bir karar olur."]],
+      [option("A", "Haz\u0131rl\u0131\u011F\u0131 ba\u015Flat", "Do\u011Frulanmam\u0131\u015F kayd\u0131 ekiple payla\u015F; Deniz arama plan\u0131n\u0131 haz\u0131rlarken Ada tarihi ara\u015Ft\u0131rs\u0131n.", "Deniz olas\u0131 aramay\u0131 planl\u0131yor. Ada kayna\u011F\u0131 ara\u015Ft\u0131r\u0131yor; iki i\u015F ekibin dikkatini b\xF6l\xFCyor."), option("B", "\xD6nce kayna\u011F\u0131 \xE7\xF6z", "Kayd\u0131n belirsizli\u011Fini payla\u015F; arama haz\u0131rl\u0131\u011F\u0131ndan \xF6nce Ada\u2019ya tarih do\u011Frulamas\u0131 i\xE7in destek ver.", "Ekip Ada\u2019ya destek verdi. Arama haz\u0131rl\u0131\u011F\u0131 bekliyor; mevcut i\u015Flere odak korunuyor."), option("C", "Kurtarma a\u011F\u0131na aktar", "Kayd\u0131 belirsizlik notuyla d\u0131\u015F kanala haz\u0131rla; i\xE7erideki ekibi onar\u0131mda tut.", "Kay\u0131t d\u0131\u015F destek kuyru\u011Funa al\u0131nd\u0131. \u0130\xE7 ekip onar\u0131ma devam ediyor; do\u011Frulama d\u0131\u015F yan\u0131t\u0131 bekleyecek.")]
+    ),
+    scene(
+      "fuse",
+      1,
+      "Son sa\u011Flam sigorta",
+      "Bak\u0131m kutusu",
+      "Tek sa\u011Flam sigorta kald\u0131. Ana da\u011F\u0131t\u0131m veya \xE7evresel \xF6l\xE7\xFCm sistemi tam kapasitede \xE7al\u0131\u015Fabilir. Ta\u015F\u0131nabilir \xF6l\xE7\xFCm daha seyrek veri verir; yedek g\xFC\xE7 ise yaln\u0131z d\xFC\u015F\xFCk y\xFCk\xFC ta\u015F\u0131r.",
+      [["mert", "Ana da\u011F\u0131t\u0131m\u0131 se\xE7ersek onar\u0131mlar ilerler. \xD6l\xE7\xFCmleri elle al\u0131r\u0131z."], ["ece", "\xD6l\xE7\xFCm sistemiyle maruziyeti daha iyi izlerim. Yedek g\xFC\xE7te baz\u0131 i\u015Fler beklemek zorunda."]],
+      [option("A", "Ana da\u011F\u0131t\u0131m", "Sigortay\u0131 ana g\xFCce tak; Ece ta\u015F\u0131nabilir \xF6l\xE7\xFCmler i\xE7in kontrol aral\u0131\u011F\u0131 belirlesin.", "Ana da\u011F\u0131t\u0131m a\xE7\u0131ld\u0131. Ece seyrek \xF6l\xE7\xFCmlerin aras\u0131ndaki belirsizli\u011Fi ekiple payla\u015F\u0131yor."), option("B", "\xC7evresel \xF6l\xE7\xFCm", "Sigortay\u0131 \xF6l\xE7\xFCm sistemine tak; Mert d\xFC\u015F\xFCk y\xFCkle yap\u0131labilecek i\u015Fleri s\u0131ralas\u0131n.", "\xD6l\xE7\xFCmler s\xFCrekli geliyor. A\u011F\u0131r onar\u0131mlar yedek g\xFCc\xFC a\u015Faca\u011F\u0131 i\xE7in bekliyor."), option("C", "S\u0131rayla kullan\u0131m", "\xD6nce \xE7evreyi \xF6l\xE7; sistemi kapat\u0131p sigortay\u0131 ana g\xFCce ge\xE7ir, devri ekip\xE7e kontrol et.", "Ba\u015Flang\u0131\xE7 \xF6l\xE7\xFCm\xFC al\u0131nd\u0131 ve sigorta devredildi. Ge\xE7i\u015F s\u0131ras\u0131nda iki sistem de k\u0131sa s\xFCre kapal\u0131 kald\u0131.")]
+    ),
+    scene(
+      "power",
+      1,
+      "Mert\u2019in k\u0131sa yolu",
+      "Da\u011F\u0131t\u0131m masas\u0131",
+      "Standart hat d\xFC\u015F\xFCk kapasitede test edildi. K\u0131sa hat daha fazla g\xFC\xE7 aktar\u0131r; tam y\xFCkte denenmedi. Mert k\u0131sa hatt\u0131 k\xFC\xE7\xFCk y\xFCkle s\u0131namay\u0131 \xF6neriyor. Ece kararl\u0131 hatt\u0131n kesilmesini istemiyor.",
+      [["mert", "Benim \xF6nerim de test gerektiriyor. K\xFC\xE7\xFCk bir y\xFCkte ne yapt\u0131\u011F\u0131n\u0131 g\xF6rebiliriz."], ["ece", "Mevcut hatt\u0131 korursak ya\u015Fam deste\u011Fi en az\u0131ndan kesilmez; kapasite d\xFC\u015F\xFCk kal\u0131r."]],
+      [option("A", "Standart hatt\u0131 koru", "Test edilmi\u015F hatt\u0131 kullan; y\xFCksek y\xFCk i\u015Flerini sonraya b\u0131rak.", "D\xFC\u015F\xFCk kapasiteli hat kararl\u0131 kald\u0131. Y\xFCksek g\xFC\xE7 isteyen i\u015Fler s\u0131raya al\u0131nd\u0131."), option("B", "S\u0131n\u0131rl\u0131 deneme yap", "K\u0131sa hatt\u0131 k\xFC\xE7\xFCk y\xFCkte dene; s\u0131n\u0131r a\u015F\u0131l\u0131rsa standart hatta d\xF6n.", "Mert s\u0131n\u0131rl\u0131 y\xFCk testini tamamlad\u0131. Ekip geri d\xF6n\xFC\u015F s\u0131n\u0131r\u0131n\u0131 izliyor."), option("C", "Ba\u011F\u0131ms\u0131z inceleme iste", "Ada ba\u011Flant\u0131 kay\u0131tlar\u0131n\u0131, Ece g\xFCvenlik s\u0131n\u0131r\u0131n\u0131 g\xF6zden ge\xE7irsin; ard\u0131ndan hat se\xE7ilsin.", "\u0130kinci inceleme tamamland\u0131. Karar daha fazla kayna\u011Fa dayand\u0131; iki ki\u015Finin ba\u015Fka i\u015Fi bekledi.")],
+      "circuit"
+    ),
+    scene(
+      "coolant",
+      1,
+      "Bir tank, iki s\u0131cak b\xF6lge",
+      "So\u011Futma tank\u0131",
+      "Tek tank var. Mert enerji panosunun, Ece personel koridorunun \u0131s\u0131nd\u0131\u011F\u0131n\u0131 bildiriyor. E\u011Filimler kesin de\u011Fil. Birine tam so\u011Futma ya da ikisine yar\u0131m ak\u0131\u015F m\xFCmk\xFCn. Her planda s\u0131cakl\u0131k izlenecek ve s\u0131n\u0131r a\u015F\u0131l\u0131rsa \xE7al\u0131\u015Fma duracak.",
+      [["ece", "\u0130nsanlar\u0131n oldu\u011Fu koridoru \xF6ncelemek istiyorum. Pano durursa havaland\u0131rma da etkilenir, bunu biliyorum."], ["mert", "Panoyu korumak havaland\u0131rmay\u0131 s\xFCrd\xFCr\xFCr. Ama koridoru bekletmenin bedelini Ece daha iyi g\xF6r\xFCyor."]],
+      [option("A", "Koridora tam ak\u0131\u015F", "Koridoru so\u011Fut; panodaki y\xFCk\xFC azalt ve Mert\u2019in kapanma e\u015Fi\u011Fini uygula.", "Koridor serinledi. Pano d\xFC\u015F\xFCk y\xFCkte \xE7al\u0131\u015F\u0131yor; baz\u0131 cihazlar kapal\u0131."), option("B", "Payla\u015Ft\u0131r\u0131lm\u0131\u015F ak\u0131\u015F", "\u0130ki b\xF6lgeye yar\u0131m ak\u0131\u015F ver; Ece ve Mert ortak kontrol aral\u0131\u011F\u0131nda yeniden de\u011Ferlendirsin.", "\u0130ki b\xF6lge de k\u0131smen so\u011Fuyor. E\u015Fiklere mesafe dar; daha s\u0131k kontrol gerekiyor."), option("C", "Panoya tam ak\u0131\u015F", "Panoyu so\u011Fut; koridordaki personeli ta\u015F\u0131 ve Ece\u2019nin geri d\xF6n\xFC\u015F \xF6l\xE7\xFCm\xFCn\xFC bekle.", "Pano kararl\u0131 kald\u0131. Personel ta\u015F\u0131nd\u0131; koridordaki i\u015F yar\u0131m kald\u0131.")]
+    ),
+    scene(
+      "vent",
+      1,
+      "Hangi sens\xF6re g\xFCvenelim?",
+      "Havaland\u0131rma paneli",
+      "\u0130ki sens\xF6r 31 ve 44 derece g\xF6steriyor. Ece i\xE7eride \xE7al\u0131\u015Fan Deniz\u2019i geri \xE7a\u011F\u0131rabilir. Ada ba\u011F\u0131ms\u0131z \xF6l\xE7\xFCm alabilir. \u0130nsans\u0131z havaland\u0131rma \xE7evrimi de m\xFCmk\xFCn; ger\xE7ek s\u0131cakl\u0131\u011F\u0131 tek ba\u015F\u0131na do\u011Frulamaz.",
+      [["ece", "Deniz\u2019i geri \xE7a\u011F\u0131rmak i\u015Fi keser, fakat belirsiz maruziyeti sonland\u0131r\u0131r."], ["ada", "Ba\u011F\u0131ms\u0131z \xF6l\xE7\xFCm al\u0131rken Deniz\u2019in bulundu\u011Fu serin kabini izleyebiliriz."]],
+      [option("A", "Geri \xE7ek ve \xF6l\xE7", "Deniz\u2019i \xE7\u0131kar; sens\xF6rleri ba\u011F\u0131ms\u0131z \xF6l\xE7\xFCmle kar\u015F\u0131la\u015Ft\u0131r.", "Deniz d\u0131\u015Far\u0131 \xE7\u0131kt\u0131. \u0130\u015F durdu, sens\xF6r fark\u0131 ba\u011F\u0131ms\u0131z \xF6l\xE7\xFCme b\u0131rak\u0131ld\u0131."), option("B", "Yerel s\u0131n\u0131rla ilerle", "Deniz serin kabinde kals\u0131n; Ada \xF6l\xE7s\xFCn, kabin s\u0131n\u0131r\u0131 a\u015F\u0131l\u0131rsa hemen geri \xE7ekilsin.", "Deniz kabinde kald\u0131. \u0130\u015F k\u0131smen s\xFCrd\xFC; yerel s\u0131n\u0131r izleniyor."), option("C", "\u0130nsans\u0131z \xE7evrim", "Deniz\u2019i \xE7\u0131kar; b\xF6lgeye girmeden havaland\u0131rmay\u0131 \xE7al\u0131\u015Ft\u0131r, sonra yeniden \xF6l\xE7.", "B\xF6lge bo\u015Falt\u0131ld\u0131 ve fan \xE7evrimi ba\u015Flad\u0131. Sens\xF6r kayna\u011F\u0131 hen\xFCz \xE7\xF6z\xFClmedi.")]
+    ),
+    scene(
+      "note",
+      2,
+      "D\xFCn ge\xE7erli olan kod",
+      "Bak\u0131m g\xFCnl\xFC\u011F\xFC",
+      "G\xFCnl\xFCkte 093 kodu var. Son g\xFCncellemenin kodu de\u011Fi\u015Ftirmi\u015F olmas\u0131 m\xFCmk\xFCn. Bir deneme hakk\u0131 var; yanl\u0131\u015F deneme kap\u0131y\u0131 ge\xE7ici kilitler. Mert bak\u0131m hatt\u0131n\u0131, Ada g\xFCncelleme kayd\u0131n\u0131 inceleyebilir.",
+      [["ada", "G\xFCncelleme kayd\u0131 eksik ama s\xFCr\xFCm numaras\u0131n\u0131 do\u011Frulayabilirim."], ["mert", "Bak\u0131m hatt\u0131 daha yava\u015F; kod denemesini t\xFCketmez."]],
+      [option("A", "S\u0131n\u0131rl\u0131 deneme", "093\u2019\xFC bir kez dene; ba\u015Far\u0131s\u0131z olursa bak\u0131m hatt\u0131na ge\xE7i\u015Fi ekiple planla.", "Kod denemesi kabul edildi. Bak\u0131m hatt\u0131 yedek plan olarak haz\u0131r."), option("B", "G\xFCncelli\u011Fi do\u011Frula", "Ada s\xFCr\xFCm kayd\u0131n\u0131 kontrol etsin; sonra kodu uygula.", "S\xFCr\xFCm kayd\u0131 kodun ge\xE7erli kald\u0131\u011F\u0131n\u0131 g\xF6sterdi. Ada\u2019n\u0131n analizi ba\u015Fka i\u015Fini geciktirdi."), option("C", "Bak\u0131m yolunu kullan", "Mert bak\u0131m hatt\u0131n\u0131 a\xE7s\u0131n; s\u0131n\u0131rl\u0131 kod denemesini yedekte tut.", "Bak\u0131m hatt\u0131yla eri\u015Fim sa\u011Fland\u0131. Kod hakk\u0131 korunurken ek teknik i\u015F gerekti.")]
+    ),
+    scene(
+      "pin",
+      2,
+      "Kap\u0131 a\xE7\u0131k, koridor de\u011Fil",
+      "Ar\u015Fiv kilidi",
+      "Ar\u015Fiv a\xE7\u0131ld\u0131. Bak\u0131m dronlar\u0131 koridoru tar\u0131yor; personel tan\u0131mas\u0131 ar\u0131zal\u0131. Deniz g\xF6zlemci olabilir, Ece daha uzun korunakl\u0131 yolu \xF6nerebilir. K-09 dronlara personelden \xF6nce yakla\u015Fabilir.",
+      [["deniz", "Ge\xE7i\u015F aral\u0131klar\u0131n\u0131 izler, geri \xE7ekilme i\u015Faretini veririm. Bu s\u0131rada i\xE7eride yard\u0131m edemem."], ["ece", "Uzun yol dronlar\u0131n alan\u0131ndan uzak. Ekip birlikte kal\u0131r ama ar\u015Five ula\u015Fmak gecikir."]],
+      [option("A", "G\xF6zlemciyle ge\xE7i\u015F", "Deniz g\xF6zlemlesin; ekip k\xFC\xE7\xFCk gruplarla ortak geri \xE7ekilme i\u015Faretini kullanarak ge\xE7sin.", "Deniz g\xF6zetimde kald\u0131. Ekip s\u0131rayla ge\xE7ti; ar\u015Fiv i\u015Fi daha az ki\u015Fiyle ba\u015Flad\u0131."), option("B", "Korunakl\u0131 g\xFCzerg\xE2h", "Ekibi daha uzun korunakl\u0131 yoldan birlikte ge\xE7ir.", "Ekip birlikte ula\u015Ft\u0131. Uzun g\xFCzerg\xE2h nedeniyle ar\u015Fiv \xE7al\u0131\u015Fmas\u0131 daha ge\xE7 ba\u015Flad\u0131."), option("C", "\xD6nce robot", "K-09 hatt\u0131 incelesin; ekip g\xFCvenli b\xF6lgede sonucu beklesin.", "K-09 koridoru kontrol etti. M\xFCrettebat bekledi; robot di\u011Fer konsollara ge\xE7emedi.")],
+      "access"
+    ),
+    scene(
+      "beacon",
+      2,
+      "Bir r\xF6le, ba\u011Fl\u0131 kap\u0131lar",
+      "G\xFCvenlik r\xF6lesi",
+      "R\xF6leyi kapatmak dronlar\u0131 durdurur, otomatik kap\u0131lar\u0131 da etkiler. D\xF6rt ekip \xFCyesinin konumu biliniyor. Manuel kap\u0131 deste\u011Fi i\xE7in Deniz g\xF6revlendirilebilir; tek bir kolu yal\u0131tmak ise ar\u0131zay\u0131 tamamen \xE7\xF6zmez.",
+      [["mert", "Tam kapatabilirim. Kap\u0131lar i\xE7in manuel sorumlu gerekir."], ["deniz", "Bir kolu yal\u0131t\u0131rsak di\u011Fer rotalar\u0131 koruruz; iki farkl\u0131 ge\xE7i\u015F kural\u0131n\u0131 ekibe anlatmam gerekecek."]],
+      [option("A", "Planl\u0131 tam kesinti", "Kap\u0131lar\u0131 kontrol et, Deniz\u2019e manuel ge\xE7i\u015F g\xF6revini ver ve r\xF6leyi kapat.", "Dronlar durdu. Otomatik kap\u0131lar kapal\u0131; Deniz manuel ge\xE7i\u015Fleri y\xF6netiyor."), option("B", "B\xF6lgesel yal\u0131t\u0131m", "Ar\u015Fiv kolunu yal\u0131t; di\u011Fer koridorlar i\xE7in k\u0131s\u0131tlar\u0131 ve kontrol saatini duyur.", "Ar\u015Fiv kolu sakin. Di\u011Fer koridorlarda dronlar \xE7al\u0131\u015F\u0131yor; ge\xE7i\u015F kurallar\u0131 ayr\u0131."), option("C", "Kontroll\xFC ge\xE7i\u015Fi s\xFCrd\xFCr", "R\xF6leyi a\xE7\u0131k tut; do\u011Frulanm\u0131\u015F g\xFCzerg\xE2h ve g\xF6zlemciyle ilerle.", "Kap\u0131lar \xE7al\u0131\u015F\u0131yor. Dron riski s\xFCrd\xFC\u011F\xFC i\xE7in g\xF6zlemci g\xF6revini b\u0131rakam\u0131yor.")]
+    ),
+    scene(
+      "support",
+      3,
+      "G\xFC\xE7 kime yeter?",
+      "Acil da\u011F\u0131t\u0131m",
+      "Yedek g\xFC\xE7 ya\u015Fam deste\u011Fini ve ar\u015Fivi ayn\u0131 anda tam \xE7al\u0131\u015Ft\u0131ramaz. Asgari ya\u015Fam deste\u011Fi her planda korunur. Ece g\xFCvenlik pay\u0131, Ada istasyonun tek kopya ara\u015Ft\u0131rma kay\u0131tlar\u0131 i\xE7in g\xFC\xE7 istiyor.",
+      [["ece", "G\xFCvenlik pay\u0131n\u0131 art\u0131r\u0131rsak ikinci ar\u0131zaya dayan\u0131r\u0131z."], ["ada", "Ar\u015Fivin yerel kopyas\u0131n\u0131 alabilirim. Tam destek kesilmez, fakat g\xFCvenlik pay\u0131 daral\u0131r."]],
+      [option("A", "Geni\u015F g\xFCvenlik pay\u0131", "Ya\u015Fam deste\u011Fine y\xFCksek pay ver; yaln\u0131z ar\u015Fiv indeksini koru.", "Ya\u015Fam deste\u011Finin pay\u0131 geni\u015Fledi. Ayr\u0131nt\u0131l\u0131 ar\u015Fiv kopyalanmad\u0131."), option("B", "S\u0131n\u0131rl\u0131 kopyalama", "Asgari deste\u011Fi koruyup ar\u015Fivi s\xFCreli kopyala; Ece\u2019nin e\u015Fi\u011Finde kopyalamay\u0131 durdur.", "Ar\u015Fiv kopyas\u0131 al\u0131nd\u0131. Bu s\u0131rada ya\u015Fam deste\u011Finin yedek pay\u0131 azald\u0131."), option("C", "D\xF6n\xFC\u015F\xFCml\xFC g\xF6rev", "Destek depolar\u0131n\u0131 doldur, sonra ar\u015Fivi par\xE7a par\xE7a kopyala; her devirde Ece ve Ada kontrol etsin.", "Destek ve ar\u015Fiv s\u0131rayla beslendi. Koordinasyon y\xFCk\xFC artt\u0131, aktar\u0131m daha ge\xE7 tamamland\u0131.")]
+    ),
+    scene(
+      "valves",
+      3,
+      "Bas\u0131n\xE7 geri geliyor",
+      "Bas\u0131n\xE7 konsolu",
+      "Bas\u0131n\xE7 \xE7al\u0131\u015Fma aral\u0131\u011F\u0131na d\xF6nd\xFC ancak dalgalanabilir. Koridorda ekip bekliyor. Uzaktan sens\xF6r, g\xF6zlemci veya ek bir insans\u0131z \xE7evrimle a\xE7\u0131l\u0131\u015F kontrol edilebilir.",
+      [["ece", "Bir g\xF6zlem aral\u0131\u011F\u0131 ve geri \xE7ekilme s\u0131n\u0131r\u0131 belirleyelim."], ["deniz", "G\xF6zlemciyi i\xE7eride tutarsam son iletim haz\u0131rl\u0131\u011F\u0131na bir ki\u015Fi eksik ba\u015Flayaca\u011F\u0131z."]],
+      [option("A", "G\xF6zlemciyle a\xE7", "Bir g\xF6zlemci ve geri \xE7ekilme i\u015Fareti belirle; ekibi s\u0131rayla al.", "Koridor s\u0131rayla a\xE7\u0131ld\u0131. G\xF6zlemci bas\u0131nc\u0131 izledi; iletim haz\u0131rl\u0131\u011F\u0131 eksik ki\u015Fiyle s\xFCrd\xFC."), option("B", "Ek \xE7evrimi bekle", "Bir insans\u0131z \xE7evrim daha \xE7al\u0131\u015Ft\u0131r; sonu\xE7 kararl\u0131ysa ekibi birlikte al.", "\u0130kinci \xE7evrim kararl\u0131. Ekip birlikte ge\xE7ti; a\xE7\u0131l\u0131\u015F gecikti."), option("C", "Uzaktan izleyerek a\xE7", "Sens\xF6r alarm\u0131 ve e\u015Fik belirle; yaln\u0131z gerekli ki\u015Fileri al, di\u011Ferlerini haz\u0131rl\u0131kta tut.", "Gerekli ki\u015Filer ge\xE7ti. Uzaktan alarm izleniyor; ekip iki b\xF6lgede kald\u0131.")],
+      "pressure"
+    ),
+    scene(
+      "bandwidth",
+      3,
+      "On iki birimlik kanal",
+      "\u0130letim planlay\u0131c\u0131",
+      "Kanal 12 birim ta\u015F\u0131r. Tam koordinatlar 6, ya\u015Fam deste\u011Fi \xF6zeti 5, ar\u015Fiv 7 birimdir. Dar konum \xF6zeti 5, ar\u015Fiv indeksi 1 birimdir. Her plan kay\u0131p i\xE7eri\u011Fi a\xE7\u0131k\xE7a belirtir; hepsi kapasiteye s\u0131\u011Far.",
+      [["deniz", "Tam koordinatlar ve sa\u011Fl\u0131k \xF6zeti kurtarma ekibinin haz\u0131rl\u0131\u011F\u0131n\u0131 kolayla\u015Ft\u0131r\u0131r."], ["ada", "Ar\u015Fiv, sonraki ekip i\xE7in ar\u0131zan\u0131n kayna\u011F\u0131n\u0131 a\xE7\u0131klayabilir. Dar konumla g\xF6nderirsek sa\u011Fl\u0131k \xF6zeti kal\u0131r."]],
+      [option("A", "Kurtarma paketi", "Tam koordinatlar 6 + sa\u011Fl\u0131k \xF6zeti 5 + ar\u015Fiv indeksi 1.", "12/12 birim ayr\u0131ld\u0131. Kurtarma paketi haz\u0131r; ar\u015Fivin ayr\u0131nt\u0131lar\u0131 yerelde."), option("B", "Ar\u015Fiv paketi", "Ar\u015Fiv 7 + dar konum \xF6zeti 5. Sa\u011Fl\u0131k \xF6zetini sonraki \xE7a\u011Fr\u0131ya b\u0131rak.", "12/12 birim ayr\u0131ld\u0131. Ar\u015Fiv haz\u0131r; sa\u011Fl\u0131k \xF6zeti ilk yay\u0131nda yok."), option("C", "K\u0131sa konum, sa\u011Fl\u0131k, indeks", "Dar konum 5 + sa\u011Fl\u0131k \xF6zeti 5 + indeks 1; bir birim yedek tut.", "11/12 birim ayr\u0131ld\u0131. Bir birim yedek kald\u0131; konum daha az ayr\u0131nt\u0131l\u0131, ar\u015Fiv yerelde.")]
+    ),
+    scene(
+      "transmit",
+      3,
+      "Son iletim",
+      "Ana verici",
+      "Yeni bilgi: kanal tekrar \xF6l\xE7\xFCld\xFC; ilk 6 birim daha g\xFCvenilir, kalan\u0131nda kesinti olas\u0131l\u0131\u011F\u0131 var. \xD6nceki plan\u0131n h\xE2l\xE2 uygulanabilir. Farkl\u0131 bir plan se\xE7ersen ilk plan korunacak ve revizyonu ayr\u0131ca onaylayacaks\u0131n.",
+      [["deniz", "\u0130lk alt\u0131 birime tam konumu koymay\u0131 tercih ederim. Kurtarma bunu hemen kullanabilir."], ["ada", "Ar\u015Fivi k\xFC\xE7\xFCk paketlerle g\xF6nderebilirim. Kesilirse sadece ilk par\xE7alar ula\u015F\u0131r; bunu al\u0131c\u0131ya s\xF6yleyece\u011Fiz."]],
+      [option("A", "Kurtarma paketi", "\xD6nce tam konum, sonra sa\u011Fl\u0131k \xF6zeti ve indeks; kesilme ihtimalini bildir.", "\u0130lk konum paketi onayland\u0131. Sa\u011Fl\u0131k \xF6zeti ve indeks yeniden deneme kuyru\u011Funda; ekip kurtarma haz\u0131rl\u0131\u011F\u0131nda."), option("B", "Ar\u015Fiv paketi", "\xD6nce dar konum, sonra ar\u015Fivi par\xE7alar h\xE2linde g\xF6nder; eksik par\xE7alar\u0131 i\u015Faretle.", "Dar konum al\u0131nd\u0131, ar\u015Fivin bir b\xF6l\xFCm\xFC aktar\u0131ld\u0131. Ada eksik par\xE7alar\u0131 listeledi; sa\u011Fl\u0131k \xF6zeti sonraki \xE7a\u011Fr\u0131da."), option("C", "K\u0131sa konum, sa\u011Fl\u0131k, indeks", "\xD6nce dar konum, sonra sa\u011Fl\u0131k \xF6zeti ve indeks; kalan birimi yeniden iletime ay\u0131r.", "Dar konum al\u0131nd\u0131. Yedek birimle ilk eksik paket tekrarland\u0131; ar\u015Fiv ayr\u0131nt\u0131lar\u0131 istasyonda kald\u0131.")]
+    )
+  ];
+  var byId = Object.fromEntries(SCENARIOS.map((s) => [s.id, s]));
+  function information(s) {
+    return { base: s.base, voices: s.voices, options: s.options.map(({ id, title, text }) => ({ id, title, text })) };
+  }
+  function priorContext(session, scene2) {
+    if (scene2.id === "transmit") {
+      const previous = session.events.find((e) => e.type === "decision" && e.data.id === "bandwidth");
+      return previous ? `\xD6nceki plan\u0131n: ${byId.bandwidth.options.find((o) => o.id === previous.data.option)?.title ?? "Ge\xE7ersiz plan"}. Yeni kanal \xF6l\xE7\xFCm\xFC a\u015Fa\u011F\u0131da.` : "";
+    }
+    const decisions2 = session.events.filter((e) => e.type === "decision");
+    const last = decisions2.at(-1);
+    return last ? byId[last.data.id]?.options.find((o) => o.id === last.data.option)?.result ?? "Ge\xE7ersiz \xF6nceki karar" : "K-09 ba\u011Flant\u0131s\u0131 a\xE7\u0131k. Ekip ilk karar\u0131 bekliyor.";
+  }
+
+  // src/session.js
+  function canonical(value) {
+    if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
+    if (value !== null && typeof value === "object") return "{" + Object.keys(value).sort().map((k) => JSON.stringify(k) + ":" + canonical(value[k])).join(",") + "}";
+    return JSON.stringify(value);
+  }
+  var decisions = (session) => session.events.filter((e) => e.type === "decision");
+  var nextScene = (session) => SCENARIOS[decisions(session).length] ?? null;
+  var currentStage = (session) => session.events.filter((e) => e.type === "transition").length;
+  var isComplete = (session) => session.events.at(-1)?.type === "complete";
+  function createSession({ code, attempt = 1, type = "assessment", synthetic = false, now = (/* @__PURE__ */ new Date()).toISOString(), id = crypto.randomUUID() }) {
+    if (!/^[\p{L}\p{N}_-]{1,30}$/u.test(code)) throw new Error("Aday kodu 1\u201330 harf, rakam, tire veya alt \xE7izgi i\xE7ermeli.");
+    if (!["assessment", "practice"].includes(type) || !Number.isSafeInteger(attempt) || attempt < 1) throw new Error("Oturum bilgisi ge\xE7ersiz.");
+    return {
+      schema: SCHEMA,
+      version: VERSION,
+      scenarioVersion: SCENARIO_VERSION,
+      rubricVersion: RUBRIC_VERSION,
+      sessionId: id,
+      candidateCode: code,
+      sessionType: type,
+      attempt,
+      synthetic,
+      startedAt: now,
+      events: []
+    };
+  }
+  function append(session, type, data = {}, now = (/* @__PURE__ */ new Date()).toISOString()) {
+    if (isComplete(session)) throw new Error("Tamamlanm\u0131\u015F oturum de\u011Fi\u015Ftirilemez.");
+    const at = now < (session.events.at(-1)?.at ?? session.startedAt) ? session.events.at(-1)?.at ?? session.startedAt : now;
+    session.events.push({ seq: session.events.length + 1, at, type, data: structuredClone(data) });
+  }
+  function present(session, id) {
+    const scene2 = nextScene(session);
+    if (!scene2 || scene2.id !== id || scene2.stage !== currentStage(session)) throw new Error("Bu karar hen\xFCz kullan\u0131lamaz.");
+    const lastDecisionSeq = decisions(session).at(-1)?.seq ?? 0;
+    if (!session.events.some((e) => e.type === "presented" && e.data.id === id && e.seq > lastDecisionSeq))
+      append(session, "presented", { id, stage: scene2.stage, information: information(scene2), context: priorContext(session, scene2) });
+  }
+  function puzzleSolved(session, id, assisted) {
+    if (nextScene(session)?.id !== id || !byId[id]?.puzzle || byId[id].stage !== currentStage(session)) throw new Error("Bulmaca s\u0131ras\u0131 ge\xE7ersiz.");
+    if (!session.events.some((e) => e.type === "puzzle" && e.data.id === id)) append(session, "puzzle", { id, assisted: !!assisted });
+  }
+  function commitDecision(session, { id, option: option2, reason = "", revisionConfirmed = false }) {
+    const scene2 = nextScene(session);
+    if (!scene2 || scene2.id !== id || scene2.stage !== currentStage(session)) throw new Error("Karar s\u0131ras\u0131 ge\xE7ersiz.");
+    if (!scene2.options.some((o) => o.id === option2)) throw new Error("Bir se\xE7enek se\xE7.");
+    if (!session.events.some((e) => e.type === "presented" && e.data.id === id)) throw new Error("Ortak bilgi sunulmad\u0131.");
+    if (scene2.puzzle && !session.events.some((e) => e.type === "puzzle" && e.data.id === id)) throw new Error("\xD6nce konsolu haz\u0131rla.");
+    if (typeof reason !== "string" || reason.length > 1200) throw new Error("Gerek\xE7e en fazla 1200 karakter olabilir.");
+    const plan = decisions(session).find((e) => e.data.id === "bandwidth")?.data.option;
+    if (id === "transmit" && plan !== option2) {
+      if (!revisionConfirmed) throw new Error("Yay\u0131n plan\u0131 de\u011Fi\u015Fikli\u011Fini onayla.");
+      append(session, "revision", { from: plan, to: option2, reason, newInformation: scene2.base });
+    }
+    append(session, "decision", { id, stage: scene2.stage, option: option2, reason });
+  }
+  function transition(session) {
+    const stage = currentStage(session);
+    if (stage >= 3 || nextScene(session)?.stage !== stage + 1) throw new Error("Bu sekt\xF6rde tamamlanmam\u0131\u015F g\xF6rev var.");
+    append(session, "transition", { from: stage, to: stage + 1 });
+  }
+  function finish(session) {
+    if (decisions(session).length !== SCENARIOS.length || currentStage(session) !== 3) throw new Error("Oturum hen\xFCz tamamlanmad\u0131.");
+    if (!isComplete(session)) append(session, "complete", { ending: decisions(session).at(-1).data.option });
+  }
+  var date = (x) => typeof x === "string" && /^\d{4}-\d\d-\d\dT/.test(x) && Number.isFinite(Date.parse(x));
+  var eq = (a, b) => canonical(a) === canonical(b);
+  function validateSession(input, { requireComplete = false } = {}) {
+    const errors = [];
+    const fail = (message) => errors.push(message);
+    if (!input || typeof input !== "object" || Array.isArray(input)) return { ok: false, errors: ["Oturum bir JSON nesnesi olmal\u0131."], count: 0 };
+    if (input.schema !== SCHEMA || input.version !== VERSION || input.scenarioVersion !== SCENARIO_VERSION || input.rubricVersion !== RUBRIC_VERSION) fail("\u015Eema, oyun, senaryo veya rubrik s\xFCr\xFCm\xFC uyumsuz.");
+    if (typeof input.sessionId !== "string" || !/^[a-zA-Z0-9-]{8,80}$/.test(input.sessionId)) fail("Oturum kimli\u011Fi ge\xE7ersiz.");
+    if (typeof input.candidateCode !== "string" || !/^[\p{L}\p{N}_-]{1,30}$/u.test(input.candidateCode)) fail("Aday kodu ge\xE7ersiz.");
+    if (!["assessment", "practice"].includes(input.sessionType) || !Number.isSafeInteger(input.attempt) || input.attempt < 1 || typeof input.synthetic !== "boolean" || !date(input.startedAt)) fail("Oturum \xFCst bilgisi ge\xE7ersiz.");
+    if (!Array.isArray(input.events) || input.events.length > 5e3) return { ok: false, errors: [...errors, "Olay listesi ge\xE7ersiz veya \xE7ok b\xFCy\xFCk."], count: 0 };
+    let count = 0, stage = 0, previousTime = input.startedAt, complete = false, presented = null, solved = /* @__PURE__ */ new Set(), pendingRevision = null;
+    const replay = { ...input, events: [] };
+    for (let i = 0; i < input.events.length; i++) {
+      const e = input.events[i];
+      if (!e || typeof e !== "object" || e.seq !== i + 1 || !date(e.at) || e.at < previousTime || !e.data || typeof e.data !== "object" || Array.isArray(e.data) || complete) {
+        fail(`Olay ${i + 1}: s\u0131ra, zaman veya yap\u0131 bozuk.`);
+        continue;
+      }
+      previousTime = e.at;
+      const d = e.data, s = SCENARIOS[count];
+      if (pendingRevision && e.type !== "decision") fail("Plan revizyonunu son karar izlemeli.");
+      switch (e.type) {
+        case "presented":
+          if (!s || d.id !== s.id || d.stage !== stage || s.stage !== stage || presented || !eq(d.information, information(s)) || d.context !== priorContext(replay, s)) fail(`Olay ${e.seq}: ortak bilgi referansla uyu\u015Fmuyor.`);
+          presented = d.id;
+          break;
+        case "puzzle":
+          if (!s || !s.puzzle || d.id !== s.id || stage !== s.stage || solved.has(d.id) || typeof d.assisted !== "boolean") fail(`Olay ${e.seq}: bulmaca kayd\u0131 ge\xE7ersiz.`);
+          solved.add(d.id);
+          break;
+        case "decision": {
+          if (!s || d.id !== s.id || d.stage !== s.stage || stage !== s.stage || presented !== d.id || !["A", "B", "C"].includes(d.option) || typeof d.reason !== "string" || d.reason.length > 1200 || s.puzzle && !solved.has(d.id)) fail(`Olay ${e.seq}: karar, s\u0131ra veya bilgi eksik.`);
+          if (d.id === "transmit") {
+            const from = decisions(replay).find((x) => x.data.id === "bandwidth")?.data.option;
+            if (from !== d.option && (!pendingRevision || pendingRevision.from !== from || pendingRevision.to !== d.option || pendingRevision.reason !== d.reason)) fail("Yay\u0131n plan\u0131 de\u011Fi\u015Fmi\u015F fakat a\xE7\u0131k revizyon kayd\u0131 yok.");
+            if (from === d.option && pendingRevision) fail("Gereksiz plan revizyonu.");
+          }
+          pendingRevision = null;
+          presented = null;
+          count++;
+          break;
+        }
+        case "revision": {
+          const from = decisions(replay).find((x) => x.data.id === "bandwidth")?.data.option;
+          if (s?.id !== "transmit" || presented !== "transmit" || d.from !== from || d.from === d.to || !["A", "B", "C"].includes(d.to) || d.newInformation !== byId.transmit.base || typeof d.reason !== "string" || d.reason.length > 1200) fail("Plan revizyonu ge\xE7ersiz.");
+          pendingRevision = d;
+          break;
+        }
+        case "transition":
+          if (stage >= 3 || d.from !== stage || d.to !== stage + 1 || s?.stage !== stage + 1 || presented) fail("Sekt\xF6r ge\xE7i\u015Fi s\u0131ras\u0131z.");
+          stage++;
+          break;
+        case "dialogue": {
+          const context = s ?? SCENARIOS.at(-1);
+          const expected = context.voices.find((v) => v[0] === d.who)?.[1] ?? "Ortak durum bilgisi konsolda. Se\xE7ti\u011Fimiz plan\u0131n hangi i\u015Fi bekletece\u011Fini birlikte takip edelim.";
+          if (!CREW.some((c) => c.id === d.who) || d.stage !== stage || d.scene !== context.id || d.text !== expected) fail("Ekip g\xF6r\xFC\u015Fmesi kayd\u0131 uyumsuz.");
+          break;
+        }
+        case "complete":
+          if (count !== 15 || stage !== 3 || d.ending !== decisions(replay).at(-1)?.data.option || pendingRevision) fail("Final ko\u015Fullar\u0131 sa\u011Flanm\u0131yor.");
+          complete = true;
+          break;
+        default:
+          fail("Bilinmeyen olay t\xFCr\xFC.");
+      }
+      replay.events.push(e);
+    }
+    if (pendingRevision) fail("Tamamlanmam\u0131\u015F plan revizyonu.");
+    if (requireComplete && !complete) fail("Oturum tamamlanmam\u0131\u015F; eksik karar olumsuz puan de\u011Fildir.");
+    return { ok: errors.length === 0, errors: [...new Set(errors)], count, stage, complete };
+  }
+  async function digest(value) {
+    const bytes = new TextEncoder().encode(canonical(value));
+    const hash = await crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(hash), (x) => x.toString(16).padStart(2, "0")).join("");
+  }
+  async function seal(session) {
+    const payload = structuredClone(session);
+    return { format: "s09-envelope-1", integrity: { algorithm: "SHA-256", digest: await digest(payload), authentication: false }, payload };
+  }
+  async function inspectEnvelope(envelope) {
+    if (!envelope || envelope.format !== "s09-envelope-1" || envelope.integrity?.algorithm !== "SHA-256" || envelope.integrity?.authentication !== false)
+      return { ok: false, errors: ["Dosya zarf\u0131 veya b\xFCt\xFCnl\xFCk bilgisi ge\xE7ersiz."], count: 0 };
+    const validation2 = validateSession(envelope.payload);
+    if (await digest(envelope.payload) !== envelope.integrity.digest) return { ...validation2, ok: false, errors: [...validation2.errors, "Dosya \xF6zeti uyu\u015Fmuyor; i\xE7erik de\u011Fi\u015Fmi\u015F veya bozulmu\u015F."] };
+    return validation2;
+  }
+  async function parseReport(text) {
+    if (typeof text !== "string" || new TextEncoder().encode(text).length > 2e6) throw new Error("Dosya en fazla 2 MB olabilir.");
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      throw new Error("Dosya ge\xE7erli JSON de\u011Fil.");
+    }
+    if (data?.schema === "s09-candidate-evidence-2" && data.version === "10.0-behavior-evidence-pilot") {
+      if (!Array.isArray(data.observations) || data.observations.length > 15 || !data.observations.every((o) => o && typeof o.id === "string" && typeof o.label === "string" && typeof o.base === "string" && ["A", "B", "C"].includes(o.selected))) throw new Error("V10.0 kayd\u0131 okunamad\u0131.");
+      return { legacy: true, data, validation: { ok: false, errors: ["V10.0 ar\u015Fivi: \xF6zg\xFCnl\xFCk do\u011Frulanmad\u0131; V11 ile kar\u015F\u0131la\u015Ft\u0131r\u0131lamaz."] } };
+    }
+    return { legacy: false, data: data?.payload, validation: await inspectEnvelope(data) };
+  }
+
+  // src/rubric.js
+  var DIMENSIONS = {
+    risk: { name: "G\xFCvenlik ve risk", ids: ["suit", "memory", "power", "coolant", "vent", "pin", "beacon", "valves"], limit: "Kontroll\xFC bir kurgu i\xE7indeki risk tercihleri, ger\xE7ek i\u015Fteki g\xFCvenlik davran\u0131\u015F\u0131n\u0131 tek ba\u015F\u0131na g\xF6stermez." },
+    team: { name: "Ekip ve ileti\u015Fim", ids: ["suit", "reserve", "record", "coolant", "pin", "support", "transmit"], limit: "Se\xE7enek metnindeki ileti\u015Fim, ger\xE7ek bir ekipte dinleme veya \xE7at\u0131\u015Fma y\xF6netimi g\xF6zlemi de\u011Fildir." },
+    uncertainty: { name: "Belirsizlikte karar", ids: ["memory", "record", "power", "vent", "note", "bandwidth", "transmit"], limit: "Bilgi toplama tercihleri ba\u011Flama ba\u011Fl\u0131d\u0131r; daha fazla do\u011Frulama her durumda daha iyi de\u011Fildir." },
+    resources: { name: "Kaynak ve \xF6ncelik", ids: ["reserve", "fuse", "coolant", "support", "bandwidth"], limit: "Be\u015F karar farkl\u0131 kaynak bedelleri ta\u015F\u0131r; be\u015F ba\u011F\u0131ms\u0131z veya e\u015Fit g\xFC\xE7te \xF6l\xE7\xFCm de\u011Fildir." },
+    leadership: { name: "Sorumluluk ve koordinasyon", ids: ["suit", "fuse", "power", "pin", "beacon", "support", "valves"], limit: "G\xF6rev atamay\u0131 se\xE7mek liderlik yeterli\u011Fi kan\u0131t\u0131 de\u011Fildir. Uygulama ve takip ayr\u0131ca g\xF6r\xFC\u015F\xFClmelidir." }
+  };
+  var entry = (observations, tradeoffs, question, job) => ({ observations, tradeoffs, question, job });
+  var RUBRIC = Object.freeze({
+    suit: entry(["Koridordaki olas\u0131 maruziyeti \xF6nceliklendirdi.", "Onar\u0131m\u0131 h\u0131zland\u0131r\u0131rken di\u011Fer personeli bekleme alan\u0131na ald\u0131.", "Da\u011F\u0131t\u0131mdan \xF6nce ba\u011F\u0131ms\u0131z \xF6l\xE7\xFCm i\xE7in ge\xE7i\u015Fleri durdurdu."], ["Onar\u0131m\u0131n ba\u015Flamas\u0131 gecikiyor.", "Koridorun do\u011Frudan g\xF6zlemi azal\u0131yor.", "Bilgi beklenirken t\xFCm ge\xE7i\u015Fler gecikiyor."], "Filtre da\u011F\u0131t\u0131m\u0131n\u0131 hangi yeni bilgiyle de\u011Fi\u015Ftirirdin?", "S\u0131n\u0131rl\u0131 koruyucu kaynaklar\u0131n i\u015F ve ki\u015Fi ihtiyac\u0131na g\xF6re da\u011F\u0131t\u0131m\u0131."),
+    reserve: entry(["\u0130ki paralel hedefe birer batarya ay\u0131rd\u0131.", "Erken \xE7a\u011Fr\u0131 ile kullan\u0131lmam\u0131\u015F yede\u011Fi birlikte korudu.", "\xC7evresel bilgiyi ve yedek kapasiteyi \xF6nceledi."], ["Ar\u0131za i\xE7in ta\u015F\u0131nabilir yedek kalm\u0131yor.", "Tarama kapsam\u0131 sabit kamerayla s\u0131n\u0131rlan\u0131yor.", "Erken i\u015Faretin potansiyel yarar\u0131ndan vazge\xE7iliyor."], "Ay\u0131rd\u0131\u011F\u0131n yede\u011Fi hangi durumda kullan\u0131rd\u0131n?", "E\u015Fzamanl\u0131 hizmet, bilgi ve beklenmedik durum i\xE7in yedek ay\u0131rma."),
+    memory: entry(["S\u0131n\u0131rl\u0131 bir denemeyle geri bildirim toplamay\u0131 se\xE7ti.", "\u0130ki kayna\u011F\u0131 \xE7apraz do\u011Frulamadan yay\u0131na ba\u015Flamad\u0131.", "Tek kayna\u011F\u0131 yal\u0131t\u0131p hata izlemeyi se\xE7ti."], ["\u0130lk deneme belirsiz bir kanaldan gidiyor.", "\u0130lk \xE7a\u011Fr\u0131 do\u011Frulama s\xFCresince bekliyor.", "\u0130kinci kanal\u0131n yedek de\u011Feri kaybediliyor."], "Denemenin sonucunu hangi \xF6l\xE7\xFCtle yeterli sayard\u0131n?", "Eksik kan\u0131tla kontroll\xFC deneme ve do\u011Frulama kapsam\u0131."),
+    record: entry(["Do\u011Frulama ile olas\u0131 arama haz\u0131rl\u0131\u011F\u0131n\u0131 paralel y\xFCr\xFCtt\xFC.", "Kayna\u011F\u0131 do\u011Frulamay\u0131 haz\u0131rl\u0131ktan \xF6nceye ald\u0131.", "Belirsiz kayd\u0131 d\u0131\u015F deste\u011Fe devrederken i\xE7 i\u015Fi s\xFCrd\xFCrd\xFC."], ["Dikkat iki i\u015Fe b\xF6l\xFCn\xFCyor.", "Ger\xE7ek yard\u0131m ihtiyac\u0131nda haz\u0131rl\u0131k gecikebilir.", "Do\u011Frulama d\u0131\u015F ekibin yan\u0131t\u0131na ba\u011F\u0131ml\u0131 oluyor."], "Bu kayd\u0131 do\u011Frulanm\u0131\u015F bilgiden nas\u0131l ay\u0131rarak aktar\u0131rd\u0131n?", "Teyit edilmemi\u015F bildirimlerde ileti\u015Fim, haz\u0131rl\u0131k ve sorumluluk payla\u015F\u0131m\u0131."),
+    fuse: entry(["Ana i\u015Fi s\xFCrekli tutup \xF6l\xE7\xFCm\xFC manuel takibe devretti.", "G\xF6zlem kapasitesini koruyup a\u011F\u0131r i\u015Fi erteledi.", "Tek kayna\u011F\u0131 kontroll\xFC s\u0131rayla kulland\u0131."], ["Manuel \xF6l\xE7\xFCmlerin aras\u0131nda k\xF6r aral\u0131klar var.", "D\xFC\u015F\xFCk y\xFCk s\u0131n\u0131r\u0131 i\u015Fin kapsam\u0131n\u0131 daralt\u0131yor.", "Kaynak devrinde her iki sistem de k\u0131sa s\xFCre duruyor."], "Manuel kontrol veya kaynak devrinin sorumlusunu nas\u0131l takip ederdin?", "Tek par\xE7a veya ekipman\u0131n birden fazla ba\u011F\u0131ml\u0131 i\u015F aras\u0131nda tahsisi."),
+    power: entry(["Test edilmi\u015F d\xFC\u015F\xFCk kapasiteli \xE7\xF6z\xFCm\xFC korudu.", "Uzman \xF6nerisini s\u0131n\u0131rland\u0131r\u0131lm\u0131\u015F denemeye \xE7evirdi.", "\u0130kinci uzman incelemesini karar \xF6ncesine ald\u0131."], ["Kapasite art\u0131\u015F\u0131 erteleniyor.", "K\xFC\xE7\xFCk y\xFCk testi tam y\xFCk davran\u0131\u015F\u0131n\u0131 garanti etmiyor.", "\u0130ki uzman\u0131n zaman\u0131 di\u011Fer i\u015Flerden al\u0131n\u0131yor."], "Mert\u2019in \xF6nerisini hangi ko\u015Fulda kabul eder, hangi ko\u015Fulda durdururdun?", "Teknik itiraz\u0131 dinleme ve test kapsam\u0131n\u0131 i\u015F ihtiyac\u0131na g\xF6re belirleme."),
+    coolant: entry(["\u0130nsanlar\u0131n oldu\u011Fu alan\u0131 so\u011Futurken teknik y\xFCk\xFC d\xFC\u015F\xFCrd\xFC.", "\u0130ki ihtiyac\u0131 k\u0131smi hizmet ve ortak izlemede birle\u015Ftirdi.", "Teknik sistemi korurken insanlar\u0131 s\u0131cak alandan ta\u015F\u0131d\u0131."], ["Teknik kapasite k\u0131s\u0131l\u0131yor.", "Her iki b\xF6lgede g\xFCvenlik pay\u0131 ve kontrol aral\u0131\u011F\u0131 daral\u0131yor.", "Personel ta\u015F\u0131nmas\u0131 koridor i\u015Fini kesiyor."], "Ece ve Mert farkl\u0131 e\u015Fikler \xF6nerirse ortak plan\u0131 nas\u0131l kurard\u0131n?", "Birbiriyle ili\u015Fkili iki risk aras\u0131nda kapasite ve insan etkisini birlikte de\u011Ferlendirme."),
+    vent: entry(["\xC7eli\u015Fki \xE7\xF6z\xFClmeden insan\u0131 geri \xE7ekti ve \xF6l\xE7\xFCm\xFC yeniledi.", "Yerel s\u0131n\u0131r ve ba\u011F\u0131ms\u0131z \xF6l\xE7\xFCm alt\u0131nda k\u0131smi devam\u0131 se\xE7ti.", "\u0130nsan\u0131 \xE7\u0131kar\u0131p sistemi insans\u0131z \xE7evrimle denedi."], ["\xC7al\u0131\u015Fma tamamen kesiliyor.", "Yerel sens\xF6r ve geri \xE7ekilme d\xFCzenine ba\u011F\u0131ml\u0131l\u0131k var.", "\xC7evrim, sens\xF6r hatas\u0131n\u0131n nedenini tek ba\u015F\u0131na \xE7\xF6zm\xFCyor."], "\xC7eli\u015Fkili iki \xF6l\xE7\xFCmde hangi kayna\u011F\u0131 neden esas al\u0131rd\u0131n?", "Tutars\u0131z \xF6l\xE7\xFCmler kar\u015F\u0131s\u0131nda s\u0131n\u0131r koyma ve faaliyeti s\xFCrd\xFCrme kapsam\u0131."),
+    note: entry(["Tek deneme hakk\u0131n\u0131, ba\u015Far\u0131s\u0131zl\u0131k plan\u0131yla kulland\u0131.", "Eylem \xF6ncesi bilginin g\xFCncelli\u011Fini do\u011Frulad\u0131.", "Deneme hakk\u0131n\u0131 koruyarak alternatif bak\u0131m yolunu se\xE7ti."], ["Ba\u015Far\u0131s\u0131zl\u0131k h\xE2linde kap\u0131 ge\xE7ici kilitlenebilir.", "Do\u011Frulama ba\u015Fka analiz i\u015Fini erteliyor.", "Daha fazla teknik i\u015F ve koordinasyon gerekiyor."], "Eski bir prosed\xFCr\xFC yeniden kullanmadan \xF6nce neyi do\u011Frulars\u0131n?", "Eski dok\xFCman, tek deneme hakk\u0131 ve alternatif eri\u015Fim y\xF6ntemi."),
+    pin: entry(["G\xF6zlemci, k\xFC\xE7\xFCk gruplar ve geri \xE7ekilme i\u015Fareti belirledi.", "Ekibi bir arada tutan korunakl\u0131 yolu se\xE7ti.", "\u0130nsandan \xF6nce robotla ke\u015Fif yapt\u0131."], ["G\xF6zlemci ar\u015Fivde \xE7al\u0131\u015Fam\u0131yor.", "Daha uzun yol ar\u015Five eri\u015Fimi geciktiriyor.", "Robot di\u011Fer i\u015Flere ayr\u0131lam\u0131yor."], "G\xF6revi devretti\u011Fin ki\u015Finin geri bildirimini nas\u0131l al\u0131rd\u0131n?", "Ge\xE7i\u015F s\u0131ras\u0131nda i\u015F b\xF6l\xFCm\xFC ve ortak hareket ko\u015Fullar\u0131n\u0131 a\xE7\u0131klama."),
+    beacon: entry(["Ba\u011F\u0131ml\u0131l\u0131klar\u0131 kontrol edip manuel sorumluyla tam kesinti yapt\u0131.", "B\xF6lgesel yal\u0131t\u0131m ve ayr\u0131 ge\xE7i\u015F kurallar\u0131 se\xE7ti.", "Sistemi koruyup g\xF6zlemciye dayanan ge\xE7i\u015Fi s\xFCrd\xFCrd\xFC."], ["Otomatik kap\u0131lar\u0131n yerini manuel i\u015F al\u0131yor.", "Farkl\u0131 kurallar yanl\u0131\u015F anla\u015F\u0131labilir.", "Dron riski ve g\xF6zlemci y\xFCk\xFC s\xFCr\xFCyor."], "Bir sistemi kapatmadan ba\u011Fl\u0131 s\xFCre\xE7leri nas\u0131l kontrol edersin?", "Yerel d\xFCzeltmenin di\u011Fer s\xFCre\xE7lere etkisini ve sorumlular\u0131n\u0131 izleme."),
+    support: entry(["Ya\u015Fam deste\u011Finin g\xFCvenlik pay\u0131n\u0131 ar\u015Fiv ayr\u0131nt\u0131lar\u0131ndan \xF6nceledi.", "Asgari destek korunurken s\xFCreli veri kopyalamay\u0131 se\xE7ti.", "G\xFCc\xFC devirlerle iki ihtiyaca s\u0131rayla ay\u0131rd\u0131."], ["Tek kopya ara\u015Ft\u0131rma ayr\u0131nt\u0131lar\u0131 korunmayabilir.", "Kopyalama s\u0131ras\u0131nda ikinci ar\u0131zaya ayr\u0131lan pay daral\u0131yor.", "Daha fazla devir ve koordinasyon gerekiyor."], "Asgari gereklilik ile g\xFCvenlik pay\u0131n\u0131 nas\u0131l ay\u0131r\u0131rd\u0131n?", "Zorunlu hizmet taban\u0131 korunurken de\u011Ferli fakat ertelenebilir i\u015Fi planlama."),
+    valves: entry(["G\xF6zlemciyle a\u015Famal\u0131 a\xE7\u0131l\u0131\u015F ve geri \xE7ekilme i\u015Fareti se\xE7ti.", "Ek bir insans\u0131z \xE7evrimi a\xE7\u0131l\u0131\u015F ko\u015Fulu yapt\u0131.", "Uzaktan e\u015Fik ve s\u0131n\u0131rl\u0131 personelle a\xE7\u0131l\u0131\u015F yapt\u0131."], ["\u0130letim haz\u0131rl\u0131\u011F\u0131nda bir ki\u015Fi eksik kal\u0131yor.", "A\xE7\u0131l\u0131\u015F gecikiyor; ek test de t\xFCm riskleri d\u0131\u015Flam\u0131yor.", "Sens\xF6r alarm\u0131na ve iki b\xF6lge aras\u0131ndaki ileti\u015Fime ba\u011F\u0131ml\u0131l\u0131k var."], "Ba\u015Far\u0131l\u0131 g\xF6r\xFCnen bir i\u015Flemi ne kadar ve kimle izlersin?", "Devreye alma sonras\u0131 izleme ve g\xF6revin tamamland\u0131\u011F\u0131n\u0131 ilan etme ko\u015Fullar\u0131."),
+    bandwidth: entry(["Kurtarman\u0131n ayr\u0131nt\u0131l\u0131 konum ve sa\u011Fl\u0131k bilgisini \xF6nceledi.", "Ar\u015Fiv i\xE7eri\u011Fini dar konumla e\u015Fle\u015Ftirdi.", "Konum ayr\u0131nt\u0131s\u0131n\u0131 azalt\u0131p sa\u011Fl\u0131k bilgisi ve yedek kapasite tuttu."], ["Ar\u015Fiv ayr\u0131nt\u0131lar\u0131 ilk yay\u0131ndan \xE7\u0131kar\u0131ld\u0131.", "Sa\u011Fl\u0131k bilgisi ilk yay\u0131nda yok.", "Konum ayr\u0131nt\u0131s\u0131 ve ar\u015Fiv i\xE7eri\u011Fi azald\u0131."], "Kapasiteyi doldurmak ile yedek tutmak aras\u0131nda neyi esas ald\u0131n?", "Sabit kapasitede farkl\u0131 al\u0131c\u0131 ihtiya\xE7lar\u0131n\u0131 ve yedek pay\u0131 s\u0131ralama."),
+    transmit: entry(["Yeni bilgide g\xFCvenilir ilk pakete tam konumu yerle\u015Ftirdi.", "Dar konumdan sonra ar\u015Fivi par\xE7al\u0131 g\xF6nderdi.", "Dar konumdan sonra sa\u011Fl\u0131k bilgisi i\xE7in yeniden iletim pay\u0131 korudu."], ["Sonraki sa\u011Fl\u0131k paketi kesilebilir.", "Sa\u011Fl\u0131k \xF6zeti sonraki yay\u0131na b\u0131rak\u0131ld\u0131.", "Konum ayr\u0131nt\u0131s\u0131 azal\u0131yor ve ar\u015Fiv yerelde kal\u0131yor."], "Yeni kanal bilgisinin ilk plan\u0131na etkisini anlat\u0131r m\u0131s\u0131n?", "Yeni kan\u0131tla plan\u0131 s\xFCrd\xFCrme veya gerek\xE7eli revizyon; revizyon tek ba\u015F\u0131na olumsuz de\u011Fildir.")
+  });
+  function analyze(session) {
+    const validation2 = validateSession(session);
+    if (!validation2.ok) throw new Error("Ge\xE7ersiz oturum yorumlanamaz.");
+    const trace2 = decisions(session).map((e) => {
+      const s = byId[e.data.id], r = RUBRIC[s.id], i = ["A", "B", "C"].indexOf(e.data.option);
+      return {
+        id: s.id,
+        title: s.title,
+        stage: s.stage,
+        choice: s.options[i],
+        reason: e.data.reason,
+        observation: r.observations[i],
+        tradeoff: r.tradeoffs[i],
+        question: r.question,
+        job: r.job,
+        dimensions: Object.keys(DIMENSIONS).filter((k) => DIMENSIONS[k].ids.includes(s.id)),
+        presentation: session.events.find((p) => p.type === "presented" && p.data.id === s.id),
+        seq: e.seq
+      };
+    });
+    const dimensions = Object.entries(DIMENSIONS).map(([id, d]) => ({ ...d, id, count: trace2.filter((t) => t.dimensions.includes(id)).length, total: d.ids.length, examples: trace2.filter((t) => t.dimensions.includes(id)) }));
+    return {
+      rubric: RUBRIC_VERSION,
+      validation: validation2,
+      trace: trace2,
+      dimensions,
+      revisions: session.events.filter((e) => e.type === "revision"),
+      comparable: validation2.complete && session.sessionType === "assessment" && session.attempt === 1,
+      limitation: "Se\xE7enek tercihi g\xF6zlemdir; uygulama davran\u0131\u015F\u0131 veya kal\u0131c\u0131 ki\u015Filik \xF6zelli\u011Fi de\u011Fildir. SHA-256 dosya de\u011Fi\u015Fikli\u011Fini g\xF6sterebilir, kimli\u011Fi veya \xF6zg\xFCnl\xFC\u011F\xFC kan\u0131tlamaz."
+    };
+  }
+  function comparable(a, b) {
+    return !!a && !!b && a.sessionId !== b.sessionId && a.synthetic === b.synthetic && a.sessionType === "assessment" && b.sessionType === "assessment" && a.attempt === 1 && b.attempt === 1 && a.scenarioVersion === b.scenarioVersion && a.rubricVersion === b.rubricVersion && validateSession(a, { requireComplete: true }).ok && validateSession(b, { requireComplete: true }).ok;
+  }
+
+  // src/synthetic.js
+  function syntheticSession(profile = "A") {
+    if (!["A", "B", "C"].includes(profile)) throw new Error("Bilinmeyen sentetik profil.");
+    const session = createSession({ code: "SENTETIK-" + profile, synthetic: true, id: "synthetic-v11-" + profile, now: "2026-11-24T09:00:00.000Z" });
+    for (const scene2 of SCENARIOS) {
+      if (scene2.stage !== currentStage(session)) transition(session);
+      if (scene2.puzzle) puzzleSolved(session, scene2.id, true);
+      present(session, scene2.id);
+      const option2 = scene2.id === "transmit" ? { A: "C", B: "A", C: "B" }[profile] : profile;
+      commitDecision(session, { id: scene2.id, option: option2, reason: "Yaln\u0131z yaz\u0131l\u0131m testi i\xE7in sentetik se\xE7im.", revisionConfirmed: true });
+    }
+    finish(session);
+    return session;
+  }
+  var syntheticReport = async (profile) => seal(syntheticSession(profile));
+
+  // src/hr.js
+  var $ = (id) => document.getElementById(id);
+  var escape = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  var current = null;
+  var analysis = null;
+  var legacy = null;
+  var second = null;
+  var view = "overview";
+  var filter = "all";
+  var selected = null;
+  var notes = "";
+  var request = 0;
+  var validation = null;
+  var content = $("content");
+  function status(text, error = false) {
+    $("import-status").textContent = text;
+    $("import-status").className = error ? "error-text" : "";
+  }
+  async function loadText(text) {
+    const token = ++request;
+    status("Dosya do\u011Frulan\u0131yor\u2026");
+    try {
+      const result = await parseReport(text);
+      if (token !== request) return;
+      current = null;
+      analysis = null;
+      legacy = null;
+      selected = null;
+      second = null;
+      notes = "";
+      validation = result.validation;
+      if (result.legacy) {
+        legacy = result.data;
+        status("V10.0 ar\u015Fivi a\xE7\u0131ld\u0131. V11 ile kar\u015F\u0131la\u015Ft\u0131r\u0131lamaz.", true);
+      } else if (!result.validation.ok) {
+        status("Dosya reddedildi. Ge\xE7ersiz kay\u0131ttan davran\u0131\u015F yorumu \xFCretilmedi.", true);
+      } else {
+        current = result.data;
+        analysis = analyze(current);
+        try {
+          notes = localStorage.getItem("s09:v11:hr-note:" + current.sessionId) ?? "";
+        } catch {
+          status("Yerel not deposuna eri\u015Filemiyor. Notlar\u0131n\u0131 d\u0131\u015Fa aktar.");
+        }
+        status((current.synthetic ? "SENTET\u0130K TEST VER\u0130S\u0130 \xB7 " : "") + "Dosya b\xFCt\xFCnl\xFC\u011F\xFC ve olay s\u0131ras\u0131 tutarl\u0131. Bu kontrol kimli\u011Fi veya dosyan\u0131n \xF6zg\xFCnl\xFC\u011F\xFCn\xFC do\u011Frulamaz.");
+      }
+      view = "overview";
+      filter = "all";
+      render();
+    } catch (e) {
+      if (token !== request) return;
+      current = null;
+      analysis = null;
+      legacy = null;
+      validation = { ok: false, errors: [e.message] };
+      status("Dosya a\xE7\u0131lamad\u0131: " + e.message, true);
+      render();
+    }
+  }
+  async function readFile(file, compare = false) {
+    if (!file) return;
+    if (file.size > 2e6) {
+      status("Dosya en fazla 2 MB olabilir.", true);
+      return;
+    }
+    if (!compare) {
+      await loadText(await file.text());
+      return;
+    }
+    try {
+      const result = await parseReport(await file.text());
+      if (result.legacy || !result.validation.ok) throw new Error("\u0130kinci dosya ge\xE7erli V11 oturumu olmal\u0131.");
+      second = result.data;
+      render();
+    } catch (e) {
+      second = null;
+      status(e.message, true);
+      render();
+    }
+  }
+  $("report-file").addEventListener("change", (e) => {
+    readFile(e.target.files[0]);
+    e.target.value = "";
+  });
+  document.querySelectorAll("[data-demo]").forEach((b) => b.addEventListener("click", async () => loadText(JSON.stringify(await syntheticReport(b.dataset.demo)))));
+  $("print-button").onclick = () => window.print();
+  $("hr-home").onclick = (e) => {
+    e.preventDefault();
+    view = "overview";
+    render();
+  };
+  document.querySelectorAll("[data-view]").forEach((b) => b.onclick = () => {
+    view = b.dataset.view;
+    selected = null;
+    render();
+  });
+  var titles = { overview: "Kan\u0131t \xF6zeti", trace: "Karar dosyas\u0131", timeline: "Olay ge\xE7mi\u015Fi", notes: "M\xFClakat notlar\u0131", compare: "\u0130ki oturumu incele", method: "Y\xF6ntem ve s\u0131n\u0131rlar" };
+  function warning() {
+    if (!current) return "";
+    const messages = [];
+    if (current.synthetic) messages.push("SENTET\u0130K VER\u0130: Bu kay\u0131t ger\xE7ek bir adaya ait de\u011Fildir.");
+    if (!analysis.validation.complete) messages.push("Ara kay\u0131t: hen\xFCz verilmeyen kararlar yokluk olarak g\xF6sterilir; s\u0131f\u0131r veya olumsuz yorum de\u011Fildir.");
+    if (current.sessionType === "practice") messages.push("Al\u0131\u015Ft\u0131rma oturumu: de\u011Ferlendirme veya kar\u015F\u0131la\u015Ft\u0131rma i\xE7in kullan\u0131lmaz.");
+    if (current.attempt > 1) messages.push(`Tekrar denemesi (${current.attempt}): ilk oturumlarla kar\u015F\u0131la\u015Ft\u0131r\u0131lmaz. \xC7evrimd\u0131\u015F\u0131 saya\xE7 tek deneme garantisi vermez.`);
+    return messages.length ? `<p class="status warn">${messages.map(escape).join("<br>")}</p>` : "";
+  }
+  function render() {
+    $("page-title").textContent = titles[view];
+    $("subtitle").textContent = current ? `${current.candidateCode} \xB7 ${current.synthetic ? "Sentetik oturum" : current.sessionType === "practice" ? "Al\u0131\u015Ft\u0131rma" : "De\u011Ferlendirme"} \xB7 ${current.version} \xB7 ${RUBRIC_VERSION}` : "Bir oturum a\xE7arak aday\u0131n kararlar\u0131n\u0131 ve o anda sunulan bilgileri incele.";
+    document.querySelectorAll("[data-view]").forEach((b) => {
+      if (b.dataset.view === view) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
+    });
+    if (view === "method") {
+      method();
+      return;
+    }
+    if (legacy) {
+      legacyView();
+      return;
+    }
+    if (!current) {
+      content.innerHTML = validation && !validation.ok ? `<div class="status error"><h2>Bu kay\u0131t yorumlanamaz</h2><ul>${validation.errors.map((e) => `<li>${escape(e)}</li>`).join("")}</ul><p>\xD6zg\xFCn dosyay\u0131 yeniden indirip a\xE7abilirsin. Eksik veya bozuk kay\u0131t bir aday \xF6zelli\u011Fi de\u011Fildir.</p></div>` : `<div class="overview-grid"><section class="panel"><h2>Karar\u0131n arkas\u0131ndaki bilgi</h2><p>Bir dosya a\xE7t\u0131\u011F\u0131nda her tercih, o anda sunulan durum bilgisi ve ekip g\xF6r\xFC\u015Fleriyle birlikte g\xF6sterilir.</p><p>\xD6nce eksik kan\u0131t\u0131 ve oturum t\xFCr\xFCn\xFC kontrol et; sonra karar\u0131n gerek\xE7esini m\xFClakatta a\xE7.</p></section><section class="panel"><h2>Be\u015F inceleme alan\u0131</h2><ul class="fact-list">${Object.values(DIMENSIONS).map((d) => `<li>${d.name} \xB7 ${d.ids.length} f\u0131rsat</li>`).join("")}</ul><p class="legend-note">15 ortak karar, alanlar aras\u0131nda \xF6rt\xFC\u015F\xFCr. Bu say\u0131lar ba\u011F\u0131ms\u0131z test say\u0131s\u0131 de\u011Fildir.</p></section></div>`;
+      return;
+    }
+    if (view === "overview") overview();
+    if (view === "trace") trace();
+    if (view === "timeline") timeline();
+    if (view === "notes") notesView();
+    if (view === "compare") comparison();
+    bindDetails();
+  }
+  function overview() {
+    const n = analysis.trace.length;
+    content.innerHTML = warning() + `<div class="session-strip"><div class="lead"><small>Kaydedilen karar</small><b>${n} / 15</b></div><div><small>Oturum</small><b>${analysis.validation.complete ? "Tamamland\u0131" : "Devam ediyor"}</b></div><div><small>Deneme</small><b>${current.attempt}</b></div><div><small>Rubrik</small><b>pilot-r3</b></div></div><div class="overview-grid"><section class="panel"><h2>Hangi alanda ne kadar kan\u0131t var?</h2>${analysis.dimensions.map((d) => `<div class="coverage-row"><button data-dimension="${d.id}">${d.name}</button><span class="count">${d.count} / ${d.total}</span><div class="coverage-track" role="img" aria-label="${d.name}: ${d.count} / ${d.total} karar"><i style="width:${d.count / d.total * 100}%"></i></div></div>`).join("")}<p class="legend-note">\xC7ubuklar yaln\u0131z kan\u0131t kapsam\u0131d\u0131r; yetkinlik puan\u0131 de\u011Fildir. Bir karar birden fazla alanda yer alabilir.</p></section><section class="panel"><h2>\u0130ncelemeye nereden ba\u015Flamal\u0131?</h2><ul class="review-list"><li><b>Bilgi eri\u015Fimi</b><p>${current.events.filter((e) => e.type === "presented").length} ortak durum sunumu olay iziyle e\u015Fle\u015Fti. \u201CSunuldu\u201D, aday\u0131n okudu\u011Fu veya anlad\u0131\u011F\u0131 anlam\u0131na gelmez.</p></li><li><b>Yay\u0131n plan\u0131</b><p>${analysis.revisions.length ? "Yeni kanal bilgisi sonras\u0131 a\xE7\u0131k plan revizyonu var. \u0130lk ve son plan birlikte incelenmeli." : "Kaydedilmi\u015F a\xE7\u0131k revizyon yok. Plan\u0131 korumak tek ba\u015F\u0131na olumlu veya olumsuz de\u011Fildir."}</p></li><li><b>M\xFClakatta a\xE7</b><p>${n ? escape(analysis.trace.at(-1).question) : "Hen\xFCz karar kayd\u0131 yok. Sonu\xE7 \xE7\u0131karmak i\xE7in kan\u0131t bekleniyor."}</p><button class="text-button" id="open-notes">M\xFClakat notlar\u0131na ge\xE7</button></li></ul></section></div><section class="evidence-detail"><h2>Karar izinden \xF6rnekler</h2><table class="trace-table"><thead><tr><th>Durum</th><th>G\xF6zlenen tercih</th><th>Kan\u0131t</th></tr></thead><tbody>${analysis.trace.slice(-3).map(row).join("") || '<tr><td colspan="3">Hen\xFCz karar yok.</td></tr>'}</tbody></table></section><p class="status">${escape(analysis.limitation)}</p>`;
+    document.querySelectorAll("[data-dimension]").forEach((b) => b.onclick = () => {
+      filter = b.dataset.dimension;
+      view = "trace";
+      render();
+    });
+    $("open-notes").onclick = () => {
+      view = "notes";
+      render();
+    };
+  }
+  function row(t) {
+    return `<tr><td>${escape(t.title)}<br><small>${escape(SECTORS[t.stage].area)}</small></td><td>${escape(t.observation)}</td><td><button data-detail="${t.id}" aria-label="${escape(t.title)} karar\u0131n\u0131 incele">\u0130ncele</button></td></tr>`;
+  }
+  function bindDetails() {
+    document.querySelectorAll("[data-detail]").forEach((b) => b.onclick = () => {
+      view = "trace";
+      selected = b.dataset.detail;
+      render();
+      $("detail-title")?.focus();
+    });
+  }
+  function trace() {
+    if (selected) {
+      detail();
+      return;
+    }
+    const list = analysis.trace.filter((t) => filter === "all" || t.dimensions.includes(filter));
+    content.innerHTML = warning() + `<div class="trace-tools"><label for="dimension-filter">\u0130nceleme alan\u0131</label><select id="dimension-filter"><option value="all">B\xFCt\xFCn kararlar</option>${Object.entries(DIMENSIONS).map(([k, d]) => `<option value="${k}" ${filter === k ? "selected" : ""}>${d.name}</option>`).join("")}</select><span>${list.length} karar</span></div>${filter !== "all" ? `<p class="status">${escape(DIMENSIONS[filter].limit)}</p>` : ""}<table class="trace-table"><thead><tr><th>Durum</th><th>G\xF6zlenen tercih</th><th>Kan\u0131t</th></tr></thead><tbody>${list.map(row).join("") || '<tr><td colspan="3">Bu alanda hen\xFCz kan\u0131t yok. Eksiklik olumsuz puan de\u011Fildir.</td></tr>'}</tbody></table>`;
+    $("dimension-filter").onchange = (e) => {
+      filter = e.target.value;
+      render();
+    };
+  }
+  function detail() {
+    const t = analysis.trace.find((t2) => t2.id === selected);
+    if (!t) {
+      selected = null;
+      trace();
+      return;
+    }
+    const scene2 = byId[t.id];
+    content.innerHTML = warning() + `<div class="detail-header"><h2 id="detail-title" tabindex="-1">${escape(t.title)}</h2><button id="back-trace">Listeye d\xF6n</button></div><p class="muted">${escape(SECTORS[t.stage].area)} \xB7 Olay ${t.seq}</p><div class="context-box"><h3>Sunulan ortak bilgi</h3><p>${escape(t.presentation.data.information.base)}</p><p class="muted">\xD6nceki karar\u0131n ba\u011Flam\u0131: ${escape(t.presentation.data.context)}</p>${t.presentation.data.information.voices.map(([who, line]) => `<p><b>${CREW.find((c) => c.id === who).name}:</b> ${escape(line)}</p>`).join("")}</div><div class="two-col"><section class="panel"><h3>Aday\u0131n tercihi</h3><p><b>${escape(t.choice.title)}</b><br>${escape(t.choice.text)}</p><h3>\u0130ste\u011Fe ba\u011Fl\u0131 gerek\xE7e</h3><p class="quote">${escape(t.reason || "Gerek\xE7e yaz\u0131lmad\u0131. Bu durum olumsuz kan\u0131t de\u011Fildir.")}</p><h3>Oyundaki sonu\xE7</h3><p>${escape(t.choice.result)}</p></section><section class="panel"><h3>Rubrik yorumu</h3><div class="rubric-line"><b>G\xF6zlenen davran\u0131\u015F tercihi</b>${escape(t.observation)}</div><div class="rubric-line"><b>Bedel / kar\u015F\u0131t kan\u0131t aray\u0131\u015F\u0131</b>${escape(t.tradeoff)} Bu bedelin nas\u0131l izlendi\u011Fi oyun se\xE7imiyle do\u011Frulanamaz.</div><div class="rubric-line"><b>Olas\u0131 i\u015F ba\u011Flant\u0131s\u0131</b>${escape(t.job)}</div><div class="rubric-line"><b>M\xFClakatta do\u011Frula</b>${escape(t.question)}</div></section></div><details class="context-box"><summary>Di\u011Fer makul se\xE7enekler</summary>${scene2.options.filter((o) => o.id !== t.choice.id).map((o) => `<p><b>${escape(o.title)}</b><br>${escape(o.text)}<br><small>${escape(o.result)}</small></p>`).join("")}</details><p class="status">Tek se\xE7imden ki\u015Filik, d\xFCr\xFCstl\xFCk, i\u015F ba\u015Far\u0131s\u0131 veya genel yetkinlik d\xFCzeyi \xE7\u0131kar\u0131lamaz. G\xF6zlem, se\xE7ilen metinle s\u0131n\u0131rl\u0131d\u0131r.</p>`;
+    $("back-trace").onclick = () => {
+      selected = null;
+      render();
+    };
+  }
+  function timeline() {
+    const names = { presented: "Ortak bilgi sunuldu", puzzle: "Konsol haz\u0131rland\u0131", decision: "Karar uyguland\u0131", transition: "Sekt\xF6r de\u011Fi\u015Fti", dialogue: "Ekip g\xF6r\xFC\u015Fmesi", revision: "Yay\u0131n plan\u0131 de\u011Fi\u015Ftirildi", complete: "G\xF6rev tamamland\u0131" };
+    content.innerHTML = warning() + `<p class="status">Zamanlar yaln\u0131z olay izidir; s\xFCreler ve g\xF6r\xFC\u015Fme say\u0131s\u0131 puanlanmaz. Saatler cihaz saatine dayan\u0131r.</p><ol class="timeline">${current.events.map((e) => {
+      let text = "";
+      const d = e.data;
+      if (e.type === "presented") text = byId[d.id].title + " \xB7 Ortak bilgi ve iki ekip g\xF6r\xFC\u015F\xFC sunuldu.";
+      if (e.type === "decision") text = byId[d.id].title + " \xB7 " + byId[d.id].options.find((o) => o.id === d.option).title;
+      if (e.type === "puzzle") text = byId[d.id].station + " \xB7 " + (d.assisted ? "Ekip yard\u0131m\u0131 kullan\u0131ld\u0131." : "Konsol s\u0131rayla tamamland\u0131.") + " De\u011Ferlendirme d\u0131\u015F\u0131.";
+      if (e.type === "dialogue") text = CREW.find((c) => c.id === d.who).name + ": " + d.text;
+      if (e.type === "transition") text = SECTORS[d.from].name + " \u2192 " + SECTORS[d.to].name;
+      if (e.type === "revision") text = byId.bandwidth.options.find((o) => o.id === d.from).title + " \u2192 " + byId.transmit.options.find((o) => o.id === d.to).title + ". Yeni bilgi: " + d.newInformation;
+      if (e.type === "complete") text = "Son iletim uyguland\u0131. Bu bir ba\u015Far\u0131 veya yetkinlik puan\u0131 de\u011Fildir.";
+      return `<li><b>${names[e.type]}</b><time datetime="${escape(e.at)}">${escape(e.at)}</time><p>${escape(text)}</p></li>`;
+    }).join("")}</ol>`;
+  }
+  function notesView() {
+    content.innerHTML = warning() + `<div class="two-col"><section class="panel"><h2>Somut takip sorular\u0131</h2><ul class="review-list">${analysis.trace.slice(-5).map((t) => `<li><button class="text-button" data-detail="${t.id}">${escape(t.title)}</button><p>${escape(t.question)}</p></li>`).join("") || "<li>Hen\xFCz karar kayd\u0131 yok.</li>"}</ul></section><section class="panel notes-field"><h2>De\u011Ferlendirici notlar\u0131</h2><p>Yorumunu g\xF6zlemden ay\u0131r. Bir se\xE7imin bedelini aday\u0131n nas\u0131l ele ald\u0131\u011F\u0131n\u0131 g\xF6r\xFC\u015Fmeyle do\u011Frula.</p><label for="review-notes">G\xF6zlem, alternatif a\xE7\u0131klama ve m\xFClakat sonucu</label><textarea id="review-notes" maxlength="12000">${escape(notes)}</textarea><p id="note-status" class="muted">Notlar bu taray\u0131c\u0131da oturum kimli\u011Fine ba\u011Fl\u0131 saklan\u0131r. Ortak cihazda d\u0131\u015Fa aktard\u0131ktan sonra temizle.</p><div class="actions"><button id="export-review" class="primary">\u0130ncelemeyi indir</button><button id="clear-notes">Notlar\u0131 temizle</button></div></section></div>`;
+    $("review-notes").oninput = (e) => {
+      notes = e.target.value;
+      try {
+        localStorage.setItem("s09:v11:hr-note:" + current.sessionId, notes);
+        $("note-status").textContent = "Notlar bu cihazda kaydedildi.";
+      } catch {
+        $("note-status").textContent = "Notlar kaydedilemedi. \u0130ncelemeyi indirerek koru.";
+      }
+    };
+    $("export-review").onclick = async () => {
+      const envelope = await seal(current);
+      download({ format: "s09-review-1", rubric: RUBRIC_VERSION, sourceSessionId: current.sessionId, sourceDigest: envelope.integrity.digest, synthetic: current.synthetic, createdAt: (/* @__PURE__ */ new Date()).toISOString(), notes, trace: analysis.trace.map(({ presentation, ...rest }) => rest), limitations: analysis.limitation }, `SINYAL09_INCELEME_${current.candidateCode}.json`);
+    };
+    $("clear-notes").onclick = () => {
+      if (!confirm("Bu oturuma ait de\u011Ferlendirici notlar\u0131 bu cihazdan silinsin mi?")) return;
+      try {
+        localStorage.removeItem("s09:v11:hr-note:" + current.sessionId);
+        notes = "";
+        render();
+      } catch {
+        status("Notlar silinemedi.", true);
+      }
+    };
+  }
+  function download(data, name) {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2e3);
+  }
+  function comparison() {
+    const allowed = second && comparable(current, second);
+    content.innerHTML = warning() + `<p>Yan yana inceleme ayn\u0131 senaryo ve rubrik s\xFCr\xFCm\xFCndeki tamamlanm\u0131\u015F ilk de\u011Ferlendirme oturumlar\u0131 i\xE7indir. S\u0131ralama, toplam puan veya kabul/ret sonucu \xFCretilmez.</p><label for="compare-file">\u0130kinci V11 karar dosyas\u0131</label><p><input id="compare-file" type="file" accept=".json,application/json"></p>${second ? allowed ? `<p class="status">S\xFCr\xFCm ve kay\u0131t ko\u015Fullar\u0131 e\u015Fle\u015Fiyor. Bu, \xF6l\xE7\xFCm e\u015Fde\u011Ferli\u011Fi veya psikometrik ge\xE7erlik kan\u0131t\u0131 de\u011Fildir.</p><div class="comparison">${[current, second].map((s) => `<article><h2>${escape(s.candidateCode)}</h2>${analyze(s).trace.map((t) => `<h3>${escape(t.title)}</h3><p>${escape(t.observation)}</p><p class="muted">${escape(t.tradeoff)}</p>`).join("")}</article>`).join("")}</div>` : '<p class="status warn">Kar\u015F\u0131la\u015Ft\u0131rma a\xE7\u0131lmad\u0131. \u0130ki ayr\u0131, tamamlanm\u0131\u015F ilk de\u011Ferlendirme; ayn\u0131 senaryo/rubrik ve ayn\u0131 sentetik/ger\xE7ek veri t\xFCr\xFC gerekir. Tekrar, al\u0131\u015Ft\u0131rma, ara kay\u0131t ve ayn\u0131 oturum birlikte kar\u015F\u0131la\u015Ft\u0131r\u0131lmaz.</p>' : '<p class="empty">\u0130kinci dosya hen\xFCz a\xE7\u0131lmad\u0131.</p>'}`;
+    $("compare-file").onchange = (e) => readFile(e.target.files[0], true);
+  }
+  function legacyView() {
+    content.innerHTML = `<p class="status warn">V10.0 ar\u015Fiv g\xF6r\xFCn\xFCm\xFC \xB7 pilot-r2. Bu dosyan\u0131n \xF6zg\xFCnl\xFC\u011F\xFC do\u011Frulanmad\u0131. V11 puan\u0131 veya V11 kar\u015F\u0131la\u015Ft\u0131rmas\u0131 \xFCretilmez. Eski panel, korunan referans paketindedir.</p><h2>Eski karar kay\u0131tlar\u0131</h2><p>${legacy.observations.length} kay\u0131t \xB7 ${escape(legacy.candidateCode ?? "Kod yok")}</p><ol class="journal-list">${legacy.observations.map((o) => `<li><h3>${escape(byId[o.id]?.title ?? o.id)}</h3><p>${escape(o.base)}</p><p><b>${escape(o.label)}</b></p><p class="quote">${escape(o.reason ?? "")}</p></li>`).join("")}</ol>`;
+  }
+  function method() {
+    content.innerHTML = `<article class="method"><h2>Karar kan\u0131t\u0131, ki\u015Filik h\xFCkm\xFC de\u011Fil</h2><p>Oyun, g\xFCvenlik, ileti\u015Fim, belirsizlik, kaynak ve koordinasyonla ilgili s\u0131n\u0131rl\u0131 tercih \xF6rnekleri toplar. Di\u011Fer m\xFClakat ve teknik de\u011Ferlendirmelerle birlikte incelenir. Otomatik i\u015Fe al\u0131m karar\u0131 vermez.</p><h2>Yeni rubrik: pilot-r3-qualitative</h2><p>V10.0\u2019daki kolayca fark edilen \u201Ciyi / k\xF6t\xFC\u201D cevaplar, makul bedeller ta\u015F\u0131yan se\xE7eneklerle yeniden yaz\u0131ld\u0131. Bu nedenle eski say\u0131sal a\u011F\u0131rl\u0131klar ve toplam puan ta\u015F\u0131nmad\u0131. V11, be\u015F alanda kan\u0131t say\u0131s\u0131, g\xF6zlenen tercih, bedel, olas\u0131 i\u015F ba\u011Flant\u0131s\u0131 ve somut takip sorusu sunar. Sabit rubrik bu oturum i\xE7inde d\xFCzenlenemez; de\u011Fi\u015Fiklik yeni rubrik ve senaryo s\xFCr\xFCm\xFC gerektirir.</p><h2>F\u0131rsat ve bilgi e\u015Fde\u011Ferli\u011Fi</h2><p>Her aday ayn\u0131 s\u0131radaki 15 karar\u0131n temel bilgisini ve iki ekip g\xF6r\xFC\u015F\xFCn\xFC g\xF6r\xFCr. G\xF6r\xFC\u015Fmelerde de\u011Ferlendirme i\xE7in gerekli gizli bilgi bulunmaz. \xD6nceki karar\u0131n sonucu ba\u011Flam olarak kaydedilir; farkl\u0131 yollar ayn\u0131 sonu\xE7lar\u0131 \xFCretmek zorunda de\u011Fildir. Okuma veya anlama do\u011Frulanm\u0131\u015F say\u0131lmaz.</p><h2>De\u011Ferlendirme d\u0131\u015F\u0131</h2><p>H\u0131z, oyun s\xFCresi, cihaz, y\xFCr\xFCy\xFC\u015F yard\u0131m\u0131, konsol bulmacas\u0131 yard\u0131m\u0131, gerek\xE7e uzunlu\u011Fu, g\xF6r\xFC\u015Fme say\u0131s\u0131 ve finalin mutlu g\xF6r\xFCnmesi yorum puan\u0131na girmez. Gerek\xE7e yazmamak eksik yetkinlik de\u011Fildir.</p><h2>Dosyan\u0131n s\u0131n\u0131rlar\u0131</h2><p>Olay s\u0131ras\u0131, sunulan metinler, kararlar, revizyon ve SHA-256 \xF6zeti kontrol edilir. Dosyay\u0131 de\u011Fi\u015Ftiren ki\u015Fi \xF6zeti de yeniden \xFCretebilir. \u0130mza, g\xFCvenilir sunucu saati, kimlik do\u011Frulama, eri\u015Fim kontrol\xFC veya tek deneme g\xFCvencesi yoktur. Yerel \u0130K panelinin ayr\u0131 dosya olmas\u0131 yetkilendirme sa\u011Flamaz.</p><h2>Pilot \xF6ncesi gerekenler</h2><p>\u0130\u015F analizi ve uzman senaryo incelemesi; g\xF6n\xFCll\xFC kullan\u0131labilirlik \xE7al\u0131\u015Fmas\u0131; puanlay\u0131c\u0131lar aras\u0131 uyum; farkl\u0131 cihaz ve aday gruplar\u0131nda eri\u015Fim; veri minimizasyonu ve saklama plan\u0131. Ge\xE7erlik, g\xFCvenirlik ve adalet sonu\xE7lar\u0131 hen\xFCz elde edilmedi. Ger\xE7ek Android/iOS ve ger\xE7ek kullan\u0131c\u0131 testleri ayr\u0131ca yap\u0131lmal\u0131d\u0131r.</p><h2>Kaynak boyutundaki be\u015F f\u0131rsat</h2><ul class="fact-list"><li>Batarya: e\u015Fzamanl\u0131 hedefler ve yedek kapasite.</li><li>Sigorta: tek par\xE7a ve sistem ba\u011F\u0131ml\u0131l\u0131\u011F\u0131.</li><li>So\u011Futucu: ili\u015Fkili riskler ve k\u0131smi hizmet.</li><li>Ya\u015Fam deste\u011Fi: asgari taban ve d\xF6n\xFC\u015F\xFCml\xFC tahsis.</li><li>Bant geni\u015Fli\u011Fi: sabit kapasite ve al\u0131c\u0131 bilgi ihtiyac\u0131.</li></ul><p>\xD6rt\xFC\u015Fme vard\u0131r. Bu kuramsal ayr\u0131m, be\u015F ba\u011F\u0131ms\u0131z \xF6l\xE7\xFCm veya do\u011Frulanm\u0131\u015F fakt\xF6r yap\u0131s\u0131 de\u011Fildir.</p></article>`;
+  }
+  render();
+})();
+</script></body></html>

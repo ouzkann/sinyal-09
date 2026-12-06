@@ -1,0 +1,1312 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101b24"><title>SİNYAL 09 · Son iletim · V11</title><style>:root{color-scheme:dark;font-family:'Segoe UI',system-ui,sans-serif;color:#e9efeb;background:#0b131c;--accent:#a4dfbe;--muted:#a9bac2;--surface:#172631;--border:#394b57;--ink:#e9efeb}
+*{box-sizing:border-box}body{margin:0}button,input,textarea{font:inherit}button{min-height:44px;cursor:pointer;color:var(--ink);background:#233540;border:1px solid #4c616c;border-radius:4px;padding:10px 15px;touch-action:manipulation}button:hover{background:#304752}button:active{transform:translateY(1px)}button:disabled{cursor:default;color:#94a5ad;background:#1c2a33;border-color:#35444e}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,canvas:focus-visible{outline:3px solid #f2ca8b;outline-offset:3px}.primary{background:var(--accent);border-color:var(--accent);color:#102a26;font-weight:650}.primary:hover{background:#c4efd5}.primary:disabled{background:#334b43;color:#afc5bb}p{line-height:1.6}h1,h2,h3,p{margin-top:0}h2{font-weight:600;letter-spacing:-.025em}a{color:inherit}.small,.version{font-size:12px;color:var(--muted)}[hidden]{display:none!important}
+#game-shell{height:100dvh;display:grid;grid-template-columns:254px minmax(0,1fr);grid-template-rows:64px minmax(0,1fr) 100px;overflow:hidden}#masthead{grid-column:1/-1;display:flex;align-items:center;gap:28px;padding:0 24px;background:#111e28;border-bottom:1px solid #30404a}.wordmark{text-decoration:none;font-size:19px;letter-spacing:.03em;font-weight:750;white-space:nowrap}.wordmark b{color:#e8bd82}#sector-name{color:#c2cfd2;font-size:14px}nav{margin-left:auto;display:flex;gap:6px}nav button{background:transparent;border-color:transparent;font-size:14px}#mission{background:#14222c;padding:28px 22px 18px;display:flex;flex-direction:column;overflow:auto;min-height:0}#sector-label{color:#e8bd82;font-size:13px;margin-bottom:8px}#mission-title{font-size:26px;margin-bottom:12px}#mission-description{font-size:14px;color:#bdcbd0}#tasks{padding:0;list-style:none;margin:12px 0 24px;display:grid;gap:18px;font-size:14px;line-height:1.4}#tasks li{display:flex;align-items:flex-start;gap:10px;color:#91a5ad}#tasks li::before{content:'';width:9px;height:9px;margin-top:5px;border:1px solid #6c848d;flex:none}#tasks li.done::before{background:#99d6b9;border-color:#99d6b9}#tasks li.current{color:#fff}#tasks li.current::before{border:2px solid #e8bd82}.mission-bottom{margin-top:auto;font-size:13px;color:#b3c4cb}.mission-bottom p{font-size:12px;margin:14px 0}.mission-bottom button{width:100%;font-size:13px;padding:10px}progress{width:100%;height:5px;display:block;margin-top:14px;accent-color:#99d6b9}#stage{position:relative;min-width:0;min-height:0;overflow:hidden;background:#0b141c}#world{display:block;width:100%;height:100%;touch-action:none}#mobile-goal{display:none}#controls{grid-column:1/-1;background:#111e28;display:flex;align-items:center;gap:24px;padding:14px 24px;border-top:1px solid #30404a}#radio{max-width:850px;flex:1;min-width:0}#radio b{font-size:13px;color:#a4dfbe;font-weight:600}#radio p{font-size:14px;line-height:1.5;margin:6px 0 0}#interact-button{display:flex;align-items:center;gap:30px;padding:16px 22px;min-width:146px;justify-content:space-between}#interact-button.ready{box-shadow:0 0 15px #9bd7b52b;border-color:#9bd7b5}kbd{font:12px inherit;color:#b8cacd;border:1px solid #596d77;padding:3px 6px;border-radius:3px}#joystick{display:none;position:relative;width:94px;height:94px;border-radius:50%;border:1px solid #566f7b;background:#1d303c;touch-action:none;flex:none}#stick{position:absolute;width:40px;height:40px;border-radius:50%;background:#92b4bb;left:26px;top:26px;pointer-events:none}
+#menu{position:fixed;inset:0;overflow:auto;background:#0a131be8;display:flex;align-items:center;padding:40px max(30px,8vw);z-index:10}#menu::after{content:'09';position:fixed;right:8vw;top:22%;font-size:clamp(180px,32vw,500px);font-weight:750;color:#1a2c37;line-height:1;z-index:-1;pointer-events:none}.menu-copy{width:570px;max-width:100%}.signal-mark{width:44px;height:44px;color:#a4dfbe;margin-bottom:22px}h1{font-size:clamp(52px,7vw,94px);letter-spacing:-.07em;line-height:.95;margin-bottom:12px;font-weight:750}h1 span{color:#e8bd82}.menu-copy h2{font-size:29px;margin-bottom:26px}.menu-lead{font-size:23px;line-height:1.4;color:#e8efeb;margin-bottom:18px}.menu-description{font-size:15px;max-width:470px;color:#b9c9d0;margin-bottom:25px}.menu-copy label{display:block;font-size:14px;margin-bottom:8px}.menu-copy label span{color:#a9bac2;margin-left:10px;font-size:12px}input,textarea{background:#101c26;border:1px solid #59717b;border-radius:4px;padding:12px;color:var(--ink);min-height:44px}#candidate-code{width:min(340px,100%);font-size:16px}#code-help{margin:8px 0 18px}.menu-actions{display:flex;flex-wrap:wrap;gap:8px;max-width:500px}.menu-actions button{font-size:14px}.menu-limit{font-size:12px;color:#a9bac2;max-width:500px;margin:24px 0 10px}.version{margin:0}#menu-error{color:#ffc3b2;font-size:14px;margin:12px 0 0}
+dialog{background:#162631;border:1px solid #576e77;border-radius:8px;color:var(--ink);width:min(740px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:26px;overflow:auto;overscroll-behavior:contain}dialog::backdrop{background:#050b11b8}.dialog-heading{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-bottom:18px}.dialog-heading p{color:#a4dfbe;font-size:13px;margin:0}.dialog-heading button{background:transparent;font-size:13px}#dialog-title{font-size:28px;margin:0 0 18px;line-height:1.2}#dialog-body{font-size:15px;line-height:1.6}#dialog-body p{margin-bottom:16px}#dialog-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}.context{font-size:13px;color:#b6c8cf;border-left:3px solid #6b8792;padding:0 0 0 12px}.briefing{background:#0e1d27;padding:18px;margin:16px 0}.briefing p:last-child{margin-bottom:0}.voices{display:grid;grid-template-columns:1fr 1fr;gap:14px}.voice{font-size:14px;padding:14px;background:#1d303b}.voice b{display:block;margin-bottom:6px;color:#d4e9dc}.voice p{margin:0!important}.options{border:0;padding:0;margin:20px 0}.options legend{font-size:16px;margin-bottom:12px;font-weight:600}.option{display:grid;grid-template-columns:20px 1fr;gap:12px;padding:15px;margin:9px 0;border:1px solid #526873;border-radius:4px;cursor:pointer}.option:has(input:checked){background:#29473f;border-color:#a4dfbe}.option input{margin:3px 0 0;width:18px;height:18px;min-height:0;accent-color:#9de2be}.option b{display:block;margin-bottom:4px;font-size:15px}.option span{font-size:14px;line-height:1.5}.reason-label{font-size:14px;display:block;margin:16px 0 8px}textarea{width:100%;min-height:80px;resize:vertical;font-size:16px}.notice{background:#233740;padding:14px;font-size:13px;color:#d2e0e2}.notice.warning{border-left:3px solid #e8bd82}.puzzle-keys{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0}.puzzle-keys button{min-width:70px;font-size:18px}.sequence{display:flex;gap:10px;margin:15px 0}.sequence span{height:8px;width:48px;background:#3f5360}.sequence span.filled{background:#a4dfbe}.crew-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}.crew-list button{text-align:left;display:flex;align-items:center;gap:14px}.portrait{width:32px;height:40px;image-rendering:pixelated;flex:none}.crew-list b{display:block}.crew-list small{font-size:12px;color:#b7c7cf}.journal-list{padding-left:22px}.journal-list li{margin-bottom:18px}.journal-list p{font-size:14px;color:#b7c7cf}.settings-row{display:flex;gap:12px;align-items:center;margin:18px 0}.settings-row input{width:20px;height:20px;min-height:0;accent-color:#a4dfbe}.outcome{border-left:3px solid #a4dfbe;padding:6px 0 6px 18px;font-size:18px;line-height:1.6}.map-preview{display:block;width:100%;max-width:450px;height:auto;background:#0d1b25;margin:16px 0}.map-key{font-size:13px;color:#bed0d6}#storage-warning{position:fixed;left:16px;right:16px;bottom:8px;z-index:50;padding:12px;background:#513c21;color:#fff2d8;font-size:13px}
+@media(max-width:900px){#game-shell{grid-template-columns:1fr;grid-template-rows:58px minmax(0,1fr) 116px}#mission{display:none}#masthead{padding:0 14px;gap:12px}#sector-name{display:none}#masthead nav{gap:0}nav button{padding:8px 10px;font-size:13px}#mobile-goal{display:block;position:absolute;top:0;left:0;right:0;margin:0;padding:9px 14px;background:#12232de8;font-size:13px;pointer-events:none;color:#e1eae5}#controls{padding:10px 16px;gap:14px}#joystick{display:block}#radio p{font-size:12px;max-height:56px;overflow:auto}#radio b{font-size:12px}#interact-button{min-width:108px;gap:10px;padding:16px}#interact-button kbd{display:none}#menu{padding:32px 28px}#menu::after{right:4vw;top:30%;opacity:.5}.menu-copy h2{font-size:26px}.menu-lead{font-size:22px}.menu-description{font-size:14px}}
+@media(max-width:540px){#game-shell{grid-template-rows:56px minmax(0,1fr) 120px}#masthead{padding:0 10px;gap:4px}.wordmark{font-size:16px}nav button{padding:8px;font-size:12px}#pause-button{font-size:0}#pause-button::after{content:'Ara ver';font-size:12px}#controls{justify-content:space-between;gap:10px;padding:12px 18px}#radio{display:none}#interact-button{font-size:16px;min-width:115px;min-height:68px;justify-content:center}#mobile-goal{font-size:12px;padding:8px 10px}#menu{padding:24px 20px;align-items:flex-start}#menu::after{display:none}.signal-mark{margin-bottom:12px;width:32px;height:32px}.menu-copy h1{font-size:64px}.menu-copy h2{margin-bottom:20px}.menu-lead{font-size:21px}.menu-description{margin-bottom:18px}.menu-actions{display:grid;grid-template-columns:1fr 1fr}.menu-actions .primary{grid-column:1/-1}.menu-actions button{font-size:13px;padding:10px}.menu-copy label span{display:block;margin:5px 0 0}.menu-limit{margin-top:18px}#candidate-code{width:100%}dialog{padding:18px;width:calc(100vw - 20px);max-height:calc(100dvh - 20px)}#dialog-title{font-size:25px}.voices{grid-template-columns:1fr}.voice{padding:12px}.option{padding:12px;gap:9px}.briefing{padding:14px}.crew-list{grid-template-columns:1fr}#dialog-actions button{flex:1}#dialog-body{font-size:15px}}
+@media(max-height:480px) and (min-width:541px){#game-shell{grid-template-columns:1fr;grid-template-rows:48px minmax(0,1fr) 82px}#mission{display:none}#joystick{width:66px;height:66px}#stick{width:30px;height:30px;left:17px;top:17px}#controls{padding:7px 20px}#radio p{max-height:36px;font-size:12px}#interact-button{min-height:54px;padding:10px 16px}#menu{padding:24px 36px;align-items:flex-start}.menu-copy{width:100%;display:grid;grid-template-columns:1fr 1fr;column-gap:30px}.signal-mark,.menu-description,.menu-lead,.menu-limit,.version{display:none}.menu-copy h1,.menu-copy h2{grid-column:1}.menu-copy label,.menu-copy input,.menu-copy #code-help,.menu-actions{grid-column:2}.menu-copy label{grid-row:1}.menu-copy input{grid-row:2}.menu-copy #code-help{grid-row:3}.menu-copy h1{grid-row:1/3;font-size:68px}.menu-copy h2{grid-row:3}.menu-actions{grid-row:4;max-width:none}.menu-copy #menu-error{grid-column:1/-1}.menu-actions button{font-size:13px;padding:8px}#candidate-code{max-width:100%}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}button:active{transform:none}}
+</style></head>
+<body>
+<div id="game-shell">
+  <header id="masthead"><a class="wordmark" href="#" id="home-link" aria-label="SİNYAL 09 ana menü">SİNYAL <b>09</b></a><span id="sector-name">Son iletim</span><nav aria-label="Oyun araçları"><button id="journal-button">Günlük</button><button id="crew-button">Ekip</button><button id="pause-button" aria-label="Duraklat ve ayarlar">Duraklat</button></nav></header>
+  <aside id="mission"><div class="mission-top"><p id="sector-label">İstasyon 09</p><h2 id="mission-title">Bağlantı bekleniyor</h2><p id="mission-description"></p></div><ol id="tasks"></ol><div class="mission-bottom"><span id="progress-label">0 / 15 karar</span><progress id="progress" max="15" value="0" aria-label="Görev ilerlemesi"></progress><p>Hareket ve bulmaca hızın değerlendirilmez.</p><button id="route-button">Sıradaki konsola git</button></div></aside>
+  <main id="stage"><canvas id="world" tabindex="0" aria-label="K-09 oyun alanı. WASD veya yön tuşlarıyla hareket et. E ile etkileş. Günlükten otomatik yürüyüşü kullanabilirsin."></canvas><p id="mobile-goal"></p></main>
+  <footer id="controls"><div id="joystick" role="group" aria-label="Dokunmatik hareket kontrolü"><span id="stick"></span></div><div id="radio" role="status" aria-live="polite"><b id="radio-speaker">Deniz · Operasyon</b><p id="radio-text">K-09, bağlantı kurulduğunda seni duyacağız.</p></div><button id="interact-button" disabled><span>Etkileş</span><kbd>E</kbd></button></footer>
+</div>
+<section id="menu" aria-label="Ana menü"><div class="menu-copy"><svg class="signal-mark" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 36V20M19 36V9M30 36V16M41 36V27" stroke="currentColor" stroke-width="4"/></svg><h1>SİNYAL <span>09</span></h1><h2>Son iletim</h2><p class="menu-lead">Dört kişi. Daralan kaynaklar.<br>Hâlâ bir yol var.</p><p class="menu-description">K-09’u yönet, ekibinle istasyonu onar ve kurtarma sinyalini gönder. Kararların ve gördüğün bilgiler bir karar dosyasında saklanır.</p><label for="candidate-code">Aday kodu <span>Adını yazmana gerek yok.</span></label><input id="candidate-code" value="PILOT-001" maxlength="30" autocomplete="off" spellcheck="false" aria-describedby="code-help"><p id="code-help" class="small">Harf, rakam, tire veya alt çizgi · en fazla 30 karakter</p><div class="menu-actions"><button id="start-button" class="primary">Yeni göreve başla</button><button id="resume-button" hidden>Kaldığın yerden devam</button><button id="practice-button">Önce alıştırma yap</button><button id="intro-button">Hikâyeyi izle</button><button id="last-report-button" hidden>Son karar dosyasını indir</button><button id="menu-settings">Ayarlar</button></div><p id="menu-error" role="alert"></p><p class="menu-limit">Araştırma prototipi · İşe alım kararı veya kişilik teşhisi üretmez. Hız, okuma süresi ve oyun becerisi değerlendirilmez. Veriler bu tarayıcıda kalır.</p><p class="version">V11.0 · İnternet gerektirmez</p></div></section>
+<dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-heading"><p id="dialog-kicker"></p><button id="dialog-close" aria-label="Pencereyi kapat">Kapat</button></div><h2 id="dialog-title" tabindex="-1"></h2><div id="dialog-body"></div><div id="dialog-actions"></div></dialog>
+<div id="storage-warning" role="alert" hidden></div>
+<noscript>Bu oyun JavaScript gerektirir. Güncel bir tarayıcıda JavaScript’i etkinleştirin.</noscript>
+<script>(() => {
+  // src/story.js
+  var VERSION = "11.0.0";
+  var SCHEMA = "s09-evidence-3";
+  var SCENARIO_VERSION = "last-signal-11.0";
+  var RUBRIC_VERSION = "pilot-r3-qualitative";
+  var CREW = [
+    { id: "ece", name: "Ece", role: "G\xFCvenlik ve ya\u015Fam deste\u011Fi", color: "#7ed9b4", hair: "#453227" },
+    { id: "mert", name: "Mert", role: "Enerji ve onar\u0131m", color: "#efb773", hair: "#62412e" },
+    { id: "deniz", name: "Deniz", role: "Operasyon ve koordinasyon", color: "#91b9dd", hair: "#242d32" },
+    { id: "ada", name: "Ada", role: "Veri ve haberle\u015Fme", color: "#e5a8b0", hair: "#482a33" }
+  ];
+  var INTRO = [
+    { time: "09.17", title: "F\u0131rt\u0131na d\u0131\u015Far\u0131da kalmad\u0131.", text: "Ara\u015Ft\u0131rma istasyonu 09\u2019un antenine bir par\xE7a \xE7arpt\u0131. Yedek g\xFC\xE7 devreye girdi; ana kap\u0131lar kapand\u0131. D\xF6rt ki\u015Filik m\xFCrettebat i\xE7eride." },
+    { time: "09.31", title: "D\xF6rt ses. Tek ba\u011Flant\u0131.", text: "Ece ya\u015Fam deste\u011Fini, Mert enerjiyi, Deniz saha operasyonunu, Ada haberle\u015Fmeyi ayakta tutuyor. Herkes kendi ekran\u0131n\u0131n bir par\xE7as\u0131n\u0131 g\xF6rebiliyor." },
+    { time: "09.42", title: "K-09, bizi duyuyor musun?", text: "Sen ekibin yard\u0131mc\u0131 rover robotusun. Konsollar aras\u0131nda dola\u015Fabilir, ekipten bilgi alabilir ve ortak kararlar\u0131 uygulayabilirsin. Ama her sistem ayn\u0131 anda kurtar\u0131lamayacak." },
+    { time: "\u015Eimdi", title: "Birlikte bir yol bulal\u0131m.", text: "D\xF6rt sekt\xF6r\xFC ge\xE7, sistemleri onar ve kurtarma sinyalini ula\u015Ft\u0131r. Acele etmen gerekmiyor. Gerekli bilgiler her karar ekran\u0131nda bulunur; hareket ve bulmaca becerisi de\u011Ferlendirilmez." }
+  ];
+  var SECTORS = [
+    { name: "Uyan\u0131\u015F", area: "Giri\u015F halkas\u0131", description: "Filtreleri da\u011F\u0131t, iki bataryay\u0131 planla ve kesik kayd\u0131n izini s\xFCr.", color: "#7ed9b4", debrief: "Anten art\u0131k bizi duyuyor. Kay\u0131ttaki sesin zaman\u0131n\u0131 h\xE2l\xE2 bilmiyoruz; enerji kat\u0131na ge\xE7ip ikinci kayna\u011F\u0131 a\xE7al\u0131m." },
+    { name: "K\u0131r\u0131k devre", area: "Enerji kat\u0131", description: "G\xFCc\xFC geri getir. So\u011Futmay\u0131 ve \xE7eli\u015Fen sens\xF6rleri birlikte ele al.", color: "#efb773", debrief: "Ana hat kararl\u0131. Enerji geri gelince g\xFCvenlik sistemi de uyand\u0131; personel listesini do\u011Frulamadan kap\u0131lar\u0131 a\xE7m\u0131yor." },
+    { name: "Sessiz koridor", area: "G\xFCvenlik halkas\u0131", description: "Eski kodu s\u0131nayarak ar\u015Five ula\u015F ve ge\xE7i\u015Fleri ekip\xE7e g\xFCvenceye al.", color: "#91b9dd", debrief: "Ar\u015Fiv kap\u0131s\u0131 a\xE7\u0131ld\u0131. Kayd\u0131n, f\u0131rt\u0131nadan \xF6nceki bir tatbikata ait oldu\u011Funu \xF6\u011Frendik. \u015Eimdiki m\xFCrettebat\u0131n d\xF6rt \xFCyesi de g\xFCvende; kendi \xE7a\u011Fr\u0131m\u0131z\u0131 g\xF6nderebiliriz." },
+    { name: "Son iletim", area: "Haberle\u015Fme g\xFCvertesi", description: "Ya\u015Fam deste\u011Fini dengele. Dar kanalda neyi g\xF6nderece\u011Fine karar ver.", color: "#e5a8b0", debrief: "Kanal a\xE7\u0131k. Son yay\u0131n\u0131n, yapt\u0131\u011F\u0131m\u0131z plan\u0131n izini ta\u015F\u0131yacak." }
+  ];
+  var option = (id, title, text, result) => ({ id, title, text, result });
+  var scene = (id, stage, title, station, base, voices, options, puzzle = null) => ({ id, stage, title, station, base, voices, options, puzzle });
+  var SCENARIOS = [
+    scene(
+      "suit",
+      0,
+      "\u0130ki filtre, d\xF6rt ki\u015Fi",
+      "Filtre dolab\u0131",
+      "\u0130ki yedek filtre var. Ece ve Deniz koridorda, Mert ve Ada kapal\u0131 kontrol odas\u0131nda. Koridor sens\xF6r\xFC dalgal\u0131; onar\u0131m yap\u0131l\u0131rken kap\u0131n\u0131n a\xE7\u0131lmas\u0131 gerekiyor. Her plan ekibe duyurulacak.",
+      [["ece", "Koridorda daha fazla maruziyet olabilir. \xD6l\xE7\xFCm d\xFCzelene kadar ge\xE7i\u015Fi azaltabiliriz."], ["mert", "Onar\u0131m ekibini korursak havaland\u0131rmay\u0131 daha erken a\xE7ar\u0131m. Ama bu s\u0131rada koridordakiler bekleyecek."]],
+      [option("A", "Maruziyeti \xF6ncele", "Filtreleri koridordaki Ece ve Deniz\u2019e ver; onar\u0131m\u0131 kapal\u0131 kap\u0131n\u0131n arkas\u0131ndan ba\u015Flat.", "Ece ve Deniz koridorda \xE7al\u0131\u015Fabiliyor. Mert kap\u0131y\u0131 a\xE7madan haz\u0131rl\u0131k yap\u0131yor; onar\u0131m daha sonra ba\u015Flayacak."), option("B", "Onar\u0131m\u0131 \xF6ncele", "Filtreleri onar\u0131m ekibine aktar; Ece ve Deniz\u2019i kapal\u0131 bekleme alan\u0131na al.", "Mert onar\u0131ma ba\u015Flad\u0131. Ece ve Deniz g\xFCvenli alana ge\xE7ti; koridor g\xF6zlemi uzaktan s\xFCr\xFCyor."), option("C", "\xD6l\xE7\xFCm\xFC \xF6ncele", "Ge\xE7i\u015Fleri k\u0131sa s\xFCre durdur; Ece\u2019nin ta\u015F\u0131nabilir \xF6l\xE7\xFCm\xFCyle filtreleri da\u011F\u0131t.", "Ge\xE7i\u015Fler durdu. Ece \xF6l\xE7\xFCm\xFC tamamlayana kadar haz\u0131rl\u0131klar bekliyor; filtreler kullan\u0131m i\xE7in haz\u0131r.")]
+    ),
+    scene(
+      "reserve",
+      0,
+      "\u0130ki bataryan\u0131n i\u015Fi",
+      "Batarya raf\u0131",
+      "\u0130ki bataryan\u0131n her biri bir sistemi 20 dakika besler. Bir batarya erken i\u015Faret vericisini, biri \xE7evre taramas\u0131n\u0131 \xE7al\u0131\u015Ft\u0131r\u0131r. Hen\xFCz kurtarma gemisiyle ba\u011Flant\u0131 yok. Ana anten her planda onar\u0131labilir.",
+      [["deniz", "\u0130\u015Faret \u015Fimdi \xE7al\u0131\u015F\u0131rsa bizi arayan ekip daha erken konum alabilir."], ["ada", "\xC7evre taramas\u0131 antene yakla\u015Fan par\xE7alar\u0131 g\xF6sterecek. \u0130kinci bataryay\u0131 yedekte tutman\u0131n da de\u011Feri var."]],
+      [option("A", "\u0130ki sistemi a\xE7", "Bir bataryay\u0131 i\u015Farete, birini taramaya ay\u0131r; ikisinin de s\xFCresini izle.", "Erken i\u015Faret ve \xE7evre taramas\u0131 ba\u015Flad\u0131. Ta\u015F\u0131nabilir yedek kalmad\u0131."), option("B", "\xC7a\u011Fr\u0131 ve yedek", "\u0130\u015Fareti a\xE7, ikinci bataryay\u0131 ar\u0131za ihtimaline sakla; \xE7evreyi sabit kamerayla izle.", "Erken i\u015Faret \xE7al\u0131\u015F\u0131yor, bir batarya yedekte. Sabit kamera baz\u0131 b\xF6lgeleri g\xF6remiyor."), option("C", "Tarama ve yedek", "Taramay\u0131 a\xE7, ikinci bataryay\u0131 sakla; erken \xE7a\u011Fr\u0131y\u0131 ana antene b\u0131rak.", "D\u0131\u015F yakla\u015F\u0131m daha g\xF6r\xFCn\xFCr oldu, bir batarya yedekte. Erken i\u015Faret g\xF6nderilmedi.")]
+    ),
+    scene(
+      "memory",
+      0,
+      "\u0130ki farkl\u0131 yank\u0131",
+      "Anten konsolu",
+      "Antenin iki kanal\u0131 ayn\u0131 i\xE7eri\u011Fi farkl\u0131 zaman damgalar\u0131yla al\u0131yor. Bir kanal daha g\xFC\xE7l\xFC. \u0130kinci do\u011Frulama yap\u0131labilir; bu s\u0131rada ilk \xE7a\u011Fr\u0131 gecikir. Hi\xE7bir se\xE7enek kesin ba\u011Flant\u0131 garantisi vermiyor.",
+      [["mert", "G\xFC\xE7l\xFC kanaldan k\u0131sa bir deneme g\xF6nderebilirim."], ["ada", "\u0130ki kanal\u0131n saatlerini e\u015Fle\u015Ftirirsem yank\u0131y\u0131 ay\u0131rabiliriz. Tek kanal\u0131 se\xE7mek h\xE2l\xE2 makul bir acil \xE7\xF6z\xFCm."]],
+      [option("A", "Deneyerek do\u011Frula", "G\xFC\xE7l\xFC kanaldan deneme g\xF6nder; yan\u0131t gelmeden tam yay\u0131na ge\xE7me.", "K\u0131sa deneme g\xF6nderildi. Ekip yan\u0131t\u0131 izliyor; zay\u0131f kanal beklemede."), option("B", "\u0130ki kayna\u011F\u0131 e\u015Fle\u015Ftir", "Mert ve Ada ikinci \xE7evrimi birlikte kontrol etsin; ilk \xE7a\u011Fr\u0131y\u0131 beklet.", "Saat fark\u0131 do\u011Fruland\u0131. \u0130lk \xE7a\u011Fr\u0131 gecikti, iki kanal\u0131n ili\u015Fkisi art\u0131k daha a\xE7\u0131k."), option("C", "Tek kanal\u0131 yal\u0131t", "Zay\u0131f kanal\u0131 kapat; g\xFC\xE7l\xFC kanalda hata sayac\u0131n\u0131 izleyerek ilerle.", "Tek kanal\u0131n hata sayac\u0131 a\xE7\u0131ld\u0131. Yedek kanal kullan\u0131lm\u0131yor; ba\u011Flant\u0131 sadele\u015Fti.")],
+      "antenna"
+    ),
+    scene(
+      "record",
+      0,
+      "\u201CBurada insanlar var.\u201D",
+      "Kay\u0131t terminali",
+      "Bozuk kay\u0131tta bu s\xF6zler duyuluyor. Tarih damgas\u0131 okunam\u0131yor. Ada sesin eski bir tatbikattan gelmi\u015F olabilece\u011Fini s\xF6yl\xFCyor; Deniz i\xE7eride ba\u015Fka biri varsa arama haz\u0131rl\u0131\u011F\u0131n\u0131 geciktirmek istemiyor.",
+      [["ada", "Bu ses bir kan\u0131t, ama \u015Fu anda ya\u015Fayan birinin kan\u0131t\u0131 de\u011Fil."], ["deniz", "Bir arama haz\u0131rl\u0131\u011F\u0131 yapabilirim. Sahaya \xE7\u0131kmak ba\u015Fka bir karar olur."]],
+      [option("A", "Haz\u0131rl\u0131\u011F\u0131 ba\u015Flat", "Do\u011Frulanmam\u0131\u015F kayd\u0131 ekiple payla\u015F; Deniz arama plan\u0131n\u0131 haz\u0131rlarken Ada tarihi ara\u015Ft\u0131rs\u0131n.", "Deniz olas\u0131 aramay\u0131 planl\u0131yor. Ada kayna\u011F\u0131 ara\u015Ft\u0131r\u0131yor; iki i\u015F ekibin dikkatini b\xF6l\xFCyor."), option("B", "\xD6nce kayna\u011F\u0131 \xE7\xF6z", "Kayd\u0131n belirsizli\u011Fini payla\u015F; arama haz\u0131rl\u0131\u011F\u0131ndan \xF6nce Ada\u2019ya tarih do\u011Frulamas\u0131 i\xE7in destek ver.", "Ekip Ada\u2019ya destek verdi. Arama haz\u0131rl\u0131\u011F\u0131 bekliyor; mevcut i\u015Flere odak korunuyor."), option("C", "Kurtarma a\u011F\u0131na aktar", "Kayd\u0131 belirsizlik notuyla d\u0131\u015F kanala haz\u0131rla; i\xE7erideki ekibi onar\u0131mda tut.", "Kay\u0131t d\u0131\u015F destek kuyru\u011Funa al\u0131nd\u0131. \u0130\xE7 ekip onar\u0131ma devam ediyor; do\u011Frulama d\u0131\u015F yan\u0131t\u0131 bekleyecek.")]
+    ),
+    scene(
+      "fuse",
+      1,
+      "Son sa\u011Flam sigorta",
+      "Bak\u0131m kutusu",
+      "Tek sa\u011Flam sigorta kald\u0131. Ana da\u011F\u0131t\u0131m veya \xE7evresel \xF6l\xE7\xFCm sistemi tam kapasitede \xE7al\u0131\u015Fabilir. Ta\u015F\u0131nabilir \xF6l\xE7\xFCm daha seyrek veri verir; yedek g\xFC\xE7 ise yaln\u0131z d\xFC\u015F\xFCk y\xFCk\xFC ta\u015F\u0131r.",
+      [["mert", "Ana da\u011F\u0131t\u0131m\u0131 se\xE7ersek onar\u0131mlar ilerler. \xD6l\xE7\xFCmleri elle al\u0131r\u0131z."], ["ece", "\xD6l\xE7\xFCm sistemiyle maruziyeti daha iyi izlerim. Yedek g\xFC\xE7te baz\u0131 i\u015Fler beklemek zorunda."]],
+      [option("A", "Ana da\u011F\u0131t\u0131m", "Sigortay\u0131 ana g\xFCce tak; Ece ta\u015F\u0131nabilir \xF6l\xE7\xFCmler i\xE7in kontrol aral\u0131\u011F\u0131 belirlesin.", "Ana da\u011F\u0131t\u0131m a\xE7\u0131ld\u0131. Ece seyrek \xF6l\xE7\xFCmlerin aras\u0131ndaki belirsizli\u011Fi ekiple payla\u015F\u0131yor."), option("B", "\xC7evresel \xF6l\xE7\xFCm", "Sigortay\u0131 \xF6l\xE7\xFCm sistemine tak; Mert d\xFC\u015F\xFCk y\xFCkle yap\u0131labilecek i\u015Fleri s\u0131ralas\u0131n.", "\xD6l\xE7\xFCmler s\xFCrekli geliyor. A\u011F\u0131r onar\u0131mlar yedek g\xFCc\xFC a\u015Faca\u011F\u0131 i\xE7in bekliyor."), option("C", "S\u0131rayla kullan\u0131m", "\xD6nce \xE7evreyi \xF6l\xE7; sistemi kapat\u0131p sigortay\u0131 ana g\xFCce ge\xE7ir, devri ekip\xE7e kontrol et.", "Ba\u015Flang\u0131\xE7 \xF6l\xE7\xFCm\xFC al\u0131nd\u0131 ve sigorta devredildi. Ge\xE7i\u015F s\u0131ras\u0131nda iki sistem de k\u0131sa s\xFCre kapal\u0131 kald\u0131.")]
+    ),
+    scene(
+      "power",
+      1,
+      "Mert\u2019in k\u0131sa yolu",
+      "Da\u011F\u0131t\u0131m masas\u0131",
+      "Standart hat d\xFC\u015F\xFCk kapasitede test edildi. K\u0131sa hat daha fazla g\xFC\xE7 aktar\u0131r; tam y\xFCkte denenmedi. Mert k\u0131sa hatt\u0131 k\xFC\xE7\xFCk y\xFCkle s\u0131namay\u0131 \xF6neriyor. Ece kararl\u0131 hatt\u0131n kesilmesini istemiyor.",
+      [["mert", "Benim \xF6nerim de test gerektiriyor. K\xFC\xE7\xFCk bir y\xFCkte ne yapt\u0131\u011F\u0131n\u0131 g\xF6rebiliriz."], ["ece", "Mevcut hatt\u0131 korursak ya\u015Fam deste\u011Fi en az\u0131ndan kesilmez; kapasite d\xFC\u015F\xFCk kal\u0131r."]],
+      [option("A", "Standart hatt\u0131 koru", "Test edilmi\u015F hatt\u0131 kullan; y\xFCksek y\xFCk i\u015Flerini sonraya b\u0131rak.", "D\xFC\u015F\xFCk kapasiteli hat kararl\u0131 kald\u0131. Y\xFCksek g\xFC\xE7 isteyen i\u015Fler s\u0131raya al\u0131nd\u0131."), option("B", "S\u0131n\u0131rl\u0131 deneme yap", "K\u0131sa hatt\u0131 k\xFC\xE7\xFCk y\xFCkte dene; s\u0131n\u0131r a\u015F\u0131l\u0131rsa standart hatta d\xF6n.", "Mert s\u0131n\u0131rl\u0131 y\xFCk testini tamamlad\u0131. Ekip geri d\xF6n\xFC\u015F s\u0131n\u0131r\u0131n\u0131 izliyor."), option("C", "Ba\u011F\u0131ms\u0131z inceleme iste", "Ada ba\u011Flant\u0131 kay\u0131tlar\u0131n\u0131, Ece g\xFCvenlik s\u0131n\u0131r\u0131n\u0131 g\xF6zden ge\xE7irsin; ard\u0131ndan hat se\xE7ilsin.", "\u0130kinci inceleme tamamland\u0131. Karar daha fazla kayna\u011Fa dayand\u0131; iki ki\u015Finin ba\u015Fka i\u015Fi bekledi.")],
+      "circuit"
+    ),
+    scene(
+      "coolant",
+      1,
+      "Bir tank, iki s\u0131cak b\xF6lge",
+      "So\u011Futma tank\u0131",
+      "Tek tank var. Mert enerji panosunun, Ece personel koridorunun \u0131s\u0131nd\u0131\u011F\u0131n\u0131 bildiriyor. E\u011Filimler kesin de\u011Fil. Birine tam so\u011Futma ya da ikisine yar\u0131m ak\u0131\u015F m\xFCmk\xFCn. Her planda s\u0131cakl\u0131k izlenecek ve s\u0131n\u0131r a\u015F\u0131l\u0131rsa \xE7al\u0131\u015Fma duracak.",
+      [["ece", "\u0130nsanlar\u0131n oldu\u011Fu koridoru \xF6ncelemek istiyorum. Pano durursa havaland\u0131rma da etkilenir, bunu biliyorum."], ["mert", "Panoyu korumak havaland\u0131rmay\u0131 s\xFCrd\xFCr\xFCr. Ama koridoru bekletmenin bedelini Ece daha iyi g\xF6r\xFCyor."]],
+      [option("A", "Koridora tam ak\u0131\u015F", "Koridoru so\u011Fut; panodaki y\xFCk\xFC azalt ve Mert\u2019in kapanma e\u015Fi\u011Fini uygula.", "Koridor serinledi. Pano d\xFC\u015F\xFCk y\xFCkte \xE7al\u0131\u015F\u0131yor; baz\u0131 cihazlar kapal\u0131."), option("B", "Payla\u015Ft\u0131r\u0131lm\u0131\u015F ak\u0131\u015F", "\u0130ki b\xF6lgeye yar\u0131m ak\u0131\u015F ver; Ece ve Mert ortak kontrol aral\u0131\u011F\u0131nda yeniden de\u011Ferlendirsin.", "\u0130ki b\xF6lge de k\u0131smen so\u011Fuyor. E\u015Fiklere mesafe dar; daha s\u0131k kontrol gerekiyor."), option("C", "Panoya tam ak\u0131\u015F", "Panoyu so\u011Fut; koridordaki personeli ta\u015F\u0131 ve Ece\u2019nin geri d\xF6n\xFC\u015F \xF6l\xE7\xFCm\xFCn\xFC bekle.", "Pano kararl\u0131 kald\u0131. Personel ta\u015F\u0131nd\u0131; koridordaki i\u015F yar\u0131m kald\u0131.")]
+    ),
+    scene(
+      "vent",
+      1,
+      "Hangi sens\xF6re g\xFCvenelim?",
+      "Havaland\u0131rma paneli",
+      "\u0130ki sens\xF6r 31 ve 44 derece g\xF6steriyor. Ece i\xE7eride \xE7al\u0131\u015Fan Deniz\u2019i geri \xE7a\u011F\u0131rabilir. Ada ba\u011F\u0131ms\u0131z \xF6l\xE7\xFCm alabilir. \u0130nsans\u0131z havaland\u0131rma \xE7evrimi de m\xFCmk\xFCn; ger\xE7ek s\u0131cakl\u0131\u011F\u0131 tek ba\u015F\u0131na do\u011Frulamaz.",
+      [["ece", "Deniz\u2019i geri \xE7a\u011F\u0131rmak i\u015Fi keser, fakat belirsiz maruziyeti sonland\u0131r\u0131r."], ["ada", "Ba\u011F\u0131ms\u0131z \xF6l\xE7\xFCm al\u0131rken Deniz\u2019in bulundu\u011Fu serin kabini izleyebiliriz."]],
+      [option("A", "Geri \xE7ek ve \xF6l\xE7", "Deniz\u2019i \xE7\u0131kar; sens\xF6rleri ba\u011F\u0131ms\u0131z \xF6l\xE7\xFCmle kar\u015F\u0131la\u015Ft\u0131r.", "Deniz d\u0131\u015Far\u0131 \xE7\u0131kt\u0131. \u0130\u015F durdu, sens\xF6r fark\u0131 ba\u011F\u0131ms\u0131z \xF6l\xE7\xFCme b\u0131rak\u0131ld\u0131."), option("B", "Yerel s\u0131n\u0131rla ilerle", "Deniz serin kabinde kals\u0131n; Ada \xF6l\xE7s\xFCn, kabin s\u0131n\u0131r\u0131 a\u015F\u0131l\u0131rsa hemen geri \xE7ekilsin.", "Deniz kabinde kald\u0131. \u0130\u015F k\u0131smen s\xFCrd\xFC; yerel s\u0131n\u0131r izleniyor."), option("C", "\u0130nsans\u0131z \xE7evrim", "Deniz\u2019i \xE7\u0131kar; b\xF6lgeye girmeden havaland\u0131rmay\u0131 \xE7al\u0131\u015Ft\u0131r, sonra yeniden \xF6l\xE7.", "B\xF6lge bo\u015Falt\u0131ld\u0131 ve fan \xE7evrimi ba\u015Flad\u0131. Sens\xF6r kayna\u011F\u0131 hen\xFCz \xE7\xF6z\xFClmedi.")]
+    ),
+    scene(
+      "note",
+      2,
+      "D\xFCn ge\xE7erli olan kod",
+      "Bak\u0131m g\xFCnl\xFC\u011F\xFC",
+      "G\xFCnl\xFCkte 093 kodu var. Son g\xFCncellemenin kodu de\u011Fi\u015Ftirmi\u015F olmas\u0131 m\xFCmk\xFCn. Bir deneme hakk\u0131 var; yanl\u0131\u015F deneme kap\u0131y\u0131 ge\xE7ici kilitler. Mert bak\u0131m hatt\u0131n\u0131, Ada g\xFCncelleme kayd\u0131n\u0131 inceleyebilir.",
+      [["ada", "G\xFCncelleme kayd\u0131 eksik ama s\xFCr\xFCm numaras\u0131n\u0131 do\u011Frulayabilirim."], ["mert", "Bak\u0131m hatt\u0131 daha yava\u015F; kod denemesini t\xFCketmez."]],
+      [option("A", "S\u0131n\u0131rl\u0131 deneme", "093\u2019\xFC bir kez dene; ba\u015Far\u0131s\u0131z olursa bak\u0131m hatt\u0131na ge\xE7i\u015Fi ekiple planla.", "Kod denemesi kabul edildi. Bak\u0131m hatt\u0131 yedek plan olarak haz\u0131r."), option("B", "G\xFCncelli\u011Fi do\u011Frula", "Ada s\xFCr\xFCm kayd\u0131n\u0131 kontrol etsin; sonra kodu uygula.", "S\xFCr\xFCm kayd\u0131 kodun ge\xE7erli kald\u0131\u011F\u0131n\u0131 g\xF6sterdi. Ada\u2019n\u0131n analizi ba\u015Fka i\u015Fini geciktirdi."), option("C", "Bak\u0131m yolunu kullan", "Mert bak\u0131m hatt\u0131n\u0131 a\xE7s\u0131n; s\u0131n\u0131rl\u0131 kod denemesini yedekte tut.", "Bak\u0131m hatt\u0131yla eri\u015Fim sa\u011Fland\u0131. Kod hakk\u0131 korunurken ek teknik i\u015F gerekti.")]
+    ),
+    scene(
+      "pin",
+      2,
+      "Kap\u0131 a\xE7\u0131k, koridor de\u011Fil",
+      "Ar\u015Fiv kilidi",
+      "Ar\u015Fiv a\xE7\u0131ld\u0131. Bak\u0131m dronlar\u0131 koridoru tar\u0131yor; personel tan\u0131mas\u0131 ar\u0131zal\u0131. Deniz g\xF6zlemci olabilir, Ece daha uzun korunakl\u0131 yolu \xF6nerebilir. K-09 dronlara personelden \xF6nce yakla\u015Fabilir.",
+      [["deniz", "Ge\xE7i\u015F aral\u0131klar\u0131n\u0131 izler, geri \xE7ekilme i\u015Faretini veririm. Bu s\u0131rada i\xE7eride yard\u0131m edemem."], ["ece", "Uzun yol dronlar\u0131n alan\u0131ndan uzak. Ekip birlikte kal\u0131r ama ar\u015Five ula\u015Fmak gecikir."]],
+      [option("A", "G\xF6zlemciyle ge\xE7i\u015F", "Deniz g\xF6zlemlesin; ekip k\xFC\xE7\xFCk gruplarla ortak geri \xE7ekilme i\u015Faretini kullanarak ge\xE7sin.", "Deniz g\xF6zetimde kald\u0131. Ekip s\u0131rayla ge\xE7ti; ar\u015Fiv i\u015Fi daha az ki\u015Fiyle ba\u015Flad\u0131."), option("B", "Korunakl\u0131 g\xFCzerg\xE2h", "Ekibi daha uzun korunakl\u0131 yoldan birlikte ge\xE7ir.", "Ekip birlikte ula\u015Ft\u0131. Uzun g\xFCzerg\xE2h nedeniyle ar\u015Fiv \xE7al\u0131\u015Fmas\u0131 daha ge\xE7 ba\u015Flad\u0131."), option("C", "\xD6nce robot", "K-09 hatt\u0131 incelesin; ekip g\xFCvenli b\xF6lgede sonucu beklesin.", "K-09 koridoru kontrol etti. M\xFCrettebat bekledi; robot di\u011Fer konsollara ge\xE7emedi.")],
+      "access"
+    ),
+    scene(
+      "beacon",
+      2,
+      "Bir r\xF6le, ba\u011Fl\u0131 kap\u0131lar",
+      "G\xFCvenlik r\xF6lesi",
+      "R\xF6leyi kapatmak dronlar\u0131 durdurur, otomatik kap\u0131lar\u0131 da etkiler. D\xF6rt ekip \xFCyesinin konumu biliniyor. Manuel kap\u0131 deste\u011Fi i\xE7in Deniz g\xF6revlendirilebilir; tek bir kolu yal\u0131tmak ise ar\u0131zay\u0131 tamamen \xE7\xF6zmez.",
+      [["mert", "Tam kapatabilirim. Kap\u0131lar i\xE7in manuel sorumlu gerekir."], ["deniz", "Bir kolu yal\u0131t\u0131rsak di\u011Fer rotalar\u0131 koruruz; iki farkl\u0131 ge\xE7i\u015F kural\u0131n\u0131 ekibe anlatmam gerekecek."]],
+      [option("A", "Planl\u0131 tam kesinti", "Kap\u0131lar\u0131 kontrol et, Deniz\u2019e manuel ge\xE7i\u015F g\xF6revini ver ve r\xF6leyi kapat.", "Dronlar durdu. Otomatik kap\u0131lar kapal\u0131; Deniz manuel ge\xE7i\u015Fleri y\xF6netiyor."), option("B", "B\xF6lgesel yal\u0131t\u0131m", "Ar\u015Fiv kolunu yal\u0131t; di\u011Fer koridorlar i\xE7in k\u0131s\u0131tlar\u0131 ve kontrol saatini duyur.", "Ar\u015Fiv kolu sakin. Di\u011Fer koridorlarda dronlar \xE7al\u0131\u015F\u0131yor; ge\xE7i\u015F kurallar\u0131 ayr\u0131."), option("C", "Kontroll\xFC ge\xE7i\u015Fi s\xFCrd\xFCr", "R\xF6leyi a\xE7\u0131k tut; do\u011Frulanm\u0131\u015F g\xFCzerg\xE2h ve g\xF6zlemciyle ilerle.", "Kap\u0131lar \xE7al\u0131\u015F\u0131yor. Dron riski s\xFCrd\xFC\u011F\xFC i\xE7in g\xF6zlemci g\xF6revini b\u0131rakam\u0131yor.")]
+    ),
+    scene(
+      "support",
+      3,
+      "G\xFC\xE7 kime yeter?",
+      "Acil da\u011F\u0131t\u0131m",
+      "Yedek g\xFC\xE7 ya\u015Fam deste\u011Fini ve ar\u015Fivi ayn\u0131 anda tam \xE7al\u0131\u015Ft\u0131ramaz. Asgari ya\u015Fam deste\u011Fi her planda korunur. Ece g\xFCvenlik pay\u0131, Ada istasyonun tek kopya ara\u015Ft\u0131rma kay\u0131tlar\u0131 i\xE7in g\xFC\xE7 istiyor.",
+      [["ece", "G\xFCvenlik pay\u0131n\u0131 art\u0131r\u0131rsak ikinci ar\u0131zaya dayan\u0131r\u0131z."], ["ada", "Ar\u015Fivin yerel kopyas\u0131n\u0131 alabilirim. Tam destek kesilmez, fakat g\xFCvenlik pay\u0131 daral\u0131r."]],
+      [option("A", "Geni\u015F g\xFCvenlik pay\u0131", "Ya\u015Fam deste\u011Fine y\xFCksek pay ver; yaln\u0131z ar\u015Fiv indeksini koru.", "Ya\u015Fam deste\u011Finin pay\u0131 geni\u015Fledi. Ayr\u0131nt\u0131l\u0131 ar\u015Fiv kopyalanmad\u0131."), option("B", "S\u0131n\u0131rl\u0131 kopyalama", "Asgari deste\u011Fi koruyup ar\u015Fivi s\xFCreli kopyala; Ece\u2019nin e\u015Fi\u011Finde kopyalamay\u0131 durdur.", "Ar\u015Fiv kopyas\u0131 al\u0131nd\u0131. Bu s\u0131rada ya\u015Fam deste\u011Finin yedek pay\u0131 azald\u0131."), option("C", "D\xF6n\xFC\u015F\xFCml\xFC g\xF6rev", "Destek depolar\u0131n\u0131 doldur, sonra ar\u015Fivi par\xE7a par\xE7a kopyala; her devirde Ece ve Ada kontrol etsin.", "Destek ve ar\u015Fiv s\u0131rayla beslendi. Koordinasyon y\xFCk\xFC artt\u0131, aktar\u0131m daha ge\xE7 tamamland\u0131.")]
+    ),
+    scene(
+      "valves",
+      3,
+      "Bas\u0131n\xE7 geri geliyor",
+      "Bas\u0131n\xE7 konsolu",
+      "Bas\u0131n\xE7 \xE7al\u0131\u015Fma aral\u0131\u011F\u0131na d\xF6nd\xFC ancak dalgalanabilir. Koridorda ekip bekliyor. Uzaktan sens\xF6r, g\xF6zlemci veya ek bir insans\u0131z \xE7evrimle a\xE7\u0131l\u0131\u015F kontrol edilebilir.",
+      [["ece", "Bir g\xF6zlem aral\u0131\u011F\u0131 ve geri \xE7ekilme s\u0131n\u0131r\u0131 belirleyelim."], ["deniz", "G\xF6zlemciyi i\xE7eride tutarsam son iletim haz\u0131rl\u0131\u011F\u0131na bir ki\u015Fi eksik ba\u015Flayaca\u011F\u0131z."]],
+      [option("A", "G\xF6zlemciyle a\xE7", "Bir g\xF6zlemci ve geri \xE7ekilme i\u015Fareti belirle; ekibi s\u0131rayla al.", "Koridor s\u0131rayla a\xE7\u0131ld\u0131. G\xF6zlemci bas\u0131nc\u0131 izledi; iletim haz\u0131rl\u0131\u011F\u0131 eksik ki\u015Fiyle s\xFCrd\xFC."), option("B", "Ek \xE7evrimi bekle", "Bir insans\u0131z \xE7evrim daha \xE7al\u0131\u015Ft\u0131r; sonu\xE7 kararl\u0131ysa ekibi birlikte al.", "\u0130kinci \xE7evrim kararl\u0131. Ekip birlikte ge\xE7ti; a\xE7\u0131l\u0131\u015F gecikti."), option("C", "Uzaktan izleyerek a\xE7", "Sens\xF6r alarm\u0131 ve e\u015Fik belirle; yaln\u0131z gerekli ki\u015Fileri al, di\u011Ferlerini haz\u0131rl\u0131kta tut.", "Gerekli ki\u015Filer ge\xE7ti. Uzaktan alarm izleniyor; ekip iki b\xF6lgede kald\u0131.")],
+      "pressure"
+    ),
+    scene(
+      "bandwidth",
+      3,
+      "On iki birimlik kanal",
+      "\u0130letim planlay\u0131c\u0131",
+      "Kanal 12 birim ta\u015F\u0131r. Tam koordinatlar 6, ya\u015Fam deste\u011Fi \xF6zeti 5, ar\u015Fiv 7 birimdir. Dar konum \xF6zeti 5, ar\u015Fiv indeksi 1 birimdir. Her plan kay\u0131p i\xE7eri\u011Fi a\xE7\u0131k\xE7a belirtir; hepsi kapasiteye s\u0131\u011Far.",
+      [["deniz", "Tam koordinatlar ve sa\u011Fl\u0131k \xF6zeti kurtarma ekibinin haz\u0131rl\u0131\u011F\u0131n\u0131 kolayla\u015Ft\u0131r\u0131r."], ["ada", "Ar\u015Fiv, sonraki ekip i\xE7in ar\u0131zan\u0131n kayna\u011F\u0131n\u0131 a\xE7\u0131klayabilir. Dar konumla g\xF6nderirsek sa\u011Fl\u0131k \xF6zeti kal\u0131r."]],
+      [option("A", "Kurtarma paketi", "Tam koordinatlar 6 + sa\u011Fl\u0131k \xF6zeti 5 + ar\u015Fiv indeksi 1.", "12/12 birim ayr\u0131ld\u0131. Kurtarma paketi haz\u0131r; ar\u015Fivin ayr\u0131nt\u0131lar\u0131 yerelde."), option("B", "Ar\u015Fiv paketi", "Ar\u015Fiv 7 + dar konum \xF6zeti 5. Sa\u011Fl\u0131k \xF6zetini sonraki \xE7a\u011Fr\u0131ya b\u0131rak.", "12/12 birim ayr\u0131ld\u0131. Ar\u015Fiv haz\u0131r; sa\u011Fl\u0131k \xF6zeti ilk yay\u0131nda yok."), option("C", "K\u0131sa konum, sa\u011Fl\u0131k, indeks", "Dar konum 5 + sa\u011Fl\u0131k \xF6zeti 5 + indeks 1; bir birim yedek tut.", "11/12 birim ayr\u0131ld\u0131. Bir birim yedek kald\u0131; konum daha az ayr\u0131nt\u0131l\u0131, ar\u015Fiv yerelde.")]
+    ),
+    scene(
+      "transmit",
+      3,
+      "Son iletim",
+      "Ana verici",
+      "Yeni bilgi: kanal tekrar \xF6l\xE7\xFCld\xFC; ilk 6 birim daha g\xFCvenilir, kalan\u0131nda kesinti olas\u0131l\u0131\u011F\u0131 var. \xD6nceki plan\u0131n h\xE2l\xE2 uygulanabilir. Farkl\u0131 bir plan se\xE7ersen ilk plan korunacak ve revizyonu ayr\u0131ca onaylayacaks\u0131n.",
+      [["deniz", "\u0130lk alt\u0131 birime tam konumu koymay\u0131 tercih ederim. Kurtarma bunu hemen kullanabilir."], ["ada", "Ar\u015Fivi k\xFC\xE7\xFCk paketlerle g\xF6nderebilirim. Kesilirse sadece ilk par\xE7alar ula\u015F\u0131r; bunu al\u0131c\u0131ya s\xF6yleyece\u011Fiz."]],
+      [option("A", "Kurtarma paketi", "\xD6nce tam konum, sonra sa\u011Fl\u0131k \xF6zeti ve indeks; kesilme ihtimalini bildir.", "\u0130lk konum paketi onayland\u0131. Sa\u011Fl\u0131k \xF6zeti ve indeks yeniden deneme kuyru\u011Funda; ekip kurtarma haz\u0131rl\u0131\u011F\u0131nda."), option("B", "Ar\u015Fiv paketi", "\xD6nce dar konum, sonra ar\u015Fivi par\xE7alar h\xE2linde g\xF6nder; eksik par\xE7alar\u0131 i\u015Faretle.", "Dar konum al\u0131nd\u0131, ar\u015Fivin bir b\xF6l\xFCm\xFC aktar\u0131ld\u0131. Ada eksik par\xE7alar\u0131 listeledi; sa\u011Fl\u0131k \xF6zeti sonraki \xE7a\u011Fr\u0131da."), option("C", "K\u0131sa konum, sa\u011Fl\u0131k, indeks", "\xD6nce dar konum, sonra sa\u011Fl\u0131k \xF6zeti ve indeks; kalan birimi yeniden iletime ay\u0131r.", "Dar konum al\u0131nd\u0131. Yedek birimle ilk eksik paket tekrarland\u0131; ar\u015Fiv ayr\u0131nt\u0131lar\u0131 istasyonda kald\u0131.")]
+    )
+  ];
+  var byId = Object.fromEntries(SCENARIOS.map((s) => [s.id, s]));
+  var PUZZLES = {
+    antenna: { title: "Anten e\u015Fle\u015Ftirme", instruction: "G\xFC\xE7l\xFC kanal\u0131n i\u015Faretleri: k\u0131sa, uzun, k\u0131sa. Ayn\u0131 diziyi s\u0131rayla gir. Referans g\xF6r\xFCn\xFCr kal\u0131r.", buttons: ["K\u0131sa", "Uzun"], answer: [0, 1, 0] },
+    circuit: { title: "G\xFCvenli devre", instruction: "Enerji kesikken s\u0131rayla ba\u011Fla: toprak, hat, y\xFCk. Yanl\u0131\u015F s\u0131rada devre a\xE7\u0131l\u0131r; yeniden deneyebilirsin.", buttons: ["Toprak", "Hat", "Y\xFCk"], answer: [0, 1, 2] },
+    access: { title: "Bak\u0131m eri\u015Fimi", instruction: "G\xFCnl\xFCkte do\u011Frulanan kod 093. S\u0131ras\u0131yla 0, 9 ve 3 tu\u015Flar\u0131na dokun. Kod bu ekranda kal\u0131r.", buttons: ["0", "3", "9"], answer: [0, 2, 1] },
+    pressure: { title: "Bas\u0131n\xE7 dengeleme", instruction: "\xD6nce d\xF6n\xFC\u015F, sonra dengeleme, son olarak giri\u015F valfini a\xE7. Bu i\u015Flem h\u0131z\u0131n\u0131 \xF6l\xE7mez.", buttons: ["Giri\u015F", "D\xF6n\xFC\u015F", "Dengeleme"], answer: [1, 2, 0] }
+  };
+  function information(s) {
+    return { base: s.base, voices: s.voices, options: s.options.map(({ id, title, text }) => ({ id, title, text })) };
+  }
+  function priorContext(session2, scene2) {
+    if (scene2.id === "transmit") {
+      const previous = session2.events.find((e) => e.type === "decision" && e.data.id === "bandwidth");
+      return previous ? `\xD6nceki plan\u0131n: ${byId.bandwidth.options.find((o) => o.id === previous.data.option)?.title ?? "Ge\xE7ersiz plan"}. Yeni kanal \xF6l\xE7\xFCm\xFC a\u015Fa\u011F\u0131da.` : "";
+    }
+    const decisions2 = session2.events.filter((e) => e.type === "decision");
+    const last = decisions2.at(-1);
+    return last ? byId[last.data.id]?.options.find((o) => o.id === last.data.option)?.result ?? "Ge\xE7ersiz \xF6nceki karar" : "K-09 ba\u011Flant\u0131s\u0131 a\xE7\u0131k. Ekip ilk karar\u0131 bekliyor.";
+  }
+
+  // src/session.js
+  function canonical(value) {
+    if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
+    if (value !== null && typeof value === "object") return "{" + Object.keys(value).sort().map((k) => JSON.stringify(k) + ":" + canonical(value[k])).join(",") + "}";
+    return JSON.stringify(value);
+  }
+  var decisions = (session2) => session2.events.filter((e) => e.type === "decision");
+  var nextScene = (session2) => SCENARIOS[decisions(session2).length] ?? null;
+  var currentStage = (session2) => session2.events.filter((e) => e.type === "transition").length;
+  var isComplete = (session2) => session2.events.at(-1)?.type === "complete";
+  function createSession({ code, attempt = 1, type = "assessment", synthetic = false, now = (/* @__PURE__ */ new Date()).toISOString(), id = crypto.randomUUID() }) {
+    if (!/^[\p{L}\p{N}_-]{1,30}$/u.test(code)) throw new Error("Aday kodu 1\u201330 harf, rakam, tire veya alt \xE7izgi i\xE7ermeli.");
+    if (!["assessment", "practice"].includes(type) || !Number.isSafeInteger(attempt) || attempt < 1) throw new Error("Oturum bilgisi ge\xE7ersiz.");
+    return {
+      schema: SCHEMA,
+      version: VERSION,
+      scenarioVersion: SCENARIO_VERSION,
+      rubricVersion: RUBRIC_VERSION,
+      sessionId: id,
+      candidateCode: code,
+      sessionType: type,
+      attempt,
+      synthetic,
+      startedAt: now,
+      events: []
+    };
+  }
+  function append(session2, type, data = {}, now = (/* @__PURE__ */ new Date()).toISOString()) {
+    if (isComplete(session2)) throw new Error("Tamamlanm\u0131\u015F oturum de\u011Fi\u015Ftirilemez.");
+    const at = now < (session2.events.at(-1)?.at ?? session2.startedAt) ? session2.events.at(-1)?.at ?? session2.startedAt : now;
+    session2.events.push({ seq: session2.events.length + 1, at, type, data: structuredClone(data) });
+  }
+  function present(session2, id) {
+    const scene2 = nextScene(session2);
+    if (!scene2 || scene2.id !== id || scene2.stage !== currentStage(session2)) throw new Error("Bu karar hen\xFCz kullan\u0131lamaz.");
+    const lastDecisionSeq = decisions(session2).at(-1)?.seq ?? 0;
+    if (!session2.events.some((e) => e.type === "presented" && e.data.id === id && e.seq > lastDecisionSeq))
+      append(session2, "presented", { id, stage: scene2.stage, information: information(scene2), context: priorContext(session2, scene2) });
+  }
+  function puzzleSolved(session2, id, assisted) {
+    if (nextScene(session2)?.id !== id || !byId[id]?.puzzle || byId[id].stage !== currentStage(session2)) throw new Error("Bulmaca s\u0131ras\u0131 ge\xE7ersiz.");
+    if (!session2.events.some((e) => e.type === "puzzle" && e.data.id === id)) append(session2, "puzzle", { id, assisted: !!assisted });
+  }
+  function commitDecision(session2, { id, option: option2, reason = "", revisionConfirmed = false }) {
+    const scene2 = nextScene(session2);
+    if (!scene2 || scene2.id !== id || scene2.stage !== currentStage(session2)) throw new Error("Karar s\u0131ras\u0131 ge\xE7ersiz.");
+    if (!scene2.options.some((o) => o.id === option2)) throw new Error("Bir se\xE7enek se\xE7.");
+    if (!session2.events.some((e) => e.type === "presented" && e.data.id === id)) throw new Error("Ortak bilgi sunulmad\u0131.");
+    if (scene2.puzzle && !session2.events.some((e) => e.type === "puzzle" && e.data.id === id)) throw new Error("\xD6nce konsolu haz\u0131rla.");
+    if (typeof reason !== "string" || reason.length > 1200) throw new Error("Gerek\xE7e en fazla 1200 karakter olabilir.");
+    const plan = decisions(session2).find((e) => e.data.id === "bandwidth")?.data.option;
+    if (id === "transmit" && plan !== option2) {
+      if (!revisionConfirmed) throw new Error("Yay\u0131n plan\u0131 de\u011Fi\u015Fikli\u011Fini onayla.");
+      append(session2, "revision", { from: plan, to: option2, reason, newInformation: scene2.base });
+    }
+    append(session2, "decision", { id, stage: scene2.stage, option: option2, reason });
+  }
+  function transition(session2) {
+    const stage = currentStage(session2);
+    if (stage >= 3 || nextScene(session2)?.stage !== stage + 1) throw new Error("Bu sekt\xF6rde tamamlanmam\u0131\u015F g\xF6rev var.");
+    append(session2, "transition", { from: stage, to: stage + 1 });
+  }
+  function finish(session2) {
+    if (decisions(session2).length !== SCENARIOS.length || currentStage(session2) !== 3) throw new Error("Oturum hen\xFCz tamamlanmad\u0131.");
+    if (!isComplete(session2)) append(session2, "complete", { ending: decisions(session2).at(-1).data.option });
+  }
+  function talk(session2, who) {
+    const scene2 = nextScene(session2) ?? SCENARIOS.at(-1);
+    if (!CREW.some((c) => c.id === who)) throw new Error("Bilinmeyen ekip \xFCyesi.");
+    const line = scene2.voices.find((v) => v[0] === who)?.[1] ?? "Ortak durum bilgisi konsolda. Se\xE7ti\u011Fimiz plan\u0131n hangi i\u015Fi bekletece\u011Fini birlikte takip edelim.";
+    if (!isComplete(session2)) append(session2, "dialogue", { who, scene: scene2.id, stage: currentStage(session2), text: line });
+    return line;
+  }
+  var date = (x) => typeof x === "string" && /^\d{4}-\d\d-\d\dT/.test(x) && Number.isFinite(Date.parse(x));
+  var eq = (a, b) => canonical(a) === canonical(b);
+  function validateSession(input, { requireComplete = false } = {}) {
+    const errors = [];
+    const fail = (message) => errors.push(message);
+    if (!input || typeof input !== "object" || Array.isArray(input)) return { ok: false, errors: ["Oturum bir JSON nesnesi olmal\u0131."], count: 0 };
+    if (input.schema !== SCHEMA || input.version !== VERSION || input.scenarioVersion !== SCENARIO_VERSION || input.rubricVersion !== RUBRIC_VERSION) fail("\u015Eema, oyun, senaryo veya rubrik s\xFCr\xFCm\xFC uyumsuz.");
+    if (typeof input.sessionId !== "string" || !/^[a-zA-Z0-9-]{8,80}$/.test(input.sessionId)) fail("Oturum kimli\u011Fi ge\xE7ersiz.");
+    if (typeof input.candidateCode !== "string" || !/^[\p{L}\p{N}_-]{1,30}$/u.test(input.candidateCode)) fail("Aday kodu ge\xE7ersiz.");
+    if (!["assessment", "practice"].includes(input.sessionType) || !Number.isSafeInteger(input.attempt) || input.attempt < 1 || typeof input.synthetic !== "boolean" || !date(input.startedAt)) fail("Oturum \xFCst bilgisi ge\xE7ersiz.");
+    if (!Array.isArray(input.events) || input.events.length > 5e3) return { ok: false, errors: [...errors, "Olay listesi ge\xE7ersiz veya \xE7ok b\xFCy\xFCk."], count: 0 };
+    let count = 0, stage = 0, previousTime = input.startedAt, complete = false, presented = null, solved = /* @__PURE__ */ new Set(), pendingRevision = null;
+    const replay = { ...input, events: [] };
+    for (let i = 0; i < input.events.length; i++) {
+      const e = input.events[i];
+      if (!e || typeof e !== "object" || e.seq !== i + 1 || !date(e.at) || e.at < previousTime || !e.data || typeof e.data !== "object" || Array.isArray(e.data) || complete) {
+        fail(`Olay ${i + 1}: s\u0131ra, zaman veya yap\u0131 bozuk.`);
+        continue;
+      }
+      previousTime = e.at;
+      const d = e.data, s = SCENARIOS[count];
+      if (pendingRevision && e.type !== "decision") fail("Plan revizyonunu son karar izlemeli.");
+      switch (e.type) {
+        case "presented":
+          if (!s || d.id !== s.id || d.stage !== stage || s.stage !== stage || presented || !eq(d.information, information(s)) || d.context !== priorContext(replay, s)) fail(`Olay ${e.seq}: ortak bilgi referansla uyu\u015Fmuyor.`);
+          presented = d.id;
+          break;
+        case "puzzle":
+          if (!s || !s.puzzle || d.id !== s.id || stage !== s.stage || solved.has(d.id) || typeof d.assisted !== "boolean") fail(`Olay ${e.seq}: bulmaca kayd\u0131 ge\xE7ersiz.`);
+          solved.add(d.id);
+          break;
+        case "decision": {
+          if (!s || d.id !== s.id || d.stage !== s.stage || stage !== s.stage || presented !== d.id || !["A", "B", "C"].includes(d.option) || typeof d.reason !== "string" || d.reason.length > 1200 || s.puzzle && !solved.has(d.id)) fail(`Olay ${e.seq}: karar, s\u0131ra veya bilgi eksik.`);
+          if (d.id === "transmit") {
+            const from = decisions(replay).find((x) => x.data.id === "bandwidth")?.data.option;
+            if (from !== d.option && (!pendingRevision || pendingRevision.from !== from || pendingRevision.to !== d.option || pendingRevision.reason !== d.reason)) fail("Yay\u0131n plan\u0131 de\u011Fi\u015Fmi\u015F fakat a\xE7\u0131k revizyon kayd\u0131 yok.");
+            if (from === d.option && pendingRevision) fail("Gereksiz plan revizyonu.");
+          }
+          pendingRevision = null;
+          presented = null;
+          count++;
+          break;
+        }
+        case "revision": {
+          const from = decisions(replay).find((x) => x.data.id === "bandwidth")?.data.option;
+          if (s?.id !== "transmit" || presented !== "transmit" || d.from !== from || d.from === d.to || !["A", "B", "C"].includes(d.to) || d.newInformation !== byId.transmit.base || typeof d.reason !== "string" || d.reason.length > 1200) fail("Plan revizyonu ge\xE7ersiz.");
+          pendingRevision = d;
+          break;
+        }
+        case "transition":
+          if (stage >= 3 || d.from !== stage || d.to !== stage + 1 || s?.stage !== stage + 1 || presented) fail("Sekt\xF6r ge\xE7i\u015Fi s\u0131ras\u0131z.");
+          stage++;
+          break;
+        case "dialogue": {
+          const context = s ?? SCENARIOS.at(-1);
+          const expected = context.voices.find((v) => v[0] === d.who)?.[1] ?? "Ortak durum bilgisi konsolda. Se\xE7ti\u011Fimiz plan\u0131n hangi i\u015Fi bekletece\u011Fini birlikte takip edelim.";
+          if (!CREW.some((c) => c.id === d.who) || d.stage !== stage || d.scene !== context.id || d.text !== expected) fail("Ekip g\xF6r\xFC\u015Fmesi kayd\u0131 uyumsuz.");
+          break;
+        }
+        case "complete":
+          if (count !== 15 || stage !== 3 || d.ending !== decisions(replay).at(-1)?.data.option || pendingRevision) fail("Final ko\u015Fullar\u0131 sa\u011Flanm\u0131yor.");
+          complete = true;
+          break;
+        default:
+          fail("Bilinmeyen olay t\xFCr\xFC.");
+      }
+      replay.events.push(e);
+    }
+    if (pendingRevision) fail("Tamamlanmam\u0131\u015F plan revizyonu.");
+    if (requireComplete && !complete) fail("Oturum tamamlanmam\u0131\u015F; eksik karar olumsuz puan de\u011Fildir.");
+    return { ok: errors.length === 0, errors: [...new Set(errors)], count, stage, complete };
+  }
+  async function digest(value) {
+    const bytes = new TextEncoder().encode(canonical(value));
+    const hash = await crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(hash), (x) => x.toString(16).padStart(2, "0")).join("");
+  }
+  async function seal(session2) {
+    const payload = structuredClone(session2);
+    return { format: "s09-envelope-1", integrity: { algorithm: "SHA-256", digest: await digest(payload), authentication: false }, payload };
+  }
+  async function inspectEnvelope(envelope) {
+    if (!envelope || envelope.format !== "s09-envelope-1" || envelope.integrity?.algorithm !== "SHA-256" || envelope.integrity?.authentication !== false)
+      return { ok: false, errors: ["Dosya zarf\u0131 veya b\xFCt\xFCnl\xFCk bilgisi ge\xE7ersiz."], count: 0 };
+    const validation = validateSession(envelope.payload);
+    if (await digest(envelope.payload) !== envelope.integrity.digest) return { ...validation, ok: false, errors: [...validation.errors, "Dosya \xF6zeti uyu\u015Fmuyor; i\xE7erik de\u011Fi\u015Fmi\u015F veya bozulmu\u015F."] };
+    return validation;
+  }
+
+  // src/world.js
+  var SPAWN = { x: 11.5, y: 10.5 };
+  var EXIT = { id: "exit", x: 22.5, y: 8.5, kind: "exit", name: "Sekt\xF6r ge\xE7idi" };
+  var stations = [[5.5, 4.5], [19.5, 4.5], [19.5, 12.5], [5.5, 12.5]];
+  var crewPositions = [[9.5, 3.5], [15.5, 3.5], [15.5, 13.5], [9.5, 13.5]];
+  function entities(stage) {
+    return [
+      ...SCENARIOS.filter((s) => s.stage === stage).map((s, i) => ({ id: s.id, x: stations[i][0], y: stations[i][1], kind: "console", name: s.station })),
+      ...CREW.map((c, i) => ({ ...c, x: crewPositions[i][0], y: crewPositions[i][1], kind: "crew" })),
+      EXIT
+    ];
+  }
+  function buildMap(stage) {
+    const map2 = Array.from({ length: 17 }, (_, y) => Array.from({ length: 25 }, (_2, x) => x > 0 && x < 24 && y > 0 && y < 16 ? 0 : 1));
+    for (const x of [3, 4, 6, 7, 17, 18, 20, 21]) map2[8][x] = 1;
+    for (const [x, y] of [[11, 5], [12, 5], [11, 6], [12, 6]]) map2[y][x] = 1;
+    if (stage === 1) for (const x of [10, 11, 13, 14]) map2[12][x] = 1;
+    if (stage === 2) for (const y of [5, 6, 10, 11]) {
+      map2[y][8] = 1;
+      map2[y][16] = 1;
+    }
+    if (stage === 3) for (const x of [10, 11, 13, 14]) map2[3][x] = 1;
+    return map2;
+  }
+  function openCell(map2, items, x, y) {
+    return map2[Math.floor(y)]?.[Math.floor(x)] === 0 && !items.some((e) => e.kind !== "exit" && Math.floor(e.x) === Math.floor(x) && Math.floor(e.y) === Math.floor(y));
+  }
+  function findPath(map2, items, start, target) {
+    const sx = Math.floor(start.x), sy = Math.floor(start.y), queue = [[sx, sy]], seen = /* @__PURE__ */ new Set([`${sx},${sy}`]), parent = /* @__PURE__ */ new Map();
+    let end = null;
+    for (let i = 0; i < queue.length; i++) {
+      const [x, y] = queue[i];
+      if (Math.hypot(x + 0.5 - target.x, y + 0.5 - target.y) <= 1.1) {
+        end = [x, y];
+        break;
+      }
+      for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+        const nx = x + dx, ny = y + dy, key = `${nx},${ny}`;
+        if (!seen.has(key) && openCell(map2, items, nx + 0.5, ny + 0.5)) {
+          seen.add(key);
+          parent.set(key, [x, y]);
+          queue.push([nx, ny]);
+        }
+      }
+    }
+    if (!end) return [];
+    const path = [];
+    while (end[0] !== sx || end[1] !== sy) {
+      path.push({ x: end[0] + 0.5, y: end[1] + 0.5 });
+      end = parent.get(end.join(","));
+    }
+    return path.reverse();
+  }
+  var World = class {
+    constructor(canvas, { interact: interact2, onReady, onMove, onArrival }) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext("2d", { alpha: false });
+      this.interact = interact2;
+      this.onReady = onReady;
+      this.onMove = onMove;
+      this.onArrival = onArrival;
+      this.position = { ...SPAWN };
+      this.direction = 0;
+      this.walk = 0;
+      this.work = Object.fromEntries(CREW.map((c) => [c.id, 0]));
+      this.keys = /* @__PURE__ */ new Set();
+      this.stick = { x: 0, y: 0 };
+      this.path = [];
+      this.running = false;
+      this.blocked = false;
+      this.paused = false;
+      this.talking = null;
+      this.reduced = false;
+      this.low = false;
+      this.time = 0;
+      this.stage = 0;
+      this.map = buildMap(0);
+      this.items = entities(0);
+      this.resizeObserver = new ResizeObserver(() => this.resize());
+      this.resizeObserver.observe(canvas);
+      this.last = performance.now();
+      requestAnimationFrame((t) => this.frame(t));
+    }
+    setSession(session2, position = SPAWN) {
+      this.session = session2;
+      this.stage = currentStage(session2);
+      this.map = buildMap(this.stage);
+      this.items = entities(this.stage);
+      this.position = { ...position };
+      if (!this.canStand(position.x, position.y)) this.position = { ...SPAWN };
+      this.path = [];
+    }
+    available(item) {
+      if (!this.session) return false;
+      if (item.kind === "crew") return true;
+      if (item.kind === "exit") return this.stage < 3 && nextScene(this.session)?.stage === this.stage + 1;
+      return nextScene(this.session)?.id === item.id && nextScene(this.session)?.stage === this.stage;
+    }
+    canStand(x, y) {
+      const r = 0.22;
+      return [[-r, -r], [r, -r], [-r, r], [r, r]].every(([dx, dy]) => openCell(this.map, this.items, x + dx, y + dy));
+    }
+    lineClear(target) {
+      const d = Math.hypot(target.x - this.position.x, target.y - this.position.y);
+      for (let i = 0.1; i < d - 0.5; i += 0.15) {
+        const t = i / d;
+        if (this.map[Math.floor(this.position.y + (target.y - this.position.y) * t)]?.[Math.floor(this.position.x + (target.x - this.position.x) * t)] !== 0) return false;
+      }
+      return true;
+    }
+    nearest() {
+      if (!this.running || this.blocked) return null;
+      return this.items.filter((e) => this.available(e) && Math.hypot(e.x - this.position.x, e.y - this.position.y) < 1.5 && this.lineClear(e)).sort((a, b) => Math.hypot(a.x - this.position.x, a.y - this.position.y) - Math.hypot(b.x - this.position.x, b.y - this.position.y))[0] ?? null;
+    }
+    goTo(id) {
+      const item = this.items.find((e) => e.id === id);
+      if (!item || !this.available(item)) return false;
+      this.path = findPath(this.map, this.items, this.position, item);
+      this.routeTarget = id;
+      return true;
+    }
+    resetInput() {
+      this.keys.clear();
+      this.stick = { x: 0, y: 0 };
+    }
+    resize() {
+      const r = this.canvas.getBoundingClientRect();
+      this.width = r.width;
+      this.height = r.height;
+      this.dpr = Math.min(devicePixelRatio || 1, this.low ? 1 : 2);
+      this.canvas.width = Math.round(r.width * this.dpr);
+      this.canvas.height = Math.round(r.height * this.dpr);
+    }
+    step(dt) {
+      if (!this.paused && !this.reduced) {
+        for (const c of CREW) if (this.talking !== c.id) this.work[c.id] += dt;
+      }
+      if (!this.running || this.blocked) {
+        this.onReady(null);
+        return;
+      }
+      let x = this.stick.x + (this.keys.has("d") || this.keys.has("arrowright") ? 1 : 0) - (this.keys.has("a") || this.keys.has("arrowleft") ? 1 : 0);
+      let y = this.stick.y + (this.keys.has("s") || this.keys.has("arrowdown") ? 1 : 0) - (this.keys.has("w") || this.keys.has("arrowup") ? 1 : 0);
+      if (x || y) {
+        this.path = [];
+        this.routeTarget = null;
+      }
+      let target = null;
+      if (this.path.length) {
+        target = this.path[0];
+        const dx = target.x - this.position.x, dy = target.y - this.position.y, d = Math.hypot(dx, dy);
+        if (d < 0.07) {
+          this.position = { ...target };
+          this.path.shift();
+          if (!this.path.length) {
+            this.onArrival?.(this.routeTarget);
+            this.routeTarget = null;
+          }
+        } else {
+          x = dx / d;
+          y = dy / d;
+        }
+      }
+      const n = Math.hypot(x, y);
+      this.moving = n > 0.05;
+      if (this.moving) {
+        x /= Math.max(1, n);
+        y /= Math.max(1, n);
+        let step = dt * (this.keys.has("shift") ? 6 : 4.8);
+        if (target) step = Math.min(step, Math.hypot(target.x - this.position.x, target.y - this.position.y));
+        if (this.canStand(this.position.x + x * step, this.position.y)) this.position.x += x * step;
+        if (this.canStand(this.position.x, this.position.y + y * step)) this.position.y += y * step;
+        this.direction = Math.atan2(x, -y);
+        this.walk += dt * 11;
+        this.onMove?.();
+      }
+      this.onReady(this.nearest());
+    }
+    frame(t) {
+      const dt = Math.min((t - this.last) / 1e3, 0.04);
+      this.last = t;
+      this.time = t / 1e3;
+      this.step(dt);
+      this.draw();
+      requestAnimationFrame((n) => this.frame(n));
+    }
+    draw() {
+      const c = this.ctx, w = this.width || 900, h = this.height || 600, t = this.time, accent = SECTORS[this.stage].color;
+      c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      c.fillStyle = "#090f17";
+      c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 45; i++) {
+        const x = (i * 191 + 17) % w, y = (i * 107 + 30) % h;
+        c.fillStyle = i % 3 ? "#334452" : "#8296a2";
+        c.fillRect(x, y, i % 3 ? 1 : 2, 1);
+      }
+      const tile = Math.max(32, Math.min(58, w / 19, h / 12));
+      this.tile = tile;
+      const mapW = 25 * tile, mapH = 17 * tile;
+      const camX = mapW < w ? (w - mapW) / 2 : Math.min(0, Math.max(w - mapW, w / 2 - this.position.x * tile));
+      const camY = mapH < h ? (h - mapH) / 2 : Math.min(0, Math.max(h - mapH, h / 2 - this.position.y * tile));
+      c.save();
+      c.translate(Math.round(camX), Math.round(camY));
+      for (let y = 0; y < 17; y++) for (let x = 0; x < 25; x++) {
+        const px = x * tile, py = y * tile;
+        if (this.map[y][x]) {
+          c.fillStyle = "#0b1520";
+          c.fillRect(px, py, tile, tile);
+          c.fillStyle = "#354752";
+          c.fillRect(px, py, tile, tile - 9);
+          c.fillStyle = "#52656a";
+          c.fillRect(px, py, tile, 3);
+          c.fillStyle = "#22313b";
+          c.fillRect(px + 4, py + 7, tile - 8, tile - 22);
+        } else {
+          c.fillStyle = (x + y) % 2 ? "#1c2b34" : "#1e2e37";
+          c.fillRect(px, py, tile, tile);
+          c.fillStyle = "#283943";
+          c.fillRect(px, py, tile, 1);
+          c.fillRect(px, py, 1, tile);
+          if ((x * 7 + y * 13) % 19 === 0) {
+            c.fillStyle = "#46545a";
+            c.fillRect(px + tile * 0.25, py + tile * 0.72, tile * 0.5, 2);
+          }
+        }
+      }
+      c.fillStyle = "#101f29";
+      c.fillRect(tile * 10, tile * 7.3, tile * 4, tile * 0.5);
+      c.fillStyle = "#8ca0a4";
+      c.font = `600 ${tile * 0.27}px system-ui`;
+      c.textAlign = "center";
+      c.fillText("S\u0130NYAL 09", tile * 12, tile * 7.65);
+      c.fillStyle = "#49585c";
+      c.font = `${tile * 0.22}px system-ui`;
+      c.fillText(SECTORS[this.stage].area.toLocaleUpperCase("tr"), tile * 12, tile * 9);
+      for (const x of [2, 22]) for (const y of [2, 6, 10, 14]) {
+        c.fillStyle = "#101923";
+        c.fillRect(x * tile, y * tile, 5, tile * 0.7);
+        c.fillStyle = accent;
+        c.fillRect(x * tile, y * tile, 3, tile * 0.45);
+      }
+      for (const e of this.items.filter((e2) => e2.kind === "console")) {
+        const done = this.session && decisions(this.session).some((d) => d.data.id === e.id);
+        c.save();
+        c.translate(e.x * tile, e.y * tile);
+        c.fillStyle = "#101a23";
+        c.fillRect(-tile * 0.5, -tile * 0.42, tile, tile * 0.9);
+        c.fillStyle = "#52616a";
+        c.fillRect(-tile * 0.45, -tile * 0.45, tile * 0.9, tile * 0.7);
+        c.fillStyle = "#0b1c27";
+        c.fillRect(-tile * 0.36, -tile * 0.36, tile * 0.72, tile * 0.42);
+        c.fillStyle = done ? "#7ed9b4" : accent;
+        c.fillRect(-tile * 0.27, -tile * 0.27, tile * 0.32, 3);
+        c.fillRect(-tile * 0.27, -tile * 0.16, tile * 0.48, 2);
+        for (let i = 0; i < 4; i++) {
+          c.fillStyle = "#8b9c9f";
+          c.fillRect((-0.28 + i * 0.18) * tile, tile * 0.12, tile * 0.09, tile * 0.05);
+        }
+        c.restore();
+      }
+      const doorOpen = this.session && this.available(EXIT);
+      c.fillStyle = doorOpen ? "#52766a" : "#273c48";
+      c.fillRect(22 * tile, 8 * tile, tile, tile);
+      c.fillStyle = doorOpen ? "#9cdbb3" : "#e2b978";
+      c.fillRect(22 * tile, 8 * tile, 4, tile);
+      c.fillRect(23 * tile - 4, 8 * tile, 4, tile);
+      const drawables = [...this.items.filter((e) => e.kind === "crew"), { kind: "robot", ...this.position }].sort((a, b) => a.y - b.y);
+      for (const item of drawables) if (item.kind === "crew") this.drawCrew(item, tile);
+      else this.drawRobot(item, tile);
+      if (this.stage === 2) {
+        for (let i = 0; i < 2; i++) {
+          const dx = (i ? 18 : 6) * tile, dy = (8 + Math.sin(this.reduced ? 0 : t * 0.6 + i) * 1.8) * tile;
+          c.fillStyle = "#17232b";
+          c.fillRect(dx - 13, dy - 7, 26, 14);
+          c.fillStyle = "#e5b977";
+          c.fillRect(dx - 4, dy - 3, 8, 5);
+        }
+      }
+      c.restore();
+    }
+    drawCrew(e, tile) {
+      const c = this.ctx, u = tile / 22, work = this.work[e.id], hand = this.reduced ? 0 : Math.floor(Math.sin(work * 4) * 1.5), bob = this.reduced ? 0 : Math.sin(work * 2) * 0.4;
+      c.save();
+      c.translate(Math.round(e.x * tile), Math.round(e.y * tile));
+      c.scale(u, u);
+      c.fillStyle = "#0c1b24";
+      c.fillRect(-10, -14, 20, 11);
+      c.fillStyle = "#5b747d";
+      c.fillRect(-9, -15, 18, 9);
+      c.fillStyle = "#152d36";
+      c.fillRect(-7, -13, 14, 5);
+      c.fillStyle = e.color;
+      c.fillRect(-5, -12, 7, 1);
+      c.translate(0, bob);
+      c.fillStyle = "#101923";
+      c.fillRect(-6, 5, 4, 5);
+      c.fillRect(2, 5, 4, 5);
+      c.fillStyle = e.color;
+      c.fillRect(-6, -4, 12, 10);
+      c.fillStyle = "#eac4a2";
+      c.fillRect(-5, -11, 10, 8);
+      c.fillStyle = e.hair;
+      c.fillRect(-5, -12, 10, 4);
+      c.fillRect(-6, -10, 2, 6);
+      c.fillStyle = "#263c43";
+      c.fillRect(-3, -6, 2, 1);
+      c.fillRect(2, -6, 2, 1);
+      c.fillStyle = "#eac4a2";
+      c.fillRect(-8, -4 + hand, 3, 5);
+      c.fillRect(6, -4 - hand, 3, 5);
+      c.fillStyle = "#edf4e8";
+      c.fillRect(2, -1, 2, 2);
+      c.restore();
+    }
+    drawRobot(e, tile) {
+      const c = this.ctx, u = tile / 23, step = this.moving && !this.reduced ? Math.sin(this.walk) * 2 : 0;
+      c.save();
+      c.translate(e.x * tile, e.y * tile);
+      c.rotate(this.direction);
+      c.scale(u, u);
+      c.fillStyle = "#0b141c";
+      c.fillRect(-9, -10, 18, 23);
+      for (const side of [-1, 1]) for (const end of [-1, 1]) {
+        const dx = side * 9, dy = end * 7 + step * side * end;
+        c.fillStyle = "#96abb0";
+        c.fillRect(dx - 2, dy - 4, 4, 8);
+        c.fillStyle = "#455761";
+        c.fillRect(dx - 3, dy - 3, 6, 3);
+      }
+      c.fillStyle = "#c3ceca";
+      c.fillRect(-7, -9, 14, 18);
+      c.fillStyle = "#637d85";
+      c.fillRect(-5, -7, 10, 13);
+      c.fillStyle = "#102731";
+      c.fillRect(-5, -9, 10, 4);
+      c.fillStyle = "#91ebcb";
+      c.fillRect(-4, -8, 3, 2);
+      c.fillRect(1, -8, 3, 2);
+      c.fillStyle = "#e4eeea";
+      c.font = "bold 5px system-ui";
+      c.textAlign = "center";
+      c.fillText("09", 0, 3);
+      c.fillStyle = "#ebbd80";
+      c.fillRect(-3, 7, 6, 2);
+      c.restore();
+    }
+  };
+
+  // src/storage.js
+  var SAVE_KEY = "s09:v11:assessment";
+  var FINAL_KEY = "s09:v11:final";
+  var SETTINGS_KEY = "s09:v11:settings";
+  function checksum(value) {
+    let h = 2166136261;
+    for (const c of canonical(value)) {
+      h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    }
+    return (h >>> 0).toString(16);
+  }
+  function encodeSave(value) {
+    return JSON.stringify({ format: 1, value, checksum: checksum(value) });
+  }
+  function decodeSave(text) {
+    const box = JSON.parse(text);
+    if (box?.format !== 1 || box.checksum !== checksum(box.value)) throw new Error("Yerel kay\u0131t bozulmu\u015F.");
+    const v = box.value, validation = validateSession(v.session);
+    if (!validation.ok) throw new Error("Yerel kay\u0131t do\u011Frulanamad\u0131: " + validation.errors[0]);
+    if (!v.position || ![v.position.x, v.position.y].every(Number.isFinite) || v.position.x < 1 || v.position.x > 23 || v.position.y < 1 || v.position.y > 15) throw new Error("Kay\u0131t konumu ge\xE7ersiz.");
+    if (v.draft) {
+      if (v.draft.id !== nextScene(v.session)?.id || typeof v.draft.reason !== "string" || v.draft.reason.length > 1200 || !(v.draft.option === null || ["A", "B", "C"].includes(v.draft.option))) throw new Error("Karar tasla\u011F\u0131 ge\xE7ersiz.");
+    }
+    if (v.stage !== currentStage(v.session)) throw new Error("Kay\u0131t sekt\xF6r\xFC ge\xE7ersiz.");
+    return v;
+  }
+  function createStore(storage, onError = () => {
+  }) {
+    return {
+      read(key) {
+        try {
+          return { ok: true, value: storage.getItem(key) };
+        } catch {
+          onError("Taray\u0131c\u0131 depolamas\u0131 okunam\u0131yor. Bu oturum yaln\u0131z bellekte kalabilir.");
+          return { ok: false, value: null };
+        }
+      },
+      write(key, value) {
+        try {
+          storage.setItem(key, value);
+          return true;
+        } catch {
+          onError("Otomatik kay\u0131t yap\u0131lamad\u0131. \u0130lerlemeni kaybetmemek i\xE7in ara kayd\u0131 indir.");
+          return false;
+        }
+      },
+      remove(key) {
+        try {
+          storage.removeItem(key);
+          return true;
+        } catch {
+          onError("Kay\u0131t silinemedi.");
+          return false;
+        }
+      },
+      attempt(code) {
+        const key = "s09:v11:attempt:" + code, old = this.read(key);
+        let value = 1;
+        if (old.value !== null) {
+          if (!/^\d+$/.test(old.value) || !Number.isSafeInteger(Number(old.value))) throw new Error("Deneme sayac\u0131 bozuk; taray\u0131c\u0131 verisini kontrol et.");
+          value = Number(old.value) + 1;
+        }
+        this.write(key, String(value));
+        return value;
+      }
+    };
+  }
+
+  // src/game.js
+  var $ = (id) => document.getElementById(id);
+  var escape = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  var dialog = $("dialog");
+  var session = null;
+  var draft = null;
+  var saved = null;
+  var saveError = null;
+  var lastEnvelope = null;
+  var modalKind = "";
+  var closing = null;
+  var returnFocus = null;
+  var saveTimer = null;
+  var dirty = false;
+  var store = createStore({ getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: (k) => localStorage.removeItem(k) }, (message) => {
+    $("storage-warning").textContent = message;
+    $("storage-warning").hidden = false;
+  });
+  var settings = { reduced: matchMedia("(prefers-reduced-motion: reduce)").matches, low: false, sound: false };
+  try {
+    const s = JSON.parse(store.read(SETTINGS_KEY).value);
+    if (s && ["reduced", "low", "sound"].every((k) => typeof s[k] === "boolean")) settings = s;
+  } catch {
+  }
+  var world = new World($("world"), { interact, onReady: (item) => {
+    const enabled = !!item;
+    $("interact-button").disabled = !enabled;
+    $("interact-button").classList.toggle("ready", enabled);
+    $("interact-button").setAttribute("aria-label", enabled ? "Etkile\u015F: " + item.name : "Etkile\u015F");
+  }, onMove: () => {
+    dirty = true;
+  }, onArrival: () => {
+    radio("K-09", "Konum haz\u0131r. Sa\u011Fdaki Etkile\u015F d\xFC\u011Fmesini veya E tu\u015Funu kullan.");
+    save();
+  } });
+  applySettings();
+  function applySettings() {
+    world.reduced = settings.reduced;
+    world.low = settings.low;
+    world.resize();
+  }
+  function radio(name, text) {
+    $("radio-speaker").textContent = name;
+    $("radio-text").textContent = text;
+  }
+  function sound() {
+    if (!settings.sound) return;
+    try {
+      const A = window.AudioContext || window.webkitAudioContext;
+      const audio = new A();
+      const osc = audio.createOscillator(), gain = audio.createGain();
+      osc.frequency.value = 440;
+      gain.gain.setValueAtTime(0.025, audio.currentTime);
+      gain.gain.exponentialRampToValueAtTime(1e-3, audio.currentTime + 0.12);
+      osc.connect(gain);
+      gain.connect(audio.destination);
+      osc.start();
+      osc.stop(audio.currentTime + 0.12);
+      osc.onended = () => audio.close();
+    } catch {
+    }
+  }
+  function save() {
+    clearTimeout(saveTimer);
+    if (!session || session.sessionType === "practice") return;
+    const value = { session, position: { ...world.position }, stage: currentStage(session), draft };
+    if (store.write(SAVE_KEY, encodeSave(value))) {
+      saved = structuredClone(value);
+      dirty = false;
+    }
+  }
+  setInterval(() => {
+    if (dirty) save();
+  }, 1500);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      world.resetInput();
+      save();
+    }
+  });
+  addEventListener("pagehide", save);
+  addEventListener("blur", () => world.resetInput());
+  function load() {
+    const result = store.read(SAVE_KEY);
+    try {
+      saved = result.value ? decodeSave(result.value) : null;
+      saveError = null;
+    } catch (e) {
+      saveError = e.message;
+      saved = null;
+    }
+    $("resume-button").hidden = !saved || isComplete(saved.session);
+    $("menu-error").textContent = saveError ? saveError + " \xD6zg\xFCn yerel kay\u0131t korunuyor; yeni oturumdan \xF6nce yedekleyebilirsin." : "";
+    const last = store.read(FINAL_KEY).value;
+    if (last) {
+      try {
+        lastEnvelope = JSON.parse(last);
+        inspectEnvelope(lastEnvelope).then((v) => {
+          $("last-report-button").hidden = !v.ok || !v.complete;
+          if (!v.ok) {
+            lastEnvelope = null;
+            $("menu-error").textContent = "Son karar dosyas\u0131 bozulmu\u015F; d\u0131\u015Fa aktar\u0131lmad\u0131.";
+          }
+        }).catch(() => {
+          lastEnvelope = null;
+          $("last-report-button").hidden = true;
+        });
+      } catch {
+        lastEnvelope = null;
+        $("menu-error").textContent = "Son karar dosyas\u0131 okunam\u0131yor.";
+      }
+    }
+  }
+  function menu() {
+    if (dialog.open) dialog.close();
+    world.running = false;
+    world.resetInput();
+    world.talking = null;
+    world.path = [];
+    $("menu").hidden = false;
+    $("masthead").inert = true;
+    $("mission").inert = true;
+    $("controls").inert = true;
+    $("world").tabIndex = -1;
+    load();
+  }
+  function play() {
+    $("menu").hidden = true;
+    $("masthead").inert = false;
+    $("mission").inert = false;
+    $("controls").inert = false;
+    $("world").tabIndex = 0;
+    world.running = true;
+    world.paused = false;
+    world.blocked = dialog.open;
+    refresh();
+    $("world").focus();
+  }
+  function show(title, body, actions = [], { kind = "", kicker = "S\u0130NYAL 09", onClose = null, talking = null } = {}) {
+    modalKind = kind;
+    closing = onClose;
+    world.blocked = true;
+    world.resetInput();
+    world.talking = talking;
+    $("dialog-title").textContent = title;
+    $("dialog-kicker").textContent = kicker;
+    $("dialog-body").innerHTML = body;
+    $("dialog-actions").replaceChildren();
+    for (const a of actions) {
+      const button = document.createElement("button");
+      button.textContent = a.label;
+      button.className = a.primary ? "primary" : "";
+      if (a.id) button.id = a.id;
+      if (a.disabled) button.disabled = true;
+      button.addEventListener("click", a.fn);
+      $("dialog-actions").append(button);
+    }
+    if (!dialog.open) {
+      returnFocus = document.activeElement;
+      dialog.showModal();
+    }
+    $("dialog-title").focus();
+    dialog.scrollTop = 0;
+  }
+  function close() {
+    dialog.close();
+  }
+  dialog.addEventListener("close", () => {
+    const fn = closing;
+    closing = null;
+    modalKind = "";
+    world.talking = null;
+    world.paused = false;
+    world.blocked = false;
+    world.resetInput();
+    save();
+    if (returnFocus?.isConnected && !returnFocus.closest("[hidden]")) returnFocus.focus();
+    else if (world.running) $("world").focus();
+    fn?.();
+  });
+  $("dialog-close").addEventListener("click", close);
+  function refresh() {
+    if (!session) return;
+    const stage = currentStage(session), sector = SECTORS[stage], done = decisions(session), next = nextScene(session);
+    $("sector-name").textContent = sector.area;
+    $("sector-label").textContent = `Sekt\xF6r ${"ABCD"[stage]} \xB7 ${session.sessionType === "practice" ? "Al\u0131\u015Ft\u0131rma" : "G\xF6rev"}`;
+    $("mission-title").textContent = sector.name;
+    $("mission-description").textContent = sector.description;
+    $("tasks").innerHTML = SCENARIOS.filter((s) => s.stage === stage).map((s) => `<li class="${done.some((d) => d.data.id === s.id) ? "done" : next?.id === s.id ? "current" : ""}">${escape(s.station)}</li>`).join("");
+    $("progress-label").textContent = session.sessionType === "practice" ? "Al\u0131\u015Ft\u0131rma \xB7 kay\u0131t de\u011Ferlendirilmez" : `${done.length} / 15 karar`;
+    $("progress").value = done.length;
+    $("mobile-goal").textContent = session.sessionType === "practice" ? "Al\u0131\u015Ft\u0131rma \xB7 Filtre dolab\u0131n\u0131 dene" : `${sector.name} \xB7 ${next?.stage === stage ? next.station : stage < 3 ? "Sekt\xF6r ge\xE7idi" : "\u0130letim tamamland\u0131"}`;
+    $("route-button").textContent = next?.stage === stage ? "S\u0131radaki konsola git" : "Sekt\xF6r ge\xE7idine git";
+    $("route-button").disabled = isComplete(session);
+  }
+  function intro(done, index = 0) {
+    const s = INTRO[index];
+    show(s.title, `<p class="context">${escape(s.time)} \xB7 ${index + 1} / ${INTRO.length}</p><p class="intro-copy">${escape(s.text)}</p><p class="small">A\xE7\u0131l\u0131\u015F zamanla ilerlemez. Ayn\u0131 bilgi g\xF6rev g\xFCnl\xFC\u011F\xFCnde de bulunur.</p>`, [
+      { label: "Sinemati\u011Fi ge\xE7", fn: () => {
+        closing = done;
+        close();
+      } },
+      { label: index === INTRO.length - 1 ? "G\xF6reve ge\xE7" : "Devam et", primary: true, fn: () => {
+        if (index === INTRO.length - 1) {
+          closing = done;
+          close();
+        } else intro(done, index + 1);
+      } }
+    ], { kind: "intro", kicker: "Olay kayd\u0131", onClose: done });
+  }
+  function newSession(practice = false) {
+    const code = $("candidate-code").value.trim() || "PILOT-001";
+    const begin = () => {
+      try {
+        if (!practice) {
+          const previous = store.read(SAVE_KEY).value;
+          if (previous && !store.write("s09:v11:previous", previous)) throw new Error("\xD6nceki oturum yedeklenemedi. Yeni oturum ba\u015Flat\u0131lmad\u0131.");
+        }
+        session = createSession({ code, attempt: practice ? 1 : store.attempt(code), type: practice ? "practice" : "assessment" });
+        draft = null;
+        world.setSession(session);
+        save();
+        if (practice) {
+          play();
+          show("K-09 ile tan\u0131\u015F", `<p>WASD veya y\xF6n tu\u015Flar\u0131yla y\xFCr\xFC. Telefonda sol kontrol\xFC s\xFCr\xFCkle. Bir konsola yakla\u015F\u0131nca sa\u011Fdaki Etkile\u015F d\xFC\u011Fmesi hafif\xE7e ayd\u0131nlan\u0131r.</p><p>G\xFCnl\xFCkten <b>S\u0131radaki konsola git</b> ile otomatik y\xFCr\xFCy\xFC\u015F\xFC de kullanabilirsin. Bu yard\u0131m ve konsol bulmacalar\u0131 de\u011Ferlendirilmez.</p><p>Filtre dolab\u0131nda bir deneme karar\u0131 ver. Al\u0131\u015Ft\u0131rma, de\u011Ferlendirme kayd\u0131n\u0131 ve deneme say\u0131s\u0131n\u0131 de\u011Fi\u015Ftirmez.</p>`, [{ label: "Al\u0131\u015Ft\u0131rmaya ge\xE7", primary: true, fn: close }], { kind: "practice" });
+        } else intro(() => {
+          play();
+          radio("Deniz \xB7 Operasyon", "K-09 \xE7evrimi\xE7i. \u0130lk i\u015F filtre dolab\u0131. G\xFCnl\xFCkte her konsolun konumu ve y\xFCr\xFCy\xFC\u015F yard\u0131m\u0131 var.");
+        });
+      } catch (e) {
+        $("menu-error").textContent = e.message;
+      }
+    };
+    if (practice) {
+      begin();
+      return;
+    }
+    show("G\xF6reve ba\u015Flamadan", `<p>G\xFCvenlik, ekip ileti\u015Fimi, belirsizlik, kaynak payla\u015F\u0131m\u0131 ve koordinasyonla ilgili 15 karar vereceksin. Her karar\u0131n gerekli bilgileri ayn\u0131 ekranda sunulur.</p><p>Oyun s\xFCren, hareketlerin, bulmaca yard\u0131m\u0131n ve gerek\xE7e uzunlu\u011Fun puanlanmaz. \u0130stersen ara verebilir, gerek\xE7e yazmadan ilerleyebilirsin.</p><p class="notice">Bu bir ara\u015Ft\u0131rma prototipidir. Karar dosyas\u0131 otomatik i\u015Fe al\u0131m karar\u0131 \xFCretmez. Dosya bu cihazda tutulur; yaln\u0131z indirdi\u011Finde ve kendin iletti\u011Finde payla\u015F\u0131l\u0131r. \xC7evrimd\u0131\u015F\u0131 deneme say\u0131s\u0131 do\u011Frulanamaz.</p>${saved || saveError ? '<p class="notice warning">Yeni oturum ayr\u0131 bir deneme olarak a\xE7\u0131lacak. \xD6nceki yerel kay\u0131t yede\u011Fe al\u0131nacak. \u0130stersen \xF6nce ara dosyan\u0131 indir.</p>' : ""}`, [
+      ...saved ? [{ label: "\xD6nceki ara kayd\u0131 indir", fn: () => downloadSession(saved.session) }] : [],
+      { label: "Vazge\xE7", fn: close },
+      { label: "G\xF6revi ba\u015Flat", primary: true, fn: () => {
+        closing = null;
+        begin();
+      } }
+    ], { kind: "disclosure" });
+  }
+  function resume() {
+    load();
+    if (!saved) return;
+    session = structuredClone(saved.session);
+    draft = saved.draft;
+    world.setSession(session, saved.position);
+    play();
+    radio("K-09", "Kay\u0131t do\u011Fruland\u0131. Kald\u0131\u011F\u0131n yerden devam edebilirsin.");
+    if (draft) openDecision(draft.id);
+  }
+  function route(id) {
+    if (!session) return;
+    const target = id ?? (nextScene(session)?.stage === currentStage(session) ? nextScene(session).id : "exit");
+    if (dialog.open) close();
+    if (world.goTo(target)) radio("K-09", "Otomatik y\xFCr\xFCy\xFC\u015F ba\u015Flad\u0131. Y\xF6n tu\u015Fu veya joystick ile kontrol\xFC devralabilirsin.");
+  }
+  function interact() {
+    const item = world.nearest();
+    if (!item) return;
+    if (item.kind === "crew") {
+      conversation(item.id);
+      return;
+    }
+    if (item.kind === "exit") {
+      show("Bir sonraki sekt\xF6r", `<p>${escape(SECTORS[currentStage(session)].debrief)}</p>`, [{ label: "Burada kal", fn: close }, { label: "Ge\xE7idi kullan", primary: true, fn: () => {
+        transition(session);
+        draft = null;
+        world.setSession(session);
+        save();
+        refresh();
+        radio("Deniz \xB7 Operasyon", SECTORS[currentStage(session)].description);
+        close();
+      } }], { kicker: "Sekt\xF6r ge\xE7idi" });
+      return;
+    }
+    const s = byId[item.id];
+    if (s.puzzle && !session.events.some((e) => e.type === "puzzle" && e.data.id === s.id)) openPuzzle(s);
+    else openDecision(s.id);
+  }
+  function openPuzzle(scene2) {
+    const puzzle = PUZZLES[scene2.puzzle];
+    let progress = 0;
+    show(puzzle.title, `<p>${escape(puzzle.instruction)}</p><div class="sequence" aria-hidden="true">${puzzle.answer.map(() => "<span></span>").join("")}</div><p id="puzzle-status" role="status">0 / ${puzzle.answer.length} ba\u011Flant\u0131 haz\u0131r</p><div class="puzzle-keys">${puzzle.buttons.map((v, i) => `<button data-puzzle="${i}">${escape(v)}</button>`).join("")}</div><p class="small">\u0130stedi\u011Fin kadar deneyebilirsin. Yard\u0131m kullan\u0131m\u0131 \u0130K yorumuna kat\u0131lmaz.</p>`, [
+      { label: "Ekip yard\u0131m\u0131yla tamamla", fn: () => {
+        puzzleSolved(session, scene2.id, true);
+        save();
+        openDecision(scene2.id);
+      } }
+    ], { kind: "puzzle", kicker: scene2.station });
+    document.querySelectorAll("[data-puzzle]").forEach((button) => button.addEventListener("click", () => {
+      if (Number(button.dataset.puzzle) !== puzzle.answer[progress]) {
+        progress = 0;
+        $("puzzle-status").textContent = "Ba\u011Flant\u0131 s\u0131ras\u0131 uyu\u015Fmad\u0131. Ba\u015Ftan deneyebilirsin; referans yukar\u0131da.";
+      } else {
+        progress++;
+        $("puzzle-status").textContent = `${progress} / ${puzzle.answer.length} ba\u011Flant\u0131 haz\u0131r`;
+        sound();
+      }
+      document.querySelectorAll(".sequence span").forEach((el, i) => el.classList.toggle("filled", i < progress));
+      if (progress === puzzle.answer.length) {
+        puzzleSolved(session, scene2.id, false);
+        save();
+        openDecision(scene2.id);
+      }
+    }));
+  }
+  function openDecision(id) {
+    const scene2 = byId[id];
+    present(session, id);
+    if (draft?.id !== id) draft = { id, option: null, reason: "" };
+    save();
+    show(scene2.title, `<p class="context">${escape(priorContext(session, scene2))}</p><div class="briefing"><b>Herkesin bildi\u011Fi durum</b><p>${escape(scene2.base)}</p></div><div class="voices">${scene2.voices.map(([who, line]) => `<div class="voice"><b>${escape(CREW.find((c) => c.id === who).name)}</b><p>\u201C${escape(line)}\u201D</p></div>`).join("")}</div><fieldset class="options"><legend>Hangi plan\u0131 uygulayal\u0131m?</legend>${scene2.options.map((o) => `<label class="option"><input type="radio" name="decision" value="${o.id}" ${draft.option === o.id ? "checked" : ""}><span><b>${escape(o.title)}</b>${escape(o.text)}</span></label>`).join("")}</fieldset><label class="reason-label" for="reason">Gerek\xE7en <span class="small">\xB7 iste\u011Fe ba\u011Fl\u0131, otomatik puanlanmaz</span></label><textarea id="reason" maxlength="1200" rows="2">${escape(draft.reason)}</textarea><p class="small">Se\xE7im, a\u015Fa\u011F\u0131daki d\xFC\u011Fmeyle onaylanana kadar de\u011Fi\u015Ftirilebilir. Pencereyi kapat\u0131rsan tasla\u011F\u0131n korunur.</p>`, [
+      { label: "Karar\u0131 uygula", primary: true, id: "confirm-decision", disabled: !draft.option, fn: confirmDecision }
+    ], { kind: "decision", kicker: `${SECTORS[scene2.stage].area} \xB7 ${decisions(session).length + 1} / 15` });
+    document.querySelectorAll('input[name="decision"]').forEach((input) => input.addEventListener("change", () => {
+      draft.option = input.value;
+      $("confirm-decision").disabled = false;
+      save();
+    }));
+    $("reason").addEventListener("input", () => {
+      draft.reason = $("reason").value;
+      save();
+    });
+  }
+  function confirmDecision() {
+    const plan = decisions(session).find((d) => d.data.id === "bandwidth")?.data.option;
+    if (draft.id === "transmit" && draft.option !== plan) {
+      show("Yay\u0131n plan\u0131n\u0131 de\u011Fi\u015Ftir", `<p>\u0130lk plan: <b>${escape(byId.bandwidth.options.find((o) => o.id === plan).title)}</b></p><p>Yeni plan: <b>${escape(byId.transmit.options.find((o) => o.id === draft.option).title)}</b></p><p>Yeni kanal \xF6l\xE7\xFCm\xFC \u0131\u015F\u0131\u011F\u0131nda bu de\u011Fi\u015Fikli\u011Fi onayl\u0131yor musun? \u0130lk plan ve bu revizyon birlikte saklanacak. Plan de\u011Fi\u015Ftirmek otomatik olumsuz yorumlanmaz.</p>`, [{ label: "Karara d\xF6n", fn: () => openDecision("transmit") }, { label: "Plan de\u011Fi\u015Fikli\u011Fini onayla", primary: true, fn: () => applyDecision(true) }], { kind: "revision" });
+    } else applyDecision(false);
+  }
+  function applyDecision(revised) {
+    const { id, option: option2 } = draft;
+    commitDecision(session, { ...draft, revisionConfirmed: revised });
+    draft = null;
+    save();
+    refresh();
+    sound();
+    if (session.sessionType === "practice") {
+      show("Al\u0131\u015Ft\u0131rma tamamland\u0131", `<p>${escape(byId[id].options.find((o) => o.id === option2).result)}</p><p>Bu se\xE7im de\u011Ferlendirme oturumuna eklenmedi. Art\u0131k kontrolleri ve karar ekran\u0131n\u0131 biliyorsun.</p>`, [{ label: "Ana men\xFCye d\xF6n", primary: true, fn: () => {
+        closing = menu;
+        close();
+      } }], { kind: "practice-end", onClose: menu });
+      return;
+    }
+    if (id === "transmit") {
+      finish(session);
+      save();
+      seal(session).then((envelope) => {
+        lastEnvelope = envelope;
+        store.write(FINAL_KEY, JSON.stringify(envelope));
+      }).catch(() => radio("Kay\u0131t", "Dosya \xF6zeti \xFCretilemedi. Ara kay\u0131t bu taray\u0131c\u0131da tutuluyor."));
+      ending();
+      return;
+    }
+    const result = byId[id].options.find((o) => o.id === option2).result;
+    radio(CREW.find((c) => c.id === byId[id].voices[0][0]).name, result);
+    show("Plan uygulan\u0131yor", `<p class="outcome">${escape(result)}</p><p>${nextScene(session)?.stage === currentStage(session) ? "Ekip s\u0131radaki konsolu haz\u0131rl\u0131yor. G\xFCnl\xFCkten ilerleyi\u015Fini g\xF6rebilirsin." : escape(SECTORS[currentStage(session)].debrief)}</p>`, [{ label: "G\xF6reve d\xF6n", primary: true, fn: close }], { kind: "result", kicker: byId[id].station });
+  }
+  function ending() {
+    world.running = false;
+    const last = decisions(session).at(-1);
+    const result = byId.transmit.options.find((o) => o.id === last.data.option).result;
+    show("Bir yan\u0131t geldi.", `<p class="outcome">\u201C\u0130stasyon 09, sizi duyuyoruz.\u201D</p><p>${escape(result)}</p><div class="voices"><div class="voice"><b>Ece</b><p>Herkesin yerini biliyoruz. \u015Eimdi beklerken birbirimizi izleyelim.</p></div><div class="voice"><b>Mert</b><p>K-09, \u015Fu fan sesini duyuyor musun? Bu kez \xE7al\u0131\u015F\u0131yor.</p></div></div><p class="notice">15 karar\u0131n ve sunulan bilgiler kaydedildi. Bu bir ba\u015Far\u0131 puan\u0131 de\u011Fildir. Karar dosyan\u0131 indirip s\xFCre\xE7 sorumlusuna kendin iletebilirsin.</p>`, [{ label: "Karar dosyas\u0131n\u0131 indir", primary: true, fn: () => downloadSession(session) }, { label: "Karar g\xFCnl\xFC\u011F\xFCn\xFC a\xE7", fn: journal }, { label: "Ana men\xFC", fn: () => {
+      closing = menu;
+      close();
+    } }], { kind: "ending", kicker: "G\xF6rev tamamland\u0131", onClose: menu });
+  }
+  async function downloadSession(value) {
+    try {
+      const envelope = await seal(value);
+      download(JSON.stringify(envelope, null, 2), `SINYAL09_${value.candidateCode}_${value.sessionId.slice(0, 8)}${isComplete(value) ? "" : "_ARA"}.json`);
+    } catch (e) {
+      radio("Kay\u0131t", "Dosya haz\u0131rlanamad\u0131: " + e.message);
+    }
+  }
+  function download(text, name) {
+    const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2e3);
+  }
+  function portrait(c) {
+    return `<svg class="portrait" viewBox="0 0 16 20" aria-hidden="true"><path fill="${c.color}" d="M3 10h10v8H3z"/><path fill="#edc5a0" d="M4 2h8v9H4z"/><path fill="${c.hair}" d="M3 1h10v4H3zM3 3h2v6H3z"/><path fill="#14232c" d="M4 18h3v2H4zm5 0h3v2H9zM5 7h2v1H5zm4 0h2v1H9z"/></svg>`;
+  }
+  function crewMenu() {
+    if (!session) return;
+    show("M\xFCrettebat hatt\u0131", `<p>Herkes kendi istasyonunda \xE7al\u0131\u015F\u0131yor. Birini arad\u0131\u011F\u0131nda yaln\u0131z onun i\u015Fi duraklar; di\u011Ferleri devam eder.</p><div class="crew-list">${CREW.map((c) => `<button data-crew="${c.id}">${portrait(c)}<span><b>${c.name}</b><small>${c.role}</small></span></button>`).join("")}</div>`, [], { kind: "crew" });
+    document.querySelectorAll("[data-crew]").forEach((b) => b.addEventListener("click", () => conversation(b.dataset.crew)));
+  }
+  function conversation(id) {
+    const c = CREW.find((c2) => c2.id === id), line = talk(session, id);
+    save();
+    show(c.name, `<p class="context">${escape(c.role)}</p><p class="outcome">\u201C${escape(line)}\u201D</p><p class="small">Bu bilgi ilgili karar ekran\u0131nda da sunulur. G\xF6r\xFC\u015Fme say\u0131s\u0131 de\u011Ferlendirilmez.</p>`, [{ label: "\u0130\u015Fine d\xF6nebilirsin", primary: true, fn: close }, { label: "Ba\u015Fka birini ara", fn: crewMenu }], { kind: "conversation", kicker: "Ekip g\xF6r\xFC\u015Fmesi", talking: id });
+  }
+  function map() {
+    const scale = 10;
+    let svg = '<svg class="map-preview" viewBox="0 0 250 170" role="img" aria-label="Sekt\xF6r plan\u0131: ye\u015Fil kare K-09, a\xE7\u0131k kareler konsol, gri kareler m\xFCrettebat, sa\u011F a\xE7\u0131kl\u0131k ge\xE7it.">';
+    world.map.forEach((row, y) => row.forEach((wall, x) => {
+      if (wall) svg += `<rect x="${x * scale}" y="${y * scale}" width="10" height="10" fill="#5e747c"/>`;
+    }));
+    for (const e of world.items) svg += `<rect x="${e.x * scale - 3}" y="${e.y * scale - 3}" width="6" height="6" fill="${e.kind === "crew" ? "#97acb3" : e.kind === "exit" ? "#e8bd82" : "#d8e6e0"}"/>`;
+    svg += `<rect x="${world.position.x * scale - 3}" y="${world.position.y * scale - 3}" width="6" height="6" fill="#81e7ae"/></svg>`;
+    return svg;
+  }
+  function journal() {
+    if (!session) return;
+    const next = nextScene(session), stage = currentStage(session), complete = isComplete(session);
+    show("G\xF6rev g\xFCnl\xFC\u011F\xFC", `${!complete ? `<p><b>S\u0131radaki durak:</b> ${escape(next?.stage === stage ? next.station : "Sekt\xF6r ge\xE7idi")}</p>${map()}<p class="map-key">Ye\u015Fil: K-09 \xB7 A\xE7\u0131k: konsollar \xB7 Gri: m\xFCrettebat \xB7 Sar\u0131: ge\xE7it</p>` : ""}<details><summary>Olay\u0131n ba\u015Flang\u0131c\u0131</summary>${INTRO.map((s) => `<p><b>${escape(s.title)}</b><br>${escape(s.text)}</p>`).join("")}</details><h3>Uygulad\u0131\u011F\u0131n planlar</h3>${decisions(session).length ? `<ol class="journal-list">${decisions(session).map((e) => `<li><b>${escape(byId[e.data.id].title)}</b><p>${escape(byId[e.data.id].options.find((o) => o.id === e.data.option).result)}</p></li>`).join("")}</ol>` : "<p>Hen\xFCz bir karar uygulanmad\u0131.</p>"}`, [
+      ...!complete ? [{ label: "S\u0131radaki konsola git", primary: true, fn: () => route() }] : [],
+      { label: complete ? "Karar dosyas\u0131n\u0131 indir" : "Ara kayd\u0131 indir", fn: () => downloadSession(session) },
+      { label: complete ? "Finale d\xF6n" : "G\xF6reve d\xF6n", fn: complete ? ending : close }
+    ], { kind: "journal", onClose: complete ? menu : null });
+  }
+  function settingsView(paused = false) {
+    world.paused = paused;
+    show(paused ? "G\xF6reve ara ver" : "Deneyim ayarlar\u0131", `<p>${paused ? "\u0130lerlemen kaydedilir. Okuma s\xFCresi ve ara vermek de\u011Ferlendirilmez." : "Tercihlerin karar yorumunu etkilemez."}</p><label class="settings-row"><input type="checkbox" id="setting-reduced" ${settings.reduced ? "checked" : ""}> Animasyonu azalt</label><label class="settings-row"><input type="checkbox" id="setting-low" ${settings.low ? "checked" : ""}> D\xFC\u015F\xFCk \xE7\xF6z\xFCn\xFCrl\xFCk</label><label class="settings-row"><input type="checkbox" id="setting-sound" ${settings.sound ? "checked" : ""}> K\u0131sa i\u015Flem sesleri</label><p class="small">T\xFCm bilgiler yaz\u0131l\u0131d\u0131r. Ses, karar veya g\xF6rev bilgisi ta\u015F\u0131maz. Masa\xFCst\xFC: WASD / y\xF6n tu\u015Flar\u0131, E / bo\u015Fluk, Shift. Esc pencereyi kapat\u0131r veya ara verir.</p>`, [
+      { label: paused ? "G\xF6reve d\xF6n" : "Kapat", primary: true, fn: close },
+      ...paused ? [{ label: "Ara kayd\u0131 indir", fn: () => downloadSession(session) }, { label: "Ana men\xFC", fn: () => {
+        save();
+        closing = menu;
+        close();
+      } }] : [],
+      { label: "Bu cihazdaki V11 kay\u0131tlar\u0131n\u0131 sil", fn: deleteData }
+    ], { kind: "settings" });
+    for (const key of ["reduced", "low", "sound"]) $("setting-" + key).addEventListener("change", (e) => {
+      settings[key] = e.target.checked;
+      store.write(SETTINGS_KEY, JSON.stringify(settings));
+      applySettings();
+    });
+  }
+  function deleteData() {
+    show("Yerel kay\u0131tlar\u0131 sil", `<p>Bu taray\u0131c\u0131daki V11 oturumu, son karar dosyas\u0131, \xF6nceki oturum yede\u011Fi ve deneme saya\xE7lar\u0131 silinecek. \u0130ndirdi\u011Fin dosyalar ve eski s\xFCr\xFCmler etkilenmez.</p>`, [{ label: "Vazge\xE7", fn: () => settingsView(world.running) }, { label: "V11 kay\u0131tlar\u0131n\u0131 sil", fn: () => {
+      try {
+        Object.keys(localStorage).filter((k) => k.startsWith("s09:v11:") && k !== SETTINGS_KEY).forEach((k) => localStorage.removeItem(k));
+        session = null;
+        saved = null;
+        lastEnvelope = null;
+        draft = null;
+        $("last-report-button").hidden = true;
+        closing = menu;
+        close();
+      } catch {
+        $("storage-warning").hidden = false;
+        $("storage-warning").textContent = "Yerel kay\u0131tlar silinemedi.";
+      }
+    } }], { kind: "delete" });
+  }
+  $("start-button").onclick = () => newSession();
+  $("practice-button").onclick = () => newSession(true);
+  $("resume-button").onclick = resume;
+  $("intro-button").onclick = () => intro(() => {
+  });
+  $("last-report-button").onclick = () => {
+    if (lastEnvelope) download(JSON.stringify(lastEnvelope, null, 2), `SINYAL09_${lastEnvelope.payload.candidateCode}_SON.json`);
+  };
+  $("menu-settings").onclick = () => settingsView();
+  $("pause-button").onclick = () => {
+    save();
+    settingsView(true);
+  };
+  $("crew-button").onclick = crewMenu;
+  $("journal-button").onclick = journal;
+  $("route-button").onclick = () => route();
+  $("interact-button").onclick = interact;
+  $("home-link").onclick = (e) => {
+    e.preventDefault();
+    save();
+    settingsView(true);
+  };
+  addEventListener("keydown", (e) => {
+    if (e.target instanceof HTMLElement && e.target.matches("input,textarea,select")) return;
+    if (dialog.open) return;
+    if (!world.running) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      save();
+      settingsView(true);
+      return;
+    }
+    const key = e.key.toLowerCase();
+    if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", "shift"].includes(key)) {
+      e.preventDefault();
+      world.keys.add(key);
+    }
+    if ((key === "e" || key === " ") && !e.repeat && !e.target.closest?.("button")) {
+      e.preventDefault();
+      interact();
+    }
+  });
+  addEventListener("keyup", (e) => world.keys.delete(e.key.toLowerCase()));
+  var joystick = $("joystick");
+  var pointer = null;
+  function moveStick(e) {
+    const r = joystick.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2, max = r.width * 0.3, d = Math.hypot(dx, dy), factor = d > max ? max / d : 1;
+    world.stick = { x: dx * factor / max, y: dy * factor / max };
+    $("stick").style.transform = `translate(${dx * factor}px,${dy * factor}px)`;
+  }
+  joystick.addEventListener("pointerdown", (e) => {
+    if (dialog.open) return;
+    e.preventDefault();
+    pointer = e.pointerId;
+    joystick.setPointerCapture(pointer);
+    moveStick(e);
+  });
+  joystick.addEventListener("pointermove", (e) => {
+    if (e.pointerId === pointer) moveStick(e);
+  });
+  for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) joystick.addEventListener(name, () => {
+    pointer = null;
+    world.stick = { x: 0, y: 0 };
+    $("stick").style.transform = "";
+  });
+  Object.defineProperty(window, "S09Inspect", { value: () => ({ position: { ...world.position }, stage: world.stage, work: { ...world.work }, talking: world.talking, walking: world.moving, routeLength: world.path.length, modal: modalKind, ready: world.nearest()?.id ?? null, decisions: session ? decisions(session).length : 0, sessionType: session?.sessionType, reduced: world.reduced }), writable: false });
+  menu();
+})();
+</script>
+</body></html>

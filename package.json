@@ -1,0 +1,16 @@
+{
+  "name": "sinyal-09",
+  "version": "11.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:e2e": "playwright test",
+    "verify:archives": "node scripts/verify-archives.mjs",
+    "check": "npm run verify:archives && npm test && npm run build && npm run test:e2e"
+  },
+  "devDependencies": {"@playwright/test": "^1.56.1", "esbuild": "^0.25.0"}
+}
