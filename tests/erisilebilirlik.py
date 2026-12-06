@@ -19,11 +19,14 @@ def denetle(pg, ad, kapsam):
     r = pg.evaluate("""async (sel) => {
         const res = await axe.run(sel, { resultTypes: ['violations'] });
         return res.violations.map(v => ({ id: v.id, impact: v.impact, help: v.help, n: v.nodes.length,
-            hedef: v.nodes.slice(0, 3).map(x => x.target.join(' ')) }));
+            hedef: v.nodes.slice(0, 3).map(x => x.target.join(' ')),
+            veri: v.nodes.slice(0, 3).map(x => (x.any[0] && x.any[0].data) || null) }));
     }""", kapsam)
     print(f'— {ad}: {len(r)} ihlal')
     for v in r:
         print(f"    [{v['impact']}] {v['id']} ×{v['n']}: {v['help']}  ({', '.join(v['hedef'])})")
+        for d in v.get('veri') or []:
+            if d and 'contrastRatio' in d: print(f"        karşıtlık {d['contrastRatio']} (gereken {d.get('expectedContrastRatio')}), yazı {d.get('fgColor')} zemin {d.get('bgColor')}")
     return {'ekran': ad, 'ihlaller': r}
 
 
