@@ -7,7 +7,7 @@ Son güncelleme: 2026-12-06 (Code: okunur adlar tamamlandı). Code her oturum so
 - **Akış:** S0 ısınma → S1 kalibrasyon → ARA (yemek odası, Hasan'ın çayı) → S2 jeneratör → S3 sayaç turu → S4 alarm → S5 sabah devir.
 - **Odalar:** vardiya, koridor (merdiven ipucu), hücre odası (lab), yemek odası (Figma). Bağlantılar `view/2d/layout.js` → `graph`.
 - **Testler:** iki test de geçiyor (2026-12-06). Mantık: 3 yapay aday + 720 kombinasyon. Tarayıcı: tüm gece, 25 ekran, sayfa hatası 0.
-- **Test süreleri (Windows, bu makine):** mantık testi ≈25 dk (CPU boşta; `setTimeout(0)` Windows'ta ≈15 ms bekliyor), tarayıcı testi ≈3,5 dk.
+- **Test süreleri (Windows, bu makine, 2026-12-06):** mantık testi <1 sn (setImmediate zinciriyle; önceki hâli üç ölçümde 455–458 sn, "≈25 dk" notu yanlıştı), tarayıcı testi ≈3,5–4 dk (213–247 sn).
 
 ## 2026-12-06 kurtarma ve temizlik (ne oldu)
 - 5 Aralık oturumunun 7 commit'i GitHub'a hiç gönderilmemişti ve kayboldu. Kod, yayındaki tek dosyadan geri açıldı. Bu dosya sıkıştırılmış (terser) olduğu için:
