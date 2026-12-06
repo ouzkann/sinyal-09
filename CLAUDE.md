@@ -10,7 +10,7 @@ Staj adaylarının davranış örüntülerini ölçen, tarayıcıda açılan, ya
 
 ## Proje kuralları (pazarlıksız)
 1. **Mantık görüntüyü bilmez.** `data/` yalnız veri, `core/` mantık/puanlama/günlük, `view/` çizim ve arayüz. Görüntü durumu okur, yazmaz; mantığa yalnız komut gönderir. Görsel iş için `core/` ve `core/rules.js`'e (puanlama) dokunma.
-2. **Ölçüm adaleti:** seçenek sırası veride sabit (`order`), herkese aynı. Hikâye dalı ölçüm fırsatını ortadan kaldıramaz. Erişilebilirlik ayarları günlüğe yazılmaz. Yanıp sönme yok.
+2. **Ölçüm adaleti:** seçenek sırası veride sabit (`order`), herkese aynı. Hikâye dalı ölçüm fırsatını ortadan kaldıramaz. Erişilebilirlik ayarları günlüğe yazılmaz. Yanıp sönme yok. Yürüme/canlandırma gerçek saatle akar (presenter alt adımlama); cihaz yavaşlığı ve sekme gizlenmesi günlüğe yazılır (`frame_stats`, `substep_cap`, `tab_hidden/visible`).
 3. **Her oturumun sonunda push.** Bir kez 7 commit yerelde kalıp kayboldu; kod yayındaki sıkıştırılmış dosyadan geri açıldı.
 4. **Bitti demeden önce iki test de geçmeli** (aşağıda). Senaryo akışı değişince testleri aynı committe güncelle.
 5. **Görsel değişiklikte bak → düzelt → bak:** tarayıcıda aç, ekran görüntüsü al, sahnenin bütününe bak. Karakter boyunu mobilya/kapı boyuyla karşılaştır (Oğuzkan ölçeğe çok dikkat ediyor).
@@ -26,8 +26,8 @@ Staj adaylarının davranış örüntülerini ölçen, tarayıcıda açılan, ya
 | Görsel regresyon (4 oda, tohumlu, referans `tests/referans/`; bilerek değiştirince `--guncelle`) | `npm run test:gorsel` |
 | Erişilebilirlik (axe; HTML arayüz, rapor `cikti/erisilebilirlik.json`) | `npm run test:erisim` |
 | Görselleri göm | `npm run gom` |
-| Web sitesi derlemesi (`cikti/site/`: ayrı webp + tek js; sunucudan açılır) | `npm run site` |
-| Tek dosya, çevrimdışı yedek (`cikti/sinyal09.html`, terser gerekir) | `npm run build` |
+| Web sitesi derlemesi (`cikti/site/`: ayrı webp + tek js; sunucudan açılır). Adaya giden paket: `rules.js` ve `measures`/`trap` yok, F9 kapalı; sonunda sızıntı denetimi ("dürüstlük", "alçakgönüllülük", "tuzak" 0 olmalı, yoksa derleme hata verir) | `npm run site` |
+| Tek dosya, çevrimdışı yedek (`cikti/sinyal09.html`, terser gerekir). **Yalnız İK içi, adaya verilmez:** puanlama kuralları ve F9 paneli içinde | `npm run build` |
 
 Gereken: Node 18+, Python 3.11+ (`pip install playwright pillow numpy scipy` + `python -m playwright install chromium`), `npm i` (terser, prettier).
 

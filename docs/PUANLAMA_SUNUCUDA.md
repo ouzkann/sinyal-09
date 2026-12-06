@@ -1,6 +1,6 @@
 # Puanlama sunucuda (görev 2): sızıntı listesi ve plan
 
-Durum: **plan, uygulanmadı.** Kurgu paketinin 4. adımı (kural tablosu) hikâye kararını beklediği için `rules.js`'e dokunulmadı.
+Durum: **adım 1, 2, 3 ve 5'in derleme denetimi 2026-12-07 uygulandı** (`tools/build.py --site`: `rules.js` pakette yok, `measures` ve `trap` ayıklanıyor, F9/`?dev=1` kapalı, sızıntı denetimi derlemeyi durdurur). `rules.js`'in kendisi değişmedi. Adım 4 (sunucu) Cloudflare hesabını bekliyor; İK'nın yeni oturum kodu verebilmesi de sunucu işine dahil (kayıt/devam kararı).
 
 ## Tarayıcıya giden pakette puanlamayı açığa çıkaranlar
 | # | Ne | Nerede | Aday ne öğrenebilir | Önem |

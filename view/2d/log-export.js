@@ -4,7 +4,7 @@
   'use strict';
   S9.LogExport = {
     downloadJSON() {
-      const data = { log: S9.EventLog.export(), evidence: S9.Rules.evaluate(S9.EventLog.events), storyFinal: S9.State.s };
+      const data = { log: S9.EventLog.export(), evidence: S9.Rules ? S9.Rules.evaluate(S9.EventLog.events) : null, storyFinal: S9.State.s };
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
       a.download = (S9.EventLog.session ? S9.EventLog.session.id : 'oturum') + '.json';

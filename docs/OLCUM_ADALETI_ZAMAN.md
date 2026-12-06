@@ -1,6 +1,6 @@
 # Ölçüm adaleti: zaman (görev 1, kod okuyarak)
 
-Durum: **analiz + öneri, uygulanmadı.** Onay gelirse uygulanır.
+Durum: **2026-12-07 uygulandı (yalnız presenter).** Karar: A (ölçüm) + kök çözüm olarak dt kırpma yerine alt adımlama. Sayaçlar sekme gizlenince durmaz. Ayrıntı aşağıdaki "Uygulama" bölümünde.
 
 ## Kısa cevap
 - **Baskı sayaçları gerçek saatle işliyor.** Tarayıcıda `Timers.manual = false`, `Core.now() = Date.now()`. `Timers.add` gerçek `setTimeout` kuruyor (`core/runtime.js:26`, `timeScale = 1`). Bu sayaçlar: seçim süresi (`timeoutMs` 15 sn), jeneratör kararı (`decisionMin` 10 × `msPerMin` 15 sn), alarm (`cutMs` 180 sn, `murat1FallbackMs` 20 sn, `elifAfterMs` 25 sn, Murat'ın 3. araması).
@@ -27,3 +27,21 @@ Durum: **analiz + öneri, uygulanmadı.** Onay gelirse uygulanır.
 **B. Düzeltme (A'nın verisi kötü çıkarsa):** baskı sayaçlarını oyun saatine bağlamak, yani `Timers`'ı kırpılmış `dt` ile ilerletmek. Bu, 15 ve 180 sn'nin yavaş cihazda gerçek zamanda uzaması demek. Adil, ama `core/runtime.js`'e dokunur ve iki testin döküm karşılaştırması gerekir. Alternatif: `dt` sınırını 0,1'e çıkarmak (10 FPS'e kadar yürüme tam hız; çarpışma/yürüme adımı büyür, görsel denetim gerekir).
 
 Sekme gizlenince sayaçları durdurmak ölçümü değiştirir (aday kasıtlı durdurabilir). Önerim durdurmamak, yalnız günlüğe yazmak.
+
+## Uygulama (2026-12-07)
+- `view/2d/presenter.js` `V.loop`: kare süresi kırpılmaz, en çok 0,05 sn'lik alt adımlara bölünür (`ADIM`), karede en çok 8 alt adım (`ALT_SINIR`, 400 ms ≈ 2,5 FPS). Daha uzun karede aşan süre yavaşlar ve günlüğe yazılır.
+- Günlük olayları (görüntü yazar, `core/` değişmedi; puanlama bu türleri okumaz):
+  - `frame_stats` (sahne başına, sahne değişince ve oyun bitince): `sahne, kare, p50, p95, enUzun, yavasOran` (50 ms üstü kare oranı), `sinirKare, kayipMs`. Olayın `sceneId`'si bir kare sonra yazıldığı için yeni sahne olabilir; ölçülen sahne `data.sahne`.
+  - `substep_cap` (sahne başına ilk aşımda bir kez): `kareMs, kayipMs`.
+  - `tab_hidden` / `tab_visible` (`gizliMs`). Sekme dönüşünün ilk karesi ölçülmez ve yürümeye eklenmez.
+- Kanıt (render'a yapay gecikme, oyuncu betikle yürür, px/sn): 
+
+  | kare | önce | sonra |
+  | --- | --- | --- |
+  | ~16 ms | 53,9 | 54,2 |
+  | 60 ms | 27,8 | 54,3 |
+  | 120 ms | 16,9 | 54,1 |
+  | 250 ms | 9,2 | 54,4 |
+  | 600 ms | 4,2 | 33,9 (+ `substep_cap` olayı) |
+- Tarayıcı testi her sahnenin `frame_stats`'ını ve sahte sekme gizlemesinin iki olayını denetler.
+- Açık: İK raporunda "cihaz yavaştı" uyarısı (rapor sunucu işiyle birlikte).

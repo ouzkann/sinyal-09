@@ -9,6 +9,13 @@ Site derlemesi: görseller base64 yerine ayrı .webp dosyaları (tarayıcı önb
 kod tek sıkıştırılmış .js dosyası. Dosya adlarında içerik özeti var (oyun.3fa2c1d0.js): yeni sürüm
 yayınlanınca eski önbellek karışmaz. Site sunucudan açılmalı (file:// ile açılınca tuval piksel okuması
 tarayıcı güvenliğine takılır; yerelde denemek için: python -m http.server -d cikti/site).
+
+Site paketi adaya gider, puanlama bilgisi içermez (docs/PUANLAMA_SUNUCUDA.md):
+  - core/rules.js pakete girmez (puanlama sunucuda çalışacak),
+  - data/scenario.js'ten `measures` (sahnenin ölçtüğü özellikler) ve `trap` (tuzak alarm işareti) ayıklanır,
+  - geliştirici paneli (F9, ?dev=1) kapalıdır: S9.DEV_YOK = true, panel HTML'i çıkarılır,
+  - derleme sonunda paket taranır: YASAK sözcüklerden biri geçerse derleme hata verir (yayın da durur).
+Tek dosya yedek (--kucult) bunları yapmaz: yalnız İK içi kullanım içindir, adaya verilmez.
 terser gerekir (npm i ya da TERSER=/yol/terser)."""
 import re, os, sys, json, shutil, hashlib, subprocess
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -29,6 +36,34 @@ def kucult_js(body):
 def kucult_html(out):
     out = re.sub(r'<style>(.*?)</style>', lambda m: '<style>' + re.sub(r'\s*([{};:,>])\s*', r'\1', re.sub(r'/\*.*?\*/', '', m.group(1), flags=re.S)).replace(';}', '}').strip() + '</style>', out, flags=re.S)
     return re.sub(r'<!--(?!\[).*?-->', '', out, flags=re.S)
+
+
+# Site paketinde geçmemesi gereken sözcükler (puanlama/ölçüm sızıntısı). Büyük/küçük harf duyarsız.
+YASAK = ['dürüstlük', 'alçakgönüllülük', 'tuzak']
+PAKET_DISI = {'core/rules.js'}
+
+
+def olcum_ayikla(body):
+    # sahne `measures: [...]` listeleri ve alarm `trap: true` işareti (kodda kullanılmıyor, yalnız belge)
+    body, n1 = re.subn(r',?\s*measures:\s*\[[^\]]*\]', '', body)
+    body, n2 = re.subn(r',?\s*trap:\s*true', '', body)
+    if not n1 or not n2: sys.exit(f'scenario.js ayıklanamadı (measures {n1}, trap {n2}): biçim değişmiş olabilir')
+    return body
+
+
+def paket_denetle(hedef):
+    bulunan = []
+    for d, _, fs in os.walk(hedef):
+        for ad in fs:
+            if not ad.endswith(('.js', '.html', '.json', '.txt')): continue
+            metin = open(os.path.join(d, ad), encoding='utf-8').read().casefold()
+            for y in YASAK:
+                n = metin.count(y.casefold())
+                if n: bulunan.append(f'{os.path.relpath(os.path.join(d, ad), hedef)}: "{y}" {n} kez')
+    if bulunan:
+        shutil.rmtree(hedef, ignore_errors=True)   # sızıntılı paket yerinde kalmasın (elle yayınlanamasın)
+        sys.exit('PAKET DENETİMİ BAŞARISIZ (puanlama sızıntısı):\n  ' + '\n  '.join(bulunan))
+    print('paket denetimi: ' + ', '.join(f'"{y}" 0' for y in YASAK) + ' ✓')
 
 
 def ozet(b):
@@ -67,9 +102,11 @@ def site_derle():
     # images.js'in yerine: aynı S9.IMAGES / S9.SPRITE_META, ama data: yerine dosya adresi
     gorsel_js = ('window.S9 = window.S9 || {};\nS9.IMAGES = ' + json.dumps(adres, ensure_ascii=False) + ';\n'
                  'S9.SPRITE_META = ' + json.dumps(meta['karakterler'], ensure_ascii=False) + ';\n')
-    parcalar = []
+    parcalar = ['window.S9 = window.S9 || {};\nS9.DEV_YOK = true;\n']   # geliştirici paneli yayında kapalı
     for path in re.findall(SCRIPT, idx):
+        if path in PAKET_DISI: continue
         body = gorsel_js if path.endswith('images.js') else open(os.path.join(root, path), encoding='utf-8').read()
+        if path == 'data/scenario.js': body = olcum_ayikla(body)
         parcalar.append(body)
     # modüller ayrı ayrı sıkıştırılıp aynı sırayla birleştirilir (her biri kendi IIFE'si, tek dosyadakiyle aynı)
     kod = '\n'.join(kucult_js(p) for p in parcalar).encode('utf-8')
@@ -82,10 +119,13 @@ def site_derle():
             ilk[0] = False
             return f'<script src="{js_ad}"></script>'
         return ''
-    out = kucult_html(re.sub(SCRIPT, tek_etiket, idx))
+    html = re.sub(r'<div id="dev".*?<div id="dev-body"></div>\s*</div>', '', idx, flags=re.S)
+    if html == idx: sys.exit('index.html: geliştirici paneli bloğu bulunamadı')
+    out = kucult_html(re.sub(SCRIPT, tek_etiket, html))
     open(os.path.join(hedef, 'index.html'), 'w', encoding='utf-8').write(out)
     open(os.path.join(hedef, '.nojekyll'), 'w').close()   # zararsız; statik sunucular dosyaları olduğu gibi sunar
     boy = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(hedef) for f in fs)
+    paket_denetle(hedef)
     print(f'cikti/site/ yazıldı: index.html + {js_ad} ({len(kod) / 1e3:.0f} KB) + {len(sira)} görsel ({toplam / 1e6:.2f} MB); toplam {boy / 1e6:.2f} MB')
 
 

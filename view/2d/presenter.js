@@ -13,7 +13,7 @@
     doorOpen: {},      // kapı kanadı açıklığı (0..1), kapı adına göre
     lockFlash: null,   // kilitli kapı denemesi: { door, at }
     settings: { reduced: false, tts: false, sound: true },
-    dev: /[?&]dev=1/.test(location.search),
+    dev: !S9.DEV_YOK && /[?&]dev=1/.test(location.search),   // yayın paketinde (S9.DEV_YOK) panel hiç açılmaz
   };
 
   // ---------------------------------------------------------------- konum çözümleme
@@ -309,14 +309,66 @@
   V.locked = () => !V.started || V.sliceCard || State.s.ui.locked || !!State.s.ui.dialog || !!State.s.ui.choice || !!State.s.ui.panel;
 
   // ---------------------------------------------------------------- döngü
+  // Zaman adaleti (docs/OLCUM_ADALETI_ZAMAN.md): baskı sayaçları gerçek saatle akar, bu yüzden yürüme ve
+  // canlandırma da gerçek saatle akmalı. Yavaş karede dt kırpılmaz, ADIM'lık alt adımlara bölünür
+  // (yürüme adımı eskisi kadar küçük kalır). Bir karede en çok ALT_SINIR alt adım: daha uzun kare
+  // (≈2,5 FPS altı) yine yavaşlar, o zaman kaybı sahnenin kare istatistiğine ve bir kez substep_cap olayına yazılır.
+  const ADIM = 0.05, ALT_SINIR = 8;
   V.loop = function (now) {
-    const ham = now - (V.last || now), dt = Math.min(0.05, ham / 1000); V.last = now;
+    const ham = now - (V.last || now); V.last = now;
     const t0 = V.dev ? performance.now() : 0;
-    if (V.running) { V.update(dt); V.render(); }
-    // F9 kare süresi göstergesi (yalnız panel açıkken ölçülür; günlüğe yazılmaz)
+    let kayip = 0;
+    if (V.running) {
+      const top = ham / 1000, n = Math.min(ALT_SINIR, Math.max(1, Math.ceil(top / ADIM - 1e-9)));
+      const dt = Math.min(top / n, ADIM);
+      kayip = top - n * dt; if (kayip < 1e-4) kayip = 0;   // kayan nokta artığı kayıp sayılmaz
+      for (let i = 0; i < n; i++) V.update(dt);
+      V.lastDt = n * dt;   // render'daki yumuşak geçişler karenin toplam süresini kullanır
+      V.render();
+      if (V.started) kareKaydet(ham, kayip);
+    }
+    // F9 kare süresi göstergesi (yalnız panel açıkken ölçülür)
     if (V.dev && V.running) { const K = V.kare || (V.kare = { aralik: [], cizim: [], i: 0 }); K.aralik[K.i] = ham; K.cizim[K.i] = performance.now() - t0; K.i = (K.i + 1) % 120; }
     requestAnimationFrame(V.loop);
   };
+
+  // ---------------------------------------------------------------- cihaz ölçümü (günlüğe; puanlamaya girmez)
+  // Sahne başına kare istatistiği: İK süre değerlerini cihaz yavaşlığını bilerek okusun.
+  // Kişisel bilgi ve erişilebilirlik ayarı içermez. Sekme gizlenince sayaçlar durmaz, yalnız günlüğe yazılır.
+  const kareIst = { sahne: null, aralik: [], kayipMs: 0, sinirKare: 0, sinirYazildi: false };
+  const yuzdelik = (a, p) => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
+  function kareOzet() {
+    const K = kareIst, a = K.aralik;
+    if (!K.sahne || !a.length) return;
+    S9.EventLog.record(K.sahne, 'frame_stats', {
+      sahne: K.sahne, kare: a.length,   // olayın sceneId'si yeni sahne olabilir (bir kare sonra yazılır); ölçülen sahne bu
+      p50: +yuzdelik(a, 0.5).toFixed(1), p95: +yuzdelik(a, 0.95).toFixed(1), enUzun: +Math.max.apply(null, a).toFixed(0),
+      yavasOran: +(a.filter(v => v > ADIM * 1000).length / a.length).toFixed(3),   // alt adıma bölünen kareler (eskiden kırpılırdı)
+      sinirKare: K.sinirKare, kayipMs: Math.round(K.kayipMs),                     // alt adım sınırını aşan kareler, yavaşlayan oyun süresi
+    });
+    K.aralik = []; K.kayipMs = 0; K.sinirKare = 0; K.sinirYazildi = false;
+  }
+  function kareKaydet(ham, kayip) {
+    const K = kareIst, s = State.s;
+    if (s.sceneId !== K.sahne) { kareOzet(); K.sahne = s.sceneId; }
+    if (s.ui.ended) { if (K.sahne) { kareOzet(); K.sahne = null; } return; }
+    if (V.atla) { V.atla = false; return; }   // sekme dönüşünün ilk karesi: ölçülmez
+    K.aralik.push(ham);
+    if (kayip > 0) {
+      K.kayipMs += kayip * 1000; K.sinirKare++;
+      if (!K.sinirYazildi) { K.sinirYazildi = true; S9.EventLog.record(K.sahne, 'substep_cap', { kareMs: Math.round(ham), kayipMs: Math.round(kayip * 1000) }); }
+    }
+  }
+  let gizlendi = null;
+  document.addEventListener('visibilitychange', () => {
+    if (!V.started || State.s.ui.ended) return;
+    if (document.hidden) { gizlendi = performance.now(); S9.EventLog.record(State.s.sceneId, 'tab_hidden', {}); }
+    else {
+      S9.EventLog.record(State.s.sceneId, 'tab_visible', { gizliMs: gizlendi == null ? null : Math.round(performance.now() - gizlendi) });
+      gizlendi = null;
+      V.last = null; V.atla = true;   // gizliyken geçen süre yürümeye eklenmesin, sınır aşımı sayılmasın
+    }
+  });
 
   V.viewState = function () {
     const s = State.s;
@@ -489,20 +541,22 @@
   }
 
   // ---------------------------------------------------------------- geliştirici paneli (adaya görünmez)
-  V.toggleDev = function () { V.dev = !V.dev; document.getElementById('dev').classList.toggle('hidden', !V.dev); if (V.dev) V.renderDev(); };
-  // son 120 karenin aralığı (rAF arası) ve çizim süresi; 50 ms üstü kareler dt kırpmasına takılır (oyun saati yavaşlar)
+  V.toggleDev = function () { if (S9.DEV_YOK) return; V.dev = !V.dev; document.getElementById('dev').classList.toggle('hidden', !V.dev); if (V.dev) V.renderDev(); };
+  // son 120 karenin aralığı (rAF arası) ve çizim süresi; 50 ms üstü kareler alt adıma bölünür,
+  // ALT_SINIR × 50 ms üstü kareler (≈2,5 FPS altı) yine kırpılır (oyun saati yavaşlar)
   function karePanel() {
     const K = V.kare; if (!K || !K.aralik.length) return '<h4>Kare süresi</h4><pre>ölçülüyor…</pre>';
-    const yuzde = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
-    const ort = K.aralik.reduce((s, v) => s + v, 0) / K.aralik.length, kirp = K.aralik.filter(v => v > 50).length / K.aralik.length;
+    const ort = K.aralik.reduce((s, v) => s + v, 0) / K.aralik.length;
+    const bol = K.aralik.filter(v => v > ADIM * 1000).length / K.aralik.length, kirp = K.aralik.filter(v => v > ALT_SINIR * ADIM * 1000).length / K.aralik.length;
     return '<h4>Kare süresi (son ' + K.aralik.length + ')</h4><pre>' +
-      'FPS ' + (1000 / ort).toFixed(0) + '   aralık p50 ' + yuzde(K.aralik, 0.5).toFixed(1) + ' / p95 ' + yuzde(K.aralik, 0.95).toFixed(1) + ' ms\n' +
-      'çizim p50 ' + yuzde(K.cizim, 0.5).toFixed(1) + ' / p95 ' + yuzde(K.cizim, 0.95).toFixed(1) + ' ms   kırpılan kare %' + (kirp * 100).toFixed(0) +
+      'FPS ' + (1000 / ort).toFixed(0) + '   aralık p50 ' + yuzdelik(K.aralik, 0.5).toFixed(1) + ' / p95 ' + yuzdelik(K.aralik, 0.95).toFixed(1) + ' ms\n' +
+      'çizim p50 ' + yuzdelik(K.cizim, 0.5).toFixed(1) + ' / p95 ' + yuzdelik(K.cizim, 0.95).toFixed(1) + ' ms\n' +
+      'alt adıma bölünen %' + (bol * 100).toFixed(0) + '   sınırı aşan %' + (kirp * 100).toFixed(0) +
       (kirp > 0.1 ? '  ⚠ oyun saati yavaşlıyor' : '') + '</pre>';
   }
   V.renderDev = function () {
     const d = document.getElementById('dev-body'); if (!d) return;
-    const s = State.s, ev = S9.EventLog.events, evid = S9.Rules.evaluate(ev);
+    const s = State.s, ev = S9.EventLog.events, evid = S9.Rules ? S9.Rules.evaluate(ev) : [];
     d.innerHTML = karePanel() + '<h4>Hikâye durumu</h4><pre>' + JSON.stringify({ sceneId: s.sceneId, clock: State.clockStr(), world: s.world, flags: s.flags, archive: s.archiveFound }, null, 1) + '</pre>' +
       '<h4>Olay günlüğü (' + ev.length + ')</h4><pre class="ev">' + ev.slice(-14).map(e => e.seq + ' ' + e.sceneId + ' ' + e.kind + ' ' + e.eventId + ' ' + JSON.stringify(e.data)).join('\n') + '</pre>' +
       '<h4>Kanıtlar (Sahne 2 kuralları; güçler yer tutucu)</h4><pre>' + evid.map(x => x.trait + ' ' + x.dir + ' ' + x.strength + (x.flag ? ' [' + x.flag + ']' : '') + ' ← ' + x.rule).join('\n') + '</pre>';

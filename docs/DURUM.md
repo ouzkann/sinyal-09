@@ -1,12 +1,12 @@
 # SİNYAL 09 · Durum
 
-Son güncelleme: 2026-12-07 (Code: Hasan ofseti, .crt-foot, F9 kare süresi, Cloudflare hazırlığı, adalet/puanlama/kayıt belgeleri). Code her oturum sonunda bu dosyayı günceller.
+Son güncelleme: 2026-12-07 akşam (Code: görsel regresyon kararlı, site paketi puanlamasız + F9 kapalı + sızıntı denetimi, zaman adaleti alt adımlama ve günlük ölçümü). Code her oturum sonunda bu dosyayı günceller.
 
 ## Şu an
 - **Sürüm:** "İlk gece" (`sinyal09-yeni-kurgu-0.3`). Yayın: claude.ai artifact "SİNYAL 09 · İlk gece", sürüm `1796468397-3e52` (= kayıp 30cfac9 commit'i).
 - **Akış:** S0 ısınma → S1 kalibrasyon → ARA (yemek odası, Hasan'ın çayı) → S2 jeneratör → S3 sayaç turu → S4 alarm → S5 sabah devir.
 - **Odalar:** vardiya, koridor (merdiven ipucu), hücre odası (lab), yemek odası (Figma). Bağlantılar `view/2d/layout.js` → `graph`.
-- **Testler:** iki test de geçiyor (2026-12-07). Mantık: 3 yapay aday + 720 kombinasyon. Tarayıcı: tüm gece, 25 ekran, sayfa hatası 0. **Görsel regresyon kararsız:** aynı kodla hücre odası %0,7'ye kadar çıkıyor (eşik %0,5); sahte saat her koşuda farklı anda duruyor, kenar ışığı ve sıvı seviyesi zamana bağlı.
+- **Testler:** iki test de geçiyor (2026-12-07 akşam). Mantık: 3 yapay aday + 720 kombinasyon. Tarayıcı: tüm gece, sayfa hatası 0, her sahnenin `frame_stats`'ı ve sekme olayları denetleniyor; site paketiyle de (`python tests/tarayici_tum_gece.py http://localhost:8766/ …`) tüm gece geçti. **Görsel regresyon kararlı:** döngü durdurulup zamana bağlı görüntü durumu sıfırlanıyor, 4 koşu piksel birebir (%0,000), eşik aynı (%0,5).
 - **Test süreleri (Windows, bu makine, 2026-12-06):** mantık testi <1 sn (setImmediate zinciriyle; önceki hâli üç ölçümde 455–458 sn, "≈25 dk" notu yanlıştı), tarayıcı testi ≈3,5–4 dk (213–247 sn).
 
 ## 2026-12-06 kurtarma ve temizlik (ne oldu)
@@ -20,23 +20,20 @@ Son güncelleme: 2026-12-07 (Code: Hasan ofseti, .crt-foot, F9 kare süresi, Clo
 - Silinenler (git geçmişinde duruyor): `sinyal_09_ilk_surum/` (V9.8–V10 referansları), `docs/INTAKE.md`, `docs/archive-manifest.json`, eski `docs/BAGLAM.md` (yalnız vardiya dönemine aitti), `dist/` (derleme çıktısı, artık `cikti/` altında üretilir ve git'e girmez), `tests/vardiya_oynanis.py` (eski tek oda testi).
 - Yeniden adlandırılanlar: `tools/varlik/` → `tools/gorsel/`, `popo*.py` → `sirt_kesigi_{1_kenar,2_zarf,3_kalca}.py`, `tests/basliksiz.js` → `tests/mantik_tum_gece.js`, `tests/gece_oynanis.py` → `tests/tarayici_tum_gece.py`.
 
-## Sıradaki (öncelik sırasıyla)
-1. **Görsel regresyon testini kararlı yap** (`tests/gorsel_regresyon.py`): ekran görüntüsünden önce zaman ve oda durumunu sabitle (`W.t`, `V.reveal`, hücre `_live/_lt`, Math.random tohumu), sonra tek `V.render()`. Eski kodla 3 koşuda %0 fark çıkmalı. Referanslar gerekirse `--guncelle`.
-2. **Çizim hızlandırmasını yeniden dene** (1'den sonra): ön katman dar tuvalle 2× hızlıydı, CPU yolunda piksel birebir; kararsız testte kenar ışığı kaybı görüldüğü için geri alındı. Ayrıntı `docs/ONERI_MOTOR_KURGU.md` §5, ölçüm `npm run perf`, denetim `python tools/perf_olc.py --esdeger`. Alternatif: ön katmanı karede bir kez kurmak.
-3. **Yayın: Cloudflare Pages + Functions + D1** (karar verildi, depo özel). Hazırlık `docs/YAYIN_CLOUDFLARE.md`, `wrangler.toml`, `npm run yayin`. Bekleyen: Oğuzkan'ın hesabı, `npx wrangler login`, `npx wrangler d1 create sinyal09` kimliği.
-4. **F9 panelini yayında kapat** (adayın canlı kanıt görmesi; küçük iş, onay soruldu) ve `rules.js`'i site paketinden çıkar (`docs/PUANLAMA_SUNUCUDA.md` adım 1–2).
-5. **Kurgu paketi** (onaylı, `docs/ONERI_MOTOR_KURGU.md` §4): sıra 1, 2, motor_test, 3. Başlanmadı. Kural tablosu hikâye kararını bekliyor, `rules.js`'e dokunma.
-6. **Onay bekleyen öneriler** (Oğuzkan'ın cevabı gerekiyor):
-   - zaman adaleti ölçümü (`docs/OLCUM_ADALETI_ZAMAN.md`),
-   - kayıt/devam tasarımı (`docs/TASARIM_KAYIT_DEVAM.md`; iki soru: yenilemede sayaç dursun mu, başarısız geri yüklemede ne olsun),
-   - test zamanlama yardımcısı (`docs/TEST_ZAMANLAMA.md`),
-   - 512×288 çizim (karşılaştırma `cikti/res512/`; önerim: uygulama).
-7. Kapısı olup girilmeyen iki oda (hangi iki oda: Oğuzkan'a sorulacak).
-8. Cihazların "bir tık daha canlı" ışığı tüm odaya yayılsın mı: hücre ve koridorda önce/sonra karşılaştırması gösterilecek.
-9. Yemek odasını daha etkili kullanmak (rutinler, olaylar, sohbetler; ölçümü etkilemez, yalnız merak notu).
-10. Vardiya sol kapısı görseli, vardiyanın sağ kapısından görünen yemek köşesinin yeni odaya benzetilmesi (ücretli olabilir, önce fiyat/onay).
-11. Hücre odası saat merkezi ve hücre camı ölçülerinin yeni görselde doğrulanması.
-12. Ses (sanat tarifi §9), vardiya eklemeleri (jeneratör paneli, Selin'in ceketi, Elif'in feneri).
+## Sıradaki (öncelik sırasıyla; Oğuzkan'ın 2026-12-07 kararlarıyla)
+1. **Çizim hızlandırmasını yeniden dene** (görsel regresyon artık kararlı): ön katmanı karede bir kez kur ya da dar tuval; GPU'lu pencereli Chromium dahil önce/sonra ms/kare (`npm run perf`, `--pencere`), `python tools/perf_olc.py --esdeger`, görsel regresyon %0. Ayrıntı `docs/ONERI_MOTOR_KURGU.md` §5.
+2. **Test zamanlama yardımcısı + kritik olay sırası denetimi** (onaylı, `docs/TEST_ZAMANLAMA.md`). `C:/Projeler/olcum/karsilastir.py` → `tools/` altına alınacak.
+3. **Kayıt/devam** (onaylı: günce + yeniden oynatma, `docs/TASARIM_KAYIT_DEVAM.md`). Kararlar: yenilemede sayaçlar durur, `sayfa_yenilendi` günlükte ve raporda; `beforeunload` uyarısı; localStorage kapalıysa aday baştan uyarılır; geri yükleme başarısızsa "İK'ya bildirildi" ekranı, aday baştan başlayamaz.
+4. **Kurgu paketi** (onaylı, `docs/ONERI_MOTOR_KURGU.md` §4): sıra 1, 2, motor_test, 3. Kural tablosu hikâye kararını bekliyor.
+5. **Cloudflare Functions + D1 + ilk yayın.** İlk yayın yalnız Cloudflare Access korumalı (herkese açık pages.dev adresi bırakılmaz); F9/rules.js çıkarıldı, bu koşul sağlandı. Bekleyen: Oğuzkan'ın `npx wrangler login`'i, `npx wrangler d1 create sinyal09`. Sunucu işine dahil: puanlama (`rules.js` sunucuda), İK raporunda "cihaz yavaştı" uyarısı (`frame_stats`), İK'nın yeni oturum kodu verebilmesi.
+6. **Kalan sızıntı (soru):** `core/director.js` günlük alanı `afterTrap` ve iç durum `trapAt` paket kodunda "trap" olarak okunuyor (A2'nin özel olduğunu ele verir). Nötr ada çevirmek core + rules + test değişikliği; onay bekliyor.
+7. **512×288 çizim: önerim UYGULAMAK (512×288'e geçmek).** Karşılaştırma `cikti/res512/*_karsilastirma.png`: görünüm neredeyse aynı, çizilen piksel 9 kat az. Görünüş kararı Oğuzkan'ın; onay gelirse 1. maddeyle birlikte ölçülür.
+8. Kapısı olup girilmeyen iki oda (hangi iki oda: Oğuzkan'a sorulacak).
+9. Cihazların "bir tık daha canlı" ışığı tüm odaya yayılsın mı: hücre ve koridorda önce/sonra karşılaştırması gösterilecek.
+10. Yemek odasını daha etkili kullanmak (rutinler, olaylar, sohbetler; ölçümü etkilemez, yalnız merak notu).
+11. Vardiya sol kapısı görseli, vardiyanın sağ kapısından görünen yemek köşesinin yeni odaya benzetilmesi (ücretli olabilir, önce fiyat/onay).
+12. Hücre odası saat merkezi ve hücre camı ölçülerinin yeni görselde doğrulanması.
+13. Ses (sanat tarifi §9), vardiya eklemeleri (jeneratör paneli, Selin'in ceketi, Elif'in feneri).
 
 ## Açık kararlar (Oğuzkan)
 - **Kurgu yönü:** psikolog arkadaşın yeni senaryosu (kuzeyde veri merkezi, 25–30 dk, hayatta kalma teması yok) mı, mevcut gece kurgusu mu? Karar verilmedi. Altyapı (mantık/görüntü ayrımı, veri dosyası) kurgudan bağımsız tutuluyor.
@@ -50,6 +47,8 @@ Son güncelleme: 2026-12-07 (Code: Hasan ofseti, .crt-foot, F9 kare süresi, Clo
 - Yereldeki eski Codex V11 prototipi `arsiv/codex-v11` dalına arşivlendi (GitHub); main'e karışmadı.
 - Site derlemesi (`cikti/site/`) `file://` ile açılmaz (tuval piksel okuması); yerelde `python -m http.server -d cikti/site`. Tek dosya `sinyal09.html` dosyadan açılır.
 - Çizim maliyetinin %60–75'i ön katman birleştirmesi (`World.drawFrontLit`): her çağrı 1536×864'lük tuvalleri kopyalıyor. Dar tuvalli sürüm denendi (2× hızlı, CPU yolunda piksel birebir), ama hızlandırılmış tuval yolunda karakter kenar ışığı ara sıra kayboldu; geri alındı. Ayrıntı `docs/ONERI_MOTOR_KURGU.md` §5. Ölçüm `npm run perf`, eşdeğerlik `python tools/perf_olc.py --esdeger`.
-- Görsel regresyon testi kendi başına da kararsız: aynı kodla hücre odası bazen %0,7 çıkıyor (eşik %0,5). Düzeltilmeli (bkz. rapor).
+- Görsel regresyon testi oyun döngüsünü durdurur ve `V.update`'i elle çağırır; görüntüye zamana bağlı yeni bir durum eklenirse (`_live` gibi) `tests/gorsel_regresyon.py` `SABITLE` içinde sıfırlanmalı, yoksa test yine kararsızlaşır.
+- Windows konsolu cp1254: Python testleri `sys.stdout.reconfigure(encoding='utf-8')` ya da `PYTHONIOENCODING=utf-8` ister (✓ işareti çökertiyordu).
+- Tek dosya yedek (`npm run build`) puanlama kurallarını ve F9'u içerir: yalnız İK içi, adaya verilmez.
 - Proje artık `C:\Projeler\Sinyal-09`'da (OneDrive dışı).
 - Windows'ta Python `python` komutuyla çağrılır (`python3` olmayabilir).

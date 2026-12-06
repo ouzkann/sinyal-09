@@ -100,6 +100,9 @@ with sync_playwright() as p:
     place(pg, 'vardiya', 100); act(pg, 'window'); drain(pg)
     # Sahne 5
     wait_until(pg, "S9.State.s.sceneId === 'S5' && !S9.Director.busy", 20000); shot(pg, 's5_safak')
+    # sekme gizlenip geri gelince günlüğe tab_hidden / tab_visible yazılmalı (sayaçlar durmaz)
+    pg.evaluate("""() => { const set = (h) => { Object.defineProperty(document, 'hidden', { value: h, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange')); }; set(true); set(false); }""")
     act(pg, 'devir')
     for f, v in [('calib', 'fixed'), ('tour', 'all'), ('alarm', 'fixed')]: click(pg, 'set', f'[data-field="{f}"][data-value="{v}"]')
     for f, v in [('affected', 'elif'), ('diffs', 'S3'), ('diffs', 'S6')]: click(pg, 'toggle', f'[data-field="{f}"][data-value="{v}"]')
@@ -107,9 +110,12 @@ with sync_playwright() as p:
     drain(pg); pg.wait_for_timeout(500); drain(pg); shot(pg, 's5_son')
     wait_until(pg, "S9.State.s.flags.canLeave", 30000)
     act(pg, 'exit', 3200); pg.wait_for_timeout(800); shot(pg, 'kapanis')
-    ev = S(pg, "S9.Rules.summarize(S9.Rules.evaluate(S9.EventLog.events)).map(s => s.trait + ' ' + s.score)")
-    res = S(pg, "({ ended: S9.State.s.ui.ended, scene: S9.State.s.sceneId, clock: S9.State.clockStr(), errors: S9.EventLog.events.filter(e => e.kind === 'script_error').map(e => e.eventId + ': ' + e.data.message) })")
+    ev = S(pg, "S9.Rules ? S9.Rules.summarize(S9.Rules.evaluate(S9.EventLog.events)).map(s => s.trait + ' ' + s.score) : 'site paketi: puanlama yok (sunucuda)'")
+    res = S(pg, "({ kareIst: S9.EventLog.events.filter(e => e.kind === 'frame_stats').map(e => e.data.sahne + ' p95 ' + e.data.p95 + ' kayıp ' + e.data.kayipMs), sekme: S9.EventLog.events.filter(e => e.kind.startsWith('tab_')).map(e => e.kind), ended: S9.State.s.ui.ended, scene: S9.State.s.sceneId, clock: S9.State.clockStr(), errors: S9.EventLog.events.filter(e => e.kind === 'script_error').map(e => e.eventId + ': ' + e.data.message) })")
     print(json.dumps(res, ensure_ascii=False)); print(ev)
     print('sayfa hataları:', errs)
     b.close()
-    sys.exit(0 if res['ended'] and not res['errors'] and not errs else 1)
+    # zaman adaleti ölçümü: her sahnenin kare istatistiği ve sekme olayları günlükte
+    olcum = len(res['kareIst']) == 7 and res['sekme'] == ['tab_hidden', 'tab_visible']
+    if not olcum: print('cihaz ölçümü eksik: frame_stats 7 sahne, tab_hidden/tab_visible bekleniyordu')
+    sys.exit(0 if res['ended'] and not res['errors'] and not errs and olcum else 1)
