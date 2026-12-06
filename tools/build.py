@@ -3,7 +3,7 @@
 
   python tools/build.py            tek dosya, okunur:        cikti/sinyal09.html (görseller base64 gömülü)
   python tools/build.py --kucult   tek dosya, sıkıştırılmış: cikti/sinyal09.html (çevrimdışı yedek)
-  python tools/build.py --site     web sitesi:               cikti/site/ (herhangi bir statik sunucuya ya da GitHub Pages'e)
+  python tools/build.py --site     web sitesi:               cikti/site/ (Cloudflare Pages: npm run yayin; docs/YAYIN_CLOUDFLARE.md)
 
 Site derlemesi: görseller base64 yerine ayrı .webp dosyaları (tarayıcı önbelleğe alır, paralel iner),
 kod tek sıkıştırılmış .js dosyası. Dosya adlarında içerik özeti var (oyun.3fa2c1d0.js): yeni sürüm
@@ -84,7 +84,7 @@ def site_derle():
         return ''
     out = kucult_html(re.sub(SCRIPT, tek_etiket, idx))
     open(os.path.join(hedef, 'index.html'), 'w', encoding='utf-8').write(out)
-    open(os.path.join(hedef, '.nojekyll'), 'w').close()   # GitHub Pages: dosyaları olduğu gibi sun
+    open(os.path.join(hedef, '.nojekyll'), 'w').close()   # zararsız; statik sunucular dosyaları olduğu gibi sunar
     boy = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(hedef) for f in fs)
     print(f'cikti/site/ yazıldı: index.html + {js_ad} ({len(kod) / 1e3:.0f} KB) + {len(sira)} görsel ({toplam / 1e6:.2f} MB); toplam {boy / 1e6:.2f} MB')
 

@@ -1,0 +1,10 @@
+# Cloudflare Pages yapılandırması (docs/YAYIN_CLOUDFLARE.md). Derleme yerelde: npm run yayin
+name = "sinyal-09"
+pages_build_output_dir = "cikti/site"
+compatibility_date = "2026-12-01"
+
+# Sonuç toplama veritabanı: `npx wrangler d1 create sinyal09` çıktısındaki kimlik gelince açılır.
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "sinyal09"
+# database_id = "..."
