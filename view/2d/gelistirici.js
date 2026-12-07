@@ -8,6 +8,8 @@
   const yuzdelik = (a, p) => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
 
   V.dev = /[?&]dev=1/.test(location.search);
+  // ?yeni=1: yarım oturumu silip baştan başla (yalnız geliştirme; site paketinde bu dosya yok)
+  if (/[?&]yeni=1/.test(location.search)) try { ['sinyal09.kayit', 'sinyal09.gunce', 'sinyal09.olaylar', 'sinyal09.konum'].forEach((k) => localStorage.removeItem(k)); } catch (e) { /* depo kapalı */ }
 
   // presenter her karede çağırır (yalnız panel açıkken): kare aralığı ve karenin iş süresi, son 120 kare
   V.devKare = function (ham, isMs) {

@@ -283,11 +283,16 @@
     S9.UI.init(V);
     S9.Input.keyboard.attach(V);
     S9.Input.pointer.attach(V);
-    ld.classList.add('hidden');
-    document.getElementById('title').classList.remove('hidden');
     V.running = true; V.started = false;
     requestAnimationFrame(V.loop);
     document.getElementById('btn-start').onclick = () => V.start();
+    // yarım oturum varsa kaldığı yerden sürer (view/2d/devam.js); yoksa başlık ekranı
+    const acilis = S9.Devam ? await S9.Devam.acilis() : 'yeni';
+    if (acilis === 'yeni') {
+      ld.classList.add('hidden');
+      if (V.kayitYok) document.querySelector('#title .t-keys').insertAdjacentHTML('afterend', '<p class="t-keys">Bu tarayıcıda kayıt kapalı: sayfayı yenilersen oyun baştan başlar.</p>');
+      document.getElementById('title').classList.remove('hidden');
+    }
     if (V.dev && document.getElementById('dev')) document.getElementById('dev').classList.remove('hidden');
   };
 
@@ -298,11 +303,12 @@
     S9.audio.init(); S9.audio.on = V.settings.sound; S9.audio.tts = V.settings.tts;
     document.getElementById('title').classList.add('hidden');
     V.started = true;
-    D.start({ client: 'web-2d' }); // erişilebilirlik ayarları günlüğe yazılmaz
+    if (S9.Devam) S9.Devam.basla({ client: 'web-2d' }); else D.start({ client: 'web-2d' }); // erişilebilirlik ayarları günlüğe yazılmaz
   };
 
   // Durum değişikliklerine görüntü tepkisi (ses, efekt). Mantığa geri yazmaz.
   V.onState = function (path, s) {
+    if (S9.Devam && S9.Devam.yukleniyor) return;   // yeniden oynatma sürerken ekran çizilmez; bitince durumdan kurulur
     S9.UI.onState(path, s);
   };
 
@@ -342,7 +348,7 @@
   function kareOzet() {
     const K = kareIst, a = K.aralik;
     if (!K.sahne || !a.length) return;
-    S9.EventLog.record(K.sahne, 'frame_stats', {
+    S9.EventLog.recordExternal(K.sahne, 'frame_stats', {
       sahne: K.sahne, kare: a.length,   // olayın sceneId'si yeni sahne olabilir (bir kare sonra yazılır); ölçülen sahne bu
       p50: +yuzdelik(a, 0.5).toFixed(1), p95: +yuzdelik(a, 0.95).toFixed(1), enUzun: +Math.max.apply(null, a).toFixed(0),
       isP50: +yuzdelik(K.is, 0.5).toFixed(1), isP95: +yuzdelik(K.is, 0.95).toFixed(1),
@@ -359,15 +365,15 @@
     K.aralik.push(ham); K.is.push(isMs);
     if (kayip > 0) {
       K.kayipMs += kayip * 1000; K.sinirKare++;
-      if (!K.sinirYazildi) { K.sinirYazildi = true; S9.EventLog.record(K.sahne, 'substep_cap', { kareMs: Math.round(ham), kayipMs: Math.round(kayip * 1000) }); }
+      if (!K.sinirYazildi) { K.sinirYazildi = true; S9.EventLog.recordExternal(K.sahne, 'substep_cap', { kareMs: Math.round(ham), kayipMs: Math.round(kayip * 1000) }); }
     }
   }
   let gizlendi = null;
   document.addEventListener('visibilitychange', () => {
     if (!V.started || State.s.ui.ended) return;
-    if (document.hidden) { gizlendi = performance.now(); S9.EventLog.record(State.s.sceneId, 'tab_hidden', {}); }
+    if (document.hidden) { gizlendi = performance.now(); S9.EventLog.recordExternal(State.s.sceneId, 'tab_hidden', {}); }
     else {
-      S9.EventLog.record(State.s.sceneId, 'tab_visible', { gizliMs: gizlendi == null ? null : Math.round(performance.now() - gizlendi) });
+      S9.EventLog.recordExternal(State.s.sceneId, 'tab_visible', { gizliMs: gizlendi == null ? null : Math.round(performance.now() - gizlendi) });
       gizlendi = null;
       V.last = null; V.atla = true;   // gizliyken geçen süre yürümeye eklenmesin, sınır aşımı sayılmasın
     }
@@ -389,6 +395,7 @@
     W.updateDoors(dt, pl, V.vs);
     W.updateCamera(dt, pl.x);
     if (!V.started) return;
+    if (S9.Devam) S9.Devam.konumYaz();
     // bölgeleri bildir
     const R = W.roomAt(pl.x), zones = [R.id];
     for (const z in LAY().subzones) { const Z = LAY().subzones[z]; if (Z.room === R.id && pl.x > R.x0 + Z.fromX) zones.push(z); }
