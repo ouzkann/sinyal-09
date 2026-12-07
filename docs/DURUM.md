@@ -1,6 +1,6 @@
 # SİNYAL 09 · Durum
 
-Son güncelleme: 2026-12-07 gece, ikinci oturum (Code: `a2Ms/a2Sonrasi` alanları tamamen silindi, npm test çıktısı birebir; sızıntı denetimine trap/honesty/humility/measures; `frame_stats`'a iş süresi isP50/isP95; Linux iş akışı yeşil, görsel regresyon dört odada %0,000. **Kayıt/devam başlanmadı** (kullanım limiti). Tüm gece tarayıcı testi son presenter değişikliğinden sonra yeniden koşulmadı). Önceki: (Code: bulut/Linux hazırlığı, `trapAt/afterTrap` → `a2Ms/a2Sonrasi`, res512 karar görselleri). Öncesi: görsel regresyon kararlı, site paketi puanlamasız, zaman adaleti. Code her oturum sonunda bu dosyayı günceller.
+Son güncelleme: 2026-12-07 gece, üçüncü oturum (Code, ev makinesi, main: olay türü `silence` → `no_input`, ayar `lateConfessionOpen` → `s5DvAcik` (npm test birebir); geliştirici paneli `view/2d/gelistirici.js`'e taşındı ve site paketinden çıktı, sızıntı denetimine `Rules`/`evidence`; p95 66,7 ms notu histogramla düzeltildi; Cloudflare 5. adım: Access bütün site; kayıt/devam uygulama tasarımı yazıldı, **kod yok, Oğuzkan'ın bakması bekleniyor**). Önceki: `a2Ms/a2Sonrasi` silindi, `frame_stats` isP50/isP95, Linux iş akışı yeşil. Code her oturum sonunda bu dosyayı günceller.
 
 ## Şu an
 - **Sürüm:** "İlk gece" (`sinyal09-yeni-kurgu-0.3`). Yayın: claude.ai artifact "SİNYAL 09 · İlk gece", sürüm `1796468397-3e52` (= kayıp 30cfac9 commit'i).
@@ -24,19 +24,16 @@ Son güncelleme: 2026-12-07 gece, ikinci oturum (Code: `a2Ms/a2Sonrasi` alanlar�
 ## Sıradaki (öncelik sırasıyla; Oğuzkan'ın 2026-12-07 kararlarıyla)
 1. **Çizim hızlandırmasını yeniden dene** (görsel regresyon artık kararlı): ön katmanı karede bir kez kur ya da dar tuval; GPU'lu pencereli Chromium dahil önce/sonra ms/kare (`npm run perf`, `--pencere`), `python tools/perf_olc.py --esdeger`, görsel regresyon %0. Ayrıntı `docs/ONERI_MOTOR_KURGU.md` §5.
 2. **Test zamanlama yardımcısı + kritik olay sırası denetimi** (onaylı, `docs/TEST_ZAMANLAMA.md`). `C:/Projeler/olcum/karsilastir.py` → `tools/` altına alınacak.
-3. **Kayıt/devam** (onaylı: günce + yeniden oynatma, `docs/TASARIM_KAYIT_DEVAM.md`). Kararlar: yenilemede sayaçlar durur, `sayfa_yenilendi` günlükte ve raporda; `beforeunload` uyarısı; localStorage kapalıysa aday baştan uyarılır; geri yükleme başarısızsa "İK'ya bildirildi" ekranı, aday baştan başlayamaz.
+3. **Kayıt/devam** (onaylı: günce + yeniden oynatma, `docs/TASARIM_KAYIT_DEVAM.md`). Uygulama tasarımı yazıldı (dosyanın sonu: `core/kayit.js`, director'daki 11 `Core.wait` + 7 `Timers` kimliği günce sırasıyla çözülür, mantık testine "yenileme" adayı). **Oğuzkan bakmadan kodlanmaz.** Kararlar: yenilemede sayaçlar durur, `sayfa_yenilendi` günlükte ve raporda; `beforeunload` uyarısı; localStorage kapalıysa aday baştan uyarılır; geri yükleme başarısızsa "İK'ya bildirildi" ekranı, aday baştan başlayamaz.
 4. **Kurgu paketi** (onaylı, `docs/ONERI_MOTOR_KURGU.md` §4): sıra 1, 2, motor_test, 3. Kural tablosu hikâye kararını bekliyor.
 5. **Cloudflare Functions + D1 + ilk yayın.** İlk yayın yalnız Cloudflare Access korumalı (herkese açık pages.dev adresi bırakılmaz); F9/rules.js çıkarıldı, bu koşul sağlandı. Bekleyen: Oğuzkan'ın `npx wrangler login`'i, `npx wrangler d1 create sinyal09`. Sunucu işine dahil: puanlama (`rules.js` sunucuda), İK raporunda "cihaz yavaştı" uyarısı (`frame_stats`), İK'nın yeni oturum kodu verebilmesi.
-6. **Pakette ölçüm amacını ele veren adlar (onay bekliyor, değiştirilmedi).** `trapAt/afterTrap` tamamen silindi (npm test çıktısı birebir). Kalanlar, etki sırasıyla:
-   - `settings.lateConfessionOpen` (veri): "geç itiraf" açıkça hatayı sonradan söylemenin ölçüldüğünü söylüyor. **Yüksek.**
-   - olay türü `silence` (S4_MR1 süre dolunca): sessiz kalmanın izlendiğini söylüyor. **Yüksek.**
-   - görüntü kodunda geliştirici paneli işleyicisi: "Kanıtlar (Sahne 2 kuralları; güçler yer tutucu)", `trait`, `strength`, günlük indirmesinde `evidence` anahtarı. Panel kapalı ama kod pakette. **Orta** (çözüm: panel kodunu ayrı dosyaya alıp site paketinden çıkarmak).
+6. **Pakette ölçüm amacını ele veren adlar.** Yapılanlar: `trapAt/afterTrap` silindi; `lateConfessionOpen` → `s5DvAcik`, olay türü `silence` → `no_input` (npm test çıktısı birebir); geliştirici paneli (kanıtlar, `Rules`, `evidence`, F9) `view/2d/gelistirici.js`'te, site paketine girmiyor (denetim `Rules` 0, `evidence` 0). Kalanlar (onay bekliyor, değiştirilmedi), etki sırasıyla:
    - `opportunity`, `opportunity_shown`, `opportunityVisible` (merak nesneleri "fırsat"). **Orta.**
-   - `informed`, `informTarget`, `genInform` (etkilenen kişiyi bilgilendirme), `corrected` + `late`, `calibLate` (düzeltme ve geç düzeltme). **Orta.**
-   - `afterTransfer`, `transferredAt`, `TOUR_TRANSFER`, `burakTransferLine` (aktarma kısayolu). **Orta-düşük** (düğme adayın ekranında zaten var).
+   - `informed`, `informTarget`, `genInform`, `corrected` + `late`, `calibLate`. **Orta.**
+   - `afterTransfer`, `transferredAt`, `TOUR_TRANSFER`, `burakTransferLine`. **Orta-düşük.**
    - `firstSelectMs`, `procAt`, `a2cleared`, `msSinceAlarm`, `not_needed`, `hint_shown`, `timeskip`. **Düşük.**
-   - Not: olay türleri sunucuya giden günlüğün sözlüğü; tamamen gizlemek için nötr kodlar (ör. `e17`) gerekir, bu da rapor/kural tarafında sözlük ister.
-7. **512×288 çizim: önerim UYGULAMAK (512×288'e geçmek).** Karşılaştırma `docs/karar/res512/` (WebP, 0,8 MB; özgünler `cikti/res512/`): görünüm neredeyse aynı, çizilen piksel 9 kat az. Görünüş kararı Oğuzkan'ın; onay gelirse 1. maddeyle birlikte ölçülür.
+   - Not: olay türleri sunucuya giden günlüğün sözlüğü; tamamen gizlemek için nötr kodlar (ör. `e17`) gerekir.
+7. **512×288 çizim (karar bekliyor; çizim hızlandırmasına bu karardan önce başlanmaz): önerim UYGULAMAK (512×288'e geçmek).** Karşılaştırma `docs/karar/res512/` (WebP, 0,8 MB; özgünler `cikti/res512/`): görünüm neredeyse aynı, çizilen piksel 9 kat az. Görünüş kararı Oğuzkan'ın; onay gelirse 1. maddeyle birlikte ölçülür.
 8. Kapısı olup girilmeyen iki oda (hangi iki oda: Oğuzkan'a sorulacak).
 9. Cihazların "bir tık daha canlı" ışığı tüm odaya yayılsın mı: hücre ve koridorda önce/sonra karşılaştırması gösterilecek.
 10. Yemek odasını daha etkili kullanmak (rutinler, olaylar, sohbetler; ölçümü etkilemez, yalnız merak notu).
@@ -58,6 +55,7 @@ Son güncelleme: 2026-12-07 gece, ikinci oturum (Code: `a2Ms/a2Sonrasi` alanlar�
 - Çizim maliyetinin %60–75'i ön katman birleştirmesi (`World.drawFrontLit`): her çağrı 1536×864'lük tuvalleri kopyalıyor. Dar tuvalli sürüm denendi (2× hızlı, CPU yolunda piksel birebir), ama hızlandırılmış tuval yolunda karakter kenar ışığı ara sıra kayboldu; geri alındı. Ayrıntı `docs/ONERI_MOTOR_KURGU.md` §5. Ölçüm `npm run perf`, eşdeğerlik `python tools/perf_olc.py --esdeger`.
 - Görsel regresyon testi oyun döngüsünü durdurur ve `V.update`'i elle çağırır; görüntüye zamana bağlı yeni bir durum eklenirse (`_live` gibi) `tests/gorsel_regresyon.py` `SABITLE` içinde sıfırlanmalı, yoksa test yine kararsızlaşır.
 - Windows konsolu cp1254: Python testleri `sys.stdout.reconfigure(encoding='utf-8')` ya da `PYTHONIOENCODING=utf-8` ister (✓ işareti çökertiyordu).
-- Tek dosya yedek (`npm run build`) puanlama kurallarını ve F9'u içerir: yalnız İK içi, adaya verilmez.
+- Tek dosya yedek (`npm run build`) puanlama kurallarını ve F9 panelini (`view/2d/gelistirici.js`) içerir: yalnız İK içi, adaya verilmez. Site paketi (`--site`) ikisini de dışarıda bırakır (`PAKET_DISI`).
+- `tools/kurulum_bulut.sh` yalnız Linux içindir; Windows'ta `python3` Microsoft Store yer tutucusuna gider.
 - Proje artık `C:\Projeler\Sinyal-09`'da (OneDrive dışı).
 - Windows'ta Python `python` komutuyla çağrılır (`python3` olmayabilir).
