@@ -61,6 +61,25 @@
     "cross": [
      8
     ]
+   },
+   "gorunum": {
+    "h": 48,
+    "xs": 0.96,
+    "yumusak": true,
+    "sac": [
+     34,
+     28,
+     40
+    ]
+   },
+   "animFps": {
+    "walk": 9,
+    "work": 6,
+    "talk": 7,
+    "idle": 2.2,
+    "hold": 2.2,
+    "point": 2.2,
+    "cross": 2.2
    }
   },
   "hasan": {
@@ -106,6 +125,21 @@
     "cross": [
      8
     ]
+   },
+   "gorunum": {
+    "h": 48,
+    "xs": 1.18,
+    "yumusak": true,
+    "bas": "hasan_bere"
+   },
+   "animFps": {
+    "walk": 9,
+    "work": 6,
+    "talk": 7,
+    "idle": 2.2,
+    "hold": 2.2,
+    "point": 2.2,
+    "cross": 2.2
    }
   },
   "burak": {
@@ -154,6 +188,20 @@
     "sleep": [
      16
     ]
+   },
+   "gorunum": {
+    "h": 54,
+    "xs": 0.9
+   },
+   "animFps": {
+    "walk": 9,
+    "work": 6,
+    "talk": 7,
+    "idle": 2.2,
+    "hold": 2.2,
+    "point": 2.2,
+    "cross": 2.2,
+    "sleep": 2.2
    }
   },
   "selin": {
@@ -199,6 +247,24 @@
     "cross": [
      8
     ]
+   },
+   "gorunum": {
+    "h": 51,
+    "xs": 0.94,
+    "sac": [
+     150,
+     72,
+     40
+    ]
+   },
+   "animFps": {
+    "walk": 9,
+    "work": 6,
+    "talk": 7,
+    "idle": 2.2,
+    "hold": 2.2,
+    "point": 2.2,
+    "cross": 2.2
    }
   },
   "player": {
@@ -244,7 +310,27 @@
     "cross": [
      8
     ]
+   },
+   "gorunum": {
+    "h": 52,
+    "xs": 1
+   },
+   "animFps": {
+    "walk": 9,
+    "work": 6,
+    "talk": 7,
+    "idle": 2.2,
+    "hold": 2.2,
+    "point": 2.2,
+    "cross": 2.2
    }
   }
+ },
+ "_aciklama": {
+  "karakterler": "Her karakter: şerit (assets/gorseller/<ad>.webp) yan yana frames kare, her biri w×h px; pivotX ayak noktası.",
+  "anims": "animasyon adı → şeritteki kare sırası. Kare eklemek/değiştirmek: diziyi düzenle (kod gerekmez). Kare tekrar edilebilir (yavaş nefes için).",
+  "animFps": "animasyon başına kare/sn (yoksa walk 9, work 6, talk 7, diğerleri 2,2).",
+  "gorunum": "h: oyunda ayaktan saça birim boy; xs: yatay ölçek; yumusak: ortanca piksel seçimi; sac: saç rengi [r,g,b]; bas: baş onarımı (characters.js S9.BAS_ONARIM); ikincil: atkı/saç ikincil hareketi ayarı.",
+  "yenile": "Yeni Gemini sayfasından: npm run karakter -- <ad> <yurume.png> <poz.png> [--anahtar #FF00FF]"
  }
 }

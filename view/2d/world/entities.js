@@ -8,7 +8,7 @@
 
   function Actor(id, x, y, strip) {
     const M = S9.SPRITE_META[id], // karakter şeridi (assets/sprite_meta.json)
-      look = (S9.LOOK && S9.LOOK[id]) || {}; // karaktere özel boy ve renk ayarı (characters.js)
+      look = S9.lookOf(id); // karaktere özel boy ve renk ayarı (sprite_meta.json → gorunum)
     this.id = id;
     this.sprite = new S9.ImageSprites(S9.IMG[id], M, look.h || M.heightU, look);
     this.x = x;
@@ -218,7 +218,13 @@
       if (this.view === 'back') this.view = 'side';
       if (player && Math.abs(player.x - this.x) > 2) this.face = player.x > this.x ? 1 : -1;
       const ra = this.restAnim;
-      this.anim = this.speaking ? (ra === 'point' ? 'point' : 'talk') : ra === 'cross' || ra === 'hold' ? ra : 'idle';
+      this.anim = this.speaking
+        ? ra === 'point'
+          ? 'point'
+          : 'talk'
+        : ra === 'cross' || ra === 'hold'
+          ? ra
+          : 'idle';
       return;
     }
     if (!this.cur) {

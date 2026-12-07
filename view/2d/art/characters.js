@@ -4,7 +4,7 @@
 
   // draw(g, anim, t, x, y, faceLeft, fps)
   // meta: { frames, w, h, pivotX, fps, anims: { walk: [..], idle: [..] } }, heightU: ayaktan saça oyun birimi boyu.
-  // look: karaktere özel ayar (S9.LOOK): h boy, xs yatay ölçek, soft yumuşak küçültme, hair saç rengi, head baş onarımı.
+  // look: karaktere özel ayar (S9.lookOf, veriden): h boy, xs yatay ölçek, soft yumuşak küçültme, hair saç rengi, head baş onarımı.
   // Kareler çizilirken oyun ızgarasına indirilir (1 piksel = 1 birim) ve ince koyu kontur alır: oda ve kodla
   // çizilen karakterlerle aynı piksel boyunda durur. Her boy için bir kez hazırlanıp saklanır.
   S9.ImageSprites = function (img, meta, heightU, look) {
@@ -23,68 +23,78 @@
     return (this._src = c.ctx.getImageData(0, 0, c.w, c.h));
   };
 
-  // Karakter ayarları. Aynı kaynaktan türetilen karakterler "kardeş" görünmesin diye boy, en ve renkle ayrışır
-  // (GORSEL_TEKNIKLER §13). h: ayaktan saça birim boy; xs: yatay ölçek (1 = şeritteki en).
-  S9.LOOK = {
-    player: { h: 52, xs: 1 },
-    burak: { h: 54, xs: 0.9 }, // uzun ve ince
-    selin: { h: 51, xs: 0.94, hair: [150, 72, 40] }, // kızıl kahve saç
-    elif: { h: 48, xs: 0.96, soft: true, hair: [34, 28, 40] }, // koyu saç
-    hasan: {
-      h: 48,
-      xs: 1.18, // kısa ve geniş omuzlu (yaşlı usta)
-      soft: true,
-      // baş onarımı: küçültmeden sonra başı elle yeniden boyar (kırmızı örgü bere, gri saç, ak sakal).
-      // d: piksel verisi, op: dolu piksel maskesi, W×H: kare boyu. Karakter sağa bakar: yüz sağ kenarda.
-      head: (d, op, W, H) => {
-        const rowHas = (y) => {
-          for (let x = 0; x < W; x++) if (op[y * W + x]) return true;
-          return false;
-        };
-        let top = 0; // başın tepesi: ilk dolu satır
-        while (top < H && !rowHas(top)) top++;
-        let face = 0; // yüzün ön kenarı: göz hizasındaki (tepeden 6-8 satır) en sağ dolu piksel
-        for (let y = top + 6; y <= top + 8; y++) for (let x = 0; x < W; x++) if (op[y * W + x] && x > face) face = x;
-        const paint = (x, y, c) => {
-          const i = y * W + x;
-          if (!op[i]) return;
-          d[i * 4] = c[0];
-          d[i * 4 + 1] = c[1];
-          d[i * 4 + 2] = c[2];
-          d[i * 4 + 3] = 255;
-        };
-        const BERE = [170, 64, 58],
-          BERE_KOYU = [124, 42, 46],
-          BERE_ACIK = [204, 96, 84];
-        for (let y = top; y <= top + 12; y++)
-          for (let x = 0; x < W; x++) {
-            if (!op[y * W + x]) continue;
-            const r = y - top, // tepeden satır
-              f = face - x; // yüz kenarından içeri uzaklık
-            if (r <= 3) paint(x, y, r === 0 ? BERE_ACIK : (x + r) % 3 === 0 ? BERE_KOYU : BERE); // örgü bere
-            else if (r === 4) paint(x, y, [200, 88, 78]); // bere kıvrımı
-            else if (r <= 7) {
-              // yüz: göz, kaş, burun ucu, ten · yanda bere gölgesi ve gri saç
-              if (f <= 3)
-                paint(
-                  x,
-                  y,
-                  r === 6 && f === 1
-                    ? [36, 28, 32]
-                    : r === 5 && f >= 1
-                      ? [150, 152, 160]
-                      : f === 0
-                        ? [214, 160, 126]
-                        : [188, 138, 106],
-                );
-              else if (f <= 9) paint(x, y, r === 5 ? BERE_KOYU : [150, 152, 162]);
-            } else if (r <= 11) {
-              // ak sakal (çene altı daha koyu) · yanda gri favori
-              if (f <= 5) paint(x, y, r >= 10 ? [168, 170, 182] : f <= 1 ? [238, 238, 242] : [216, 218, 226]);
-              else if (f <= 9 && r <= 9) paint(x, y, [140, 142, 152]);
-            }
+  // Karakter görünüm ayarları veridedir: assets/sprite_meta.json → karakterler.<ad>.gorunum
+  //   h: ayaktan saça birim boy, xs: yatay ölçek (1 = şeritteki en), yumusak: ortanca piksel seçimi,
+  //   sac: saç rengi [r,g,b], bas: baş onarımının adı (aşağıdaki S9.BAS_ONARIM).
+  // Aynı kaynaktan türetilen karakterler "kardeş" görünmesin diye boy, en ve renkle ayrışır (GORSEL_TEKNIKLER §13).
+  // S9.lookOf(id): eski LOOK biçimine çevirir (h, xs, soft, hair, head).
+  S9.lookOf = function (id) {
+    const M = S9.SPRITE_META[id] || {},
+      G = M.gorunum || {};
+    return {
+      h: G.h,
+      xs: G.xs,
+      soft: !!G.yumusak,
+      hair: G.sac,
+      head: G.bas && S9.BAS_ONARIM[G.bas],
+      ikincil: G.ikincil,
+    };
+  };
+  // Baş onarımları: küçültmeden sonra başı elle yeniden boyar. d: piksel verisi, op: dolu piksel maskesi,
+  // W×H: kare boyu. Karakter şeritte sağa bakar: yüz sağ kenarda.
+  S9.BAS_ONARIM = {
+    // Hasan (yaşlı usta): kırmızı örgü bere, gri saç, ak sakal
+    hasan_bere: (d, op, W, H) => {
+      const rowHas = (y) => {
+        for (let x = 0; x < W; x++) if (op[y * W + x]) return true;
+        return false;
+      };
+      let top = 0; // başın tepesi: ilk dolu satır
+      while (top < H && !rowHas(top)) top++;
+      let face = 0; // yüzün ön kenarı: göz hizasındaki (tepeden 6-8 satır) en sağ dolu piksel
+      for (let y = top + 6; y <= top + 8; y++)
+        for (let x = 0; x < W; x++) if (op[y * W + x] && x > face) face = x;
+      const paint = (x, y, c) => {
+        const i = y * W + x;
+        if (!op[i]) return;
+        d[i * 4] = c[0];
+        d[i * 4 + 1] = c[1];
+        d[i * 4 + 2] = c[2];
+        d[i * 4 + 3] = 255;
+      };
+      const BERE = [170, 64, 58],
+        BERE_KOYU = [124, 42, 46],
+        BERE_ACIK = [204, 96, 84];
+      for (let y = top; y <= top + 12; y++)
+        for (let x = 0; x < W; x++) {
+          if (!op[y * W + x]) continue;
+          const r = y - top, // tepeden satır
+            f = face - x; // yüz kenarından içeri uzaklık
+          if (r <= 3)
+            paint(x, y, r === 0 ? BERE_ACIK : (x + r) % 3 === 0 ? BERE_KOYU : BERE); // örgü bere
+          else if (r === 4)
+            paint(x, y, [200, 88, 78]); // bere kıvrımı
+          else if (r <= 7) {
+            // yüz: göz, kaş, burun ucu, ten · yanda bere gölgesi ve gri saç
+            if (f <= 3)
+              paint(
+                x,
+                y,
+                r === 6 && f === 1
+                  ? [36, 28, 32]
+                  : r === 5 && f >= 1
+                    ? [150, 152, 160]
+                    : f === 0
+                      ? [214, 160, 126]
+                      : [188, 138, 106],
+              );
+            else if (f <= 9) paint(x, y, r === 5 ? BERE_KOYU : [150, 152, 162]);
+          } else if (r <= 11) {
+            // ak sakal (çene altı daha koyu) · yanda gri favori
+            if (f <= 5) paint(x, y, r >= 10 ? [168, 170, 182] : f <= 1 ? [238, 238, 242] : [216, 218, 226]);
+            else if (f <= 9 && r <= 9) paint(x, y, [140, 142, 152]);
           }
-      },
+        }
     },
   };
 
@@ -247,10 +257,16 @@
     };
     return (this.cache[key] = { c: c.c, px: px + 1, h: hpx + 1, rimR: rim(1), rimL: rim(-1), tint: {} });
   };
+  // animasyon hızı: sprite_meta.json animFps; yoksa eski varsayılanlar (yürüme şeridin fps'i, iş 6, konuşma 7, duruş 2,2)
+  S9.ImageSprites.prototype.fpsOf = function (anim, fps) {
+    const F = this.meta.animFps;
+    if (F && F[anim] != null) return F[anim];
+    return anim === 'walk' ? this.meta.fps || 9 : fps || 8;
+  };
   // o anki kare ve dönüşümden ekran yerleşimi (ölçek g'nin dönüşümünden okunur: derinlik + oda ölçeği)
   S9.ImageSprites.prototype.place = function (g, anim, t, fps) {
     const A = this.anims[anim] || this.anims.idle,
-      fi = A[Math.floor(t * (anim === 'walk' ? this.meta.fps || 9 : fps || 8)) % A.length],
+      fi = A[Math.floor(t * this.fpsOf(anim, fps)) % A.length],
       tr = g.getTransform(),
       sc = Math.hypot(tr.a, tr.b) / S9.RES;
     return {
