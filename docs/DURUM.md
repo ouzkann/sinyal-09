@@ -22,7 +22,7 @@ Son güncelleme: 2026-12-07, beşinci oturum (Code: **görsel iyileştirme turu*
 - Yeniden adlandırılanlar: `tools/varlik/` → `tools/gorsel/`, `popo*.py` → `sirt_kesigi_{1_kenar,2_zarf,3_kalca}.py`, `tests/basliksiz.js` → `tests/mantik_tum_gece.js`, `tests/gece_oynanis.py` → `tests/tarayici_tum_gece.py`.
 
 ## Sıradaki (öncelik sırasıyla; Oğuzkan'ın 2026-12-07 kararlarıyla)
-0. **Arayüz/diyalog kutusu: öneri onay bekliyor** (maket `docs/karar/gorsel_tur/8_arayuz_maket_once_sonra.webp`, rapor 2026-12-07). Onaydan önce arayüze dokunulmadı. Gemini yeşil perde sayfaları gelince: `npm run karakter -- <ad> y.png p.png --deneme` → tezgah → onaylanırsa `--deneme`siz.
+0. **Arayüz/diyalog kutusu: öneri onay bekliyor** (maket `docs/karar/gorsel_tur/8_arayuz_maket_once_sonra.webp`, rapor 2026-12-07). Onaydan önce arayüze dokunulmadı. Elimizdeki Gemini/ChatGPT sayfalarıyla devam (yeni üretim yok, 2026-12-07): `npm run karakter -- <ad> y.png p.png --deneme` → tezgah → onaylanırsa `--deneme`siz. Perde ayıklama artık uzaklıkla, kapalı delik dolgusu hatta (`npm run test:dolgu`). Bozuk kareler (Aday poz hayaleti, el çevresinde yeşil çerçeve, panel pişmiş çalışma kareleri, yürümede kalan bacaklar) için onarım tarifi Oğuzkan'dan bekleniyor.
 1. **Çizim hızlandırmasını yeniden dene** (görsel regresyon artık kararlı): ön katmanı karede bir kez kur ya da dar tuval; GPU'lu pencereli Chromium dahil önce/sonra ms/kare (`npm run perf`, `--pencere`), `python tools/perf_olc.py --esdeger`, görsel regresyon %0. Ayrıntı `docs/ONERI_MOTOR_KURGU.md` §5.
 2. **Test zamanlama yardımcısı + kritik olay sırası denetimi** (onaylı, `docs/TEST_ZAMANLAMA.md`). `C:/Projeler/olcum/karsilastir.py` → `tools/` altına alınacak.
 3. **Kayıt/devam: uygulandı (2026-12-07).** `docs/TASARIM_KAYIT_DEVAM.md`. Açık kalanlar: sunucu gelince günce/olaylar sunucuya da yazılsın (şimdi yalnız `localStorage`; aday tarayıcı verisini silerse baştan başlayabilir, sunucu oturumu gelene kadar engellenemez); "İK'ya bildirildi" ve "kayıt kapalı" metinleri yer tutucu (Oğuzkan onayı); her yenilemede kapanan sayfa bir `tab_hidden` yazıyor (eşi `tab_visible` yok, ardından `sayfa_yenilendi` geliyor).
@@ -49,6 +49,7 @@ Son güncelleme: 2026-12-07, beşinci oturum (Code: **görsel iyileştirme turu*
 - KVKK: aydınlatma metni, hukuk teyidi.
 
 ## Bilinen tuzaklar
+- Perde ayıklamada `kareler.py`'nin varsayılanı hâlâ eski `oran` kuralı (eski çıktılar birebir aynı kalsın diye); `npm run karakter` ise `uzaklik` kullanır. Elle `kareler.py` çalıştırırken `--yontem uzaklik` ver.
 - Karakter görünümü (`gorunum`, `animFps`) `assets/sprite_meta.json`'da; değiştirince `npm run gom` (oyun `images.js`'ten okur, unutulursa değişiklik görünmez).
 - Canlılık durumu (`S9.Canli` zerreleri, karakterlerde `_cn*`) görsel regresyonda `SABITLE` içinde sıfırlanıyor; yeni zamana bağlı görüntü durumu eklenirse oraya da eklenmeli.
 - Bulut makinesinde (GPU yok) kare süresi tabanı 40–55 ms; `canli_olc.py` sonuçları ±5 ms gürültülü, efekt farkı çoğu sahnede gürültü içinde.

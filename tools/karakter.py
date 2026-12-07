@@ -6,6 +6,11 @@
 
 Seçenekler
   --anahtar #00FF00   zemin (perde) rengi. Varsayılan yeşil; yeşil giysili karakterde (Burak) #FF00FF
+  --yontem uzaklik    perde ayıklama: uzaklik (varsayılan; perde rengine RGB uzaklığı, limon ceketi korur)
+                      ya da oran (eski yeşil kuralı)
+  --esik 80           uzaklık eşiği
+  --delik-yok         perde sonrası kapalı delik doldurmayı (tools/gorsel/dolgu.py) kapatır
+  --tum-delikler      temiz perde görünen kapalı açıklıkları da (bacak arası) doldur
   --deneme            oyuna dokunmaz: yalnız tezgahta (tools/karakter_tezgahi.html) önizleme için
                       cikti/karakter/onizleme.js yazar
   --yurume-kare N     yürüme sayfasında beklenen kare sayısı (varsayılan 8)
@@ -14,6 +19,10 @@ Seçenekler
 
 Adımlar (alttaki betikler: tools/gorsel/kareler.py, serit_birlestir.py, gorselleri_gom.py)
   1. kareler.py: perdeyi saydamlaştırır, kareleri ayırır, ayak tabanına hizalar (yürüme ve poz ayrı)
+  1b. dolgu.py: kapalı saydam delikleri (dış perdeye bağlı olmayan) komşu ortalamasıyla doldurur; kare
+     genişliği kareler.py'nin meta'sından. Kare başına doldurulan piksel yazılır; kare alanının %1'ini
+     aşan kare için UYARI (büyük ihtimalle bozuk kare). Dış siluet değişirse durur. İçinden temiz perde
+     görünen kapalı delik (botlar değince kapanan bacak arası) gerçek açıklıktır, doldurulmaz, sayısı yazılır.
   2. yürüme şeridi 480 px boya getirilir (bütün şeritler aynı boyda)
   3. serit_birlestir.py: yürüme + poz tek şerit, poz kareleri ayağa hizalı
   4. sprite_meta.json: kare sayısı aynıysa eski anims/animFps/gorunum korunur; değiştiyse varsayılan
@@ -48,6 +57,9 @@ def calistir(*a):
 def main():
     args = sys.argv[1:]
     anahtar = secenek(args, '--anahtar', '#00FF00')
+    yontem = secenek(args, '--yontem', 'uzaklik'); esik = secenek(args, '--esik', '80')
+    delik_yok = secenek(args, '--delik-yok', bayrak=True)
+    tum_delikler = secenek(args, '--tum-delikler', bayrak=True)
     deneme = secenek(args, '--deneme', bayrak=True)
     wk = int(secenek(args, '--yurume-kare', 8)); pk = int(secenek(args, '--poz-kare', 8))
     boy = secenek(args, '--boy')
@@ -60,9 +72,17 @@ def main():
 
     # 1-2. kareler
     for sayfa, on, n, ne in ((yurume, w_on, wk, 'yürüme'), (poz, p_on, pk, 'poz')):
-        cikti = calistir('kareler.py', sayfa, on, str(n), '--anahtar', anahtar)
-        satir = cikti.splitlines()[0]; print(f'{ne}: {satir}')
+        cikti = calistir('kareler.py', sayfa, on, str(n), '--anahtar', anahtar, '--yontem', yontem, '--esik', esik)
+        satir = [x for x in cikti.splitlines() if x.startswith('bulunan kare')][0]; print(f'{ne}: {satir}')
         if 'UYARI' in cikti: print(f'  UYARI: {ne} sayfasında {n} kare beklenirken başka sayıda bulundu (sayfayı kontrol et)')
+        if delik_yok: continue
+        d = json.loads(calistir('dolgu.py', on + '.png', on + '.png', '--meta', on + '.json', '--json',
+                                *(['--tum-delikler'] if tum_delikler else [])).splitlines()[-1])
+        print(f'  delik dolgusu: {sum(d["kareler"])} piksel, kare başına {d["kareler"]} (kare alanı {d["alan"]}), dış siluet farkı {d["siluet_farki"]}')
+        if sum(d['birakilan']): print(f'  temiz perde görünen kapalı açıklık (gerçek boşluk, doldurulmadı): kare başına {d["birakilan"]}')
+        for i, k in enumerate(d['kareler']):
+            if k > d['alan'] * 0.01:
+                print(f'  UYARI: {ne} karesi {i}: {k} piksel dolduruldu (alanın %{k / d["alan"] * 100:.1f}\'i, sınır %1). Kare büyük ihtimalle bozuk, incele: cikti/karakter/{ad}/{os.path.basename(on)}.png')
     wm = json.load(open(w_on + '.json'))
     k = STD_H / wm['h']
     if abs(k - 1) > 1e-3:
