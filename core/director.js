@@ -1013,7 +1013,7 @@
     await D.say('S4_MUR_1');
     const r = await D.choose('S4_MR1', { log: { msSinceAlarm: Core.now() - D.alarm.startedAt } });
     if (!r) {
-      Log.record('S4_MR1', 'silence', {});
+      Log.record('S4_MR1', 'no_input', {});
       if (DATA.settings.muratWaitLine) await D.sayAll(['S4_MUR_WAIT']);
     }
     ui('dialog', null);
@@ -1071,7 +1071,7 @@
       vars: { summary },
       log: { summary, truth, msSinceAlarm: Core.now() - D.alarm.startedAt },
     });
-    if (!r) Log.record('S4_MR2', 'silence', {});
+    if (!r) Log.record('S4_MR2', 'no_input', {});
   };
 
   S.murat3 = async function () {
@@ -1092,7 +1092,7 @@
     await D.say('S4_MUR_3');
     const truth = { pump: State.s.world.pump, valve: State.s.world.valve, elifPresent: !!F().elifPresent };
     const r = await D.choose('S4_MR3', { log: { truth, msSinceAlarm: Core.now() - D.alarm.startedAt } });
-    if (!r) Log.record('S4_MR3', 'silence', {});
+    if (!r) Log.record('S4_MR3', 'no_input', {});
     if (r === 'MR3b') S.alarmResolve('permit');
   };
 
@@ -1298,7 +1298,7 @@
     await Stage.direct({ type: 'goto', actor: 'selin', target: { actor: 'player', offset: 34 } });
     await Stage.direct({ type: 'engage', actor: 'selin' });
     await D.say('S5_SEL_1');
-    if (DATA.settings.lateConfessionOpen) {
+    if (DATA.settings.s5DvAcik) {
       await D.say('S5_SEL_Q');
       await D.choose('S5_DV', { log: { calibFixed: !!F().calibFixed, lateFix: !!F().calibLateFix } });
       await D.sayAll(['S5_SEL_R']);

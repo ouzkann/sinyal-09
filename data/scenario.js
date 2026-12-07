@@ -11,7 +11,7 @@
     settings: {
       choiceConfirmGuardMs: 700,
       noteMaxLength: 300,
-      lateConfessionOpen: true,
+      s5DvAcik: true,
       burakTransferLine: true,
       muratWaitLine: true,
     },
