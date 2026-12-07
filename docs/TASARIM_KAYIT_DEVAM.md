@@ -1,6 +1,6 @@
 # Tasarım: kayıt / devam (görev 5)
 
-Durum: **tasarım, onayını bekliyor.** Kod yazılmadı.
+Durum: **tasarım, onayını bekliyor.** Kod yazılmadı. Uygulama ayrıntısı en altta (2026-12-07).
 
 ## Hedef
 Sayfa yenilenince (ya da sekme kapanıp açılınca) aday birebir aynı yerden devam eder. Yapılmış seçimler yeniden sorulmaz, geri alınamaz. Yenileme günlüğe olay olarak yazılır.
@@ -41,3 +41,51 @@ Mantık zaten deterministik çalışabiliyor (mantık testi aynı kodu tarayıc�
 ## Sorular
 1. Yenileme sırasında sayaçlar dursun mu (önerim: evet, günlükte görünsün)?
 2. Geri yükleme başarısız olursa aday baştan başlayabilsin mi, yoksa "İK'ya bildirildi" ekranında mı kalsın (önerim: ikincisi)?
+
+---
+
+## Uygulama tasarımı (2026-12-07, danışman isteğiyle; onay bekliyor, kod yok)
+
+### Neyin sırası tutulmalı: director'daki zamanlı beklemeler
+Director'da düz `setTimeout` yok. Zamana bağlı her şey iki yoldan geçiyor:
+
+| Yol | Nerede | Sayı | Bugün nasıl çalışıyor |
+| --- | --- | --- | --- |
+| `Core.wait(ms)` | director 497 (`busy`), 597, 626, 634, 700, 778, 849, 977, 1110, 1112, 1297 | **11** | `runtime.js:10`: doğrudan `setTimeout(r, ms × timeScale)`. `Timers.manual`'dan bağımsız, sahte saat bunu görmüyor |
+| `Timers.add(id, ms)` | `choice:<qid>`, `genDecision` (+`shift`), `alarmCut`, `murat1Fallback`, `murat3`, `elif`, `murat2` | 7 kimlik | `manual` ise `advance` ile, değilse gerçek `setTimeout` |
+
+Yeniden oynatmada bunların **hiçbiri süreyle çözülmemeli, günce sırasıyla çözülmeli.** Yoksa yürüme süresi gibi cihaza bağlı farklar sırayı değiştirir (mantık testindeki 12 adımlık zincir sorununun aynısı).
+
+### `core/kayit.js` (yeni, mantık katmanı; görüntü bilmez)
+Üç çalışma kipi: `kapali` (bugünkü davranış), `kaydet`, `oynat`.
+
+- **`Core.wait` ve `Timers` sarılır.** Kod değişmez, runtime'da tek kanca: `Core.wait` her çağrıda artan bir numara (`w1, w2…`) alır.
+  - `kaydet`: bekleme bitince günceye `{k:'w', n}` yazılır.
+  - `oynat`: söz bekletilir, günce `{k:'w', n}`'ye gelince çözülür.
+  - `Timers` tetiklenmesi `{k:'z', id}` olarak aynı yöntemle kaydedilir. `cancel`/`shift` mantığın kendi kararı olduğu için kaydedilmez, oynatmada kendiliğinden aynı olur.
+- **Komutlar:** `Cmd.dispatch` → `{k:'c', cmd}`. Yürüme komutları (`moveTo/moveDir/stop`) hariç. `zones` ve `opportunityVisible` dahil (görüntüden gelseler de mantığın girdisi).
+- **Sahne yönergeleri:** `Stage.direct` sözünün çözülmesi `{k:'s', n}`. Oynatmada görüntü bağlı değil, sıra gelince çözülür.
+- **Saat:** her kayıt o anki mantık saatini taşır (`t`, oturum başından ms). Oynatmada `Timers.manual = true`, `Timers.t` her kayıttan önce o değere çekilir. Böylece `Core.now()` ile hesaplanan değerler (`latencyMs`, `msSinceAlarm`, `genDeadline`, `cutAt`) birebir aynı çıkar.
+- **Kayıtlar arasında:** oynatıcı her kayıttan sonra mikro görevlerin durulmasını bekler (`docs/TEST_ZAMANLAMA.md`'deki "durulana kadar bekle" yardımcısı; sihirli tur sayısı yok).
+- **Günlük:** oynatmada `Log.record` yazmaz, kayıtlı günlük olduğu gibi geri yüklenir. Denetim için oynatmanın üreteceği olaylar bellekte toplanır ve kayıtlıyla karşılaştırılır (`ts`/`t` hariç). Uyuşmazsa `geri_yukleme_basarisiz`.
+- **Canlıya geçiş:** günce bitince `Timers.manual = false`. Saat kayması `Core.now = Date.now() − fark` ile korunur (yenileme boşluğu sayaçlardan düşülmez, soru 1). Kurulu `Timers` kalan süreleriyle, bekleyen `Core.wait`'ler kalan süreleriyle gerçek `setTimeout`'a devredilir. Bunun için kayıtta beklemenin başlangıç saati de tutulur.
+- **Saklama:** `localStorage['sinyal09.gunce.<oturum>']`, her kayıtta ekleme. Sürüm özeti (`oyun.<özet>.js`) ve oturum kimliği başlıkta.
+
+### Mantık testi: "yenileme" yapan aday
+- Mevcut adaylardan biri (ör. `ornek_iyi`) **iki kez** koşulur:
+  - (a) düz,
+  - (b) `kaydet` kipinde; her N. kayıtta (N = 37, 113, 260… sahne başı, seçim açıkken, alarm ortası) günce kopyalanır, modüller `require.cache` temizlenerek **sıfırdan** yüklenir (yenilemenin aynısı), `oynat` ile günceden geri gelinir, aday kaldığı yerden sürer.
+- Beklenen: (b)'nin dökümü (olaylar, kanıtlar) (a) ile **birebir** aynı. Tek fark: yenileme başına bir `sayfa_yenilendi` olayı.
+- Ek denetim: oynatma sırasında **hiçbir `choice_presented`** üretilmemeli (seçimler yeniden sorulmuyor).
+- 720 kombinasyon taraması değişmez. Yenileme taraması ayrı, küçük: 3 yenileme noktası × 3 aday.
+
+### Görüntü (sonraki adım, `view/`)
+Oyuncu konumu (oda, x, şerit) ayrı anahtarda. Canlıya geçişte `State.s.actors`'tan yerleşim. Açık diyalog, seçim ya da panel `State.s.ui`'dan yeniden çizilir. Erişilebilirlik ayarları bugünkü gibi ayrı, güncede yok.
+
+### Riskler
+- **Yeni bir zamanlı bekleme** `Core.wait`/`Timers` dışından eklenirse (ör. doğrudan `setTimeout`), oynatma sırası bozulur. Önlem: `npm test` director/rules'ta doğrudan `setTimeout`/`setInterval` arar ve varsa düşer.
+- **Görüntüden mantığa dolaylı girdi** (ör. presenter'ın `Cmd.dispatch` dışında `State`'e yazması) güncede görünmez. Kural 1 bunu zaten yasaklıyor; test (b) yakalar.
+- `localStorage` dolu ya da kapalıysa (gizli pencere): kayıt yapılamaz. Oyun başlarken "yenileme korumasız" uyarısı ve günlüğe `kayit_yok`.
+
+### Onay gereken
+Bu tasarım + yukarıdaki iki soru (sayaç durması, başarısız geri yükleme). Onaylanınca sıra: `core/kayit.js` + mantık testi (b), sonra görüntü, sonra tarayıcı testi.
