@@ -318,6 +318,7 @@
     const ham = now - (V.last || now); V.last = now;
     const t0 = V.dev ? performance.now() : 0;
     let kayip = 0;
+    const is0 = performance.now();
     if (V.running) {
       const top = ham / 1000, n = Math.min(ALT_SINIR, Math.max(1, Math.ceil(top / ADIM - 1e-9)));
       const dt = Math.min(top / n, ADIM);
@@ -325,7 +326,7 @@
       for (let i = 0; i < n; i++) V.update(dt);
       V.lastDt = n * dt;   // render'daki yumuşak geçişler karenin toplam süresini kullanır
       V.render();
-      if (V.started) kareKaydet(ham, kayip);
+      if (V.started) kareKaydet(ham, kayip, performance.now() - is0);
     }
     // F9 kare süresi göstergesi (yalnız panel açıkken ölçülür)
     if (V.dev && V.running) { const K = V.kare || (V.kare = { aralik: [], cizim: [], i: 0 }); K.aralik[K.i] = ham; K.cizim[K.i] = performance.now() - t0; K.i = (K.i + 1) % 120; }
@@ -335,7 +336,8 @@
   // ---------------------------------------------------------------- cihaz ölçümü (günlüğe; puanlamaya girmez)
   // Sahne başına kare istatistiği: İK süre değerlerini cihaz yavaşlığını bilerek okusun.
   // Kişisel bilgi ve erişilebilirlik ayarı içermez. Sekme gizlenince sayaçlar durmaz, yalnız günlüğe yazılır.
-  const kareIst = { sahne: null, aralik: [], kayipMs: 0, sinirKare: 0, sinirYazildi: false };
+  // aralık: rAF arası (ekran yenilemesine, 16,7 ms'nin katlarına yuvarlanır); is: karenin kendi işi (update+render, yuvarlanmaz)
+  const kareIst = { sahne: null, aralik: [], is: [], kayipMs: 0, sinirKare: 0, sinirYazildi: false };
   const yuzdelik = (a, p) => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
   function kareOzet() {
     const K = kareIst, a = K.aralik;
@@ -343,17 +345,18 @@
     S9.EventLog.record(K.sahne, 'frame_stats', {
       sahne: K.sahne, kare: a.length,   // olayın sceneId'si yeni sahne olabilir (bir kare sonra yazılır); ölçülen sahne bu
       p50: +yuzdelik(a, 0.5).toFixed(1), p95: +yuzdelik(a, 0.95).toFixed(1), enUzun: +Math.max.apply(null, a).toFixed(0),
+      isP50: +yuzdelik(K.is, 0.5).toFixed(1), isP95: +yuzdelik(K.is, 0.95).toFixed(1),
       yavasOran: +(a.filter(v => v > ADIM * 1000).length / a.length).toFixed(3),   // alt adıma bölünen kareler (eskiden kırpılırdı)
       sinirKare: K.sinirKare, kayipMs: Math.round(K.kayipMs),                     // alt adım sınırını aşan kareler, yavaşlayan oyun süresi
     });
-    K.aralik = []; K.kayipMs = 0; K.sinirKare = 0; K.sinirYazildi = false;
+    K.aralik = []; K.is = []; K.kayipMs = 0; K.sinirKare = 0; K.sinirYazildi = false;
   }
-  function kareKaydet(ham, kayip) {
+  function kareKaydet(ham, kayip, isMs) {
     const K = kareIst, s = State.s;
     if (s.sceneId !== K.sahne) { kareOzet(); K.sahne = s.sceneId; }
     if (s.ui.ended) { if (K.sahne) { kareOzet(); K.sahne = null; } return; }
     if (V.atla) { V.atla = false; return; }   // sekme dönüşünün ilk karesi: ölçülmez
-    K.aralik.push(ham);
+    K.aralik.push(ham); K.is.push(isMs);
     if (kayip > 0) {
       K.kayipMs += kayip * 1000; K.sinirKare++;
       if (!K.sinirYazildi) { K.sinirYazildi = true; S9.EventLog.record(K.sahne, 'substep_cap', { kareMs: Math.round(ham), kayipMs: Math.round(kayip * 1000) }); }

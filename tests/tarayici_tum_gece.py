@@ -113,7 +113,7 @@ with sync_playwright() as p:
     wait_until(pg, "S9.State.s.flags.canLeave", 30000)
     act(pg, 'exit', 3200); pg.wait_for_timeout(800); shot(pg, 'kapanis')
     ev = S(pg, "S9.Rules ? S9.Rules.summarize(S9.Rules.evaluate(S9.EventLog.events)).map(s => s.trait + ' ' + s.score) : 'site paketi: puanlama yok (sunucuda)'")
-    res = S(pg, "({ kareIst: S9.EventLog.events.filter(e => e.kind === 'frame_stats').map(e => e.data.sahne + ' p95 ' + e.data.p95 + ' kayıp ' + e.data.kayipMs), sekme: S9.EventLog.events.filter(e => e.kind.startsWith('tab_')).map(e => e.kind), ended: S9.State.s.ui.ended, scene: S9.State.s.sceneId, clock: S9.State.clockStr(), errors: S9.EventLog.events.filter(e => e.kind === 'script_error').map(e => e.eventId + ': ' + e.data.message) })")
+    res = S(pg, "({ kareIst: S9.EventLog.events.filter(e => e.kind === 'frame_stats').map(e => e.data.sahne + ' p95 ' + e.data.p95 + ' iş p95 ' + e.data.isP95 + ' kayıp ' + e.data.kayipMs), sekme: S9.EventLog.events.filter(e => e.kind.startsWith('tab_')).map(e => e.kind), ended: S9.State.s.ui.ended, scene: S9.State.s.sceneId, clock: S9.State.clockStr(), errors: S9.EventLog.events.filter(e => e.kind === 'script_error').map(e => e.eventId + ': ' + e.data.message) })")
     print(json.dumps(res, ensure_ascii=False)); print(ev)
     print('sayfa hataları:', errs)
     b.close()

@@ -45,3 +45,6 @@ Sekme gizlenince sayaçları durdurmak ölçümü değiştirir (aday kasıtlı d
   | 600 ms | 4,2 | 33,9 (+ `substep_cap` olayı) |
 - Tarayıcı testi her sahnenin `frame_stats`'ını ve sahte sekme gizlemesinin iki olayını denetler.
 - Açık: İK raporunda "cihaz yavaştı" uyarısı (rapor sunucu işiyle birlikte).
+
+## Not: p95 = 66,7 ms (Linux, başsız Chrome)
+Zamanlayıcı yuvarlaması değil, gerçek yavaşlık; ama ekran yenilemesine göre basamaklı. rAF aralıkları 16,7 ms'nin katlarıdır (Windows başsız ölçüm: ilk 20 aralık vsync'in 1 ya da 2 katı). Karenin işi 28 ms ise aralık 33,3 ms, 50 ms'yi aşarsa 66,7 ms (4 vsync) olur. GPU'suz Linux'ta çizim daha yavaş, değer bu yüzden 66,7. Ayırmak için `frame_stats`'a karenin kendi iş süresi eklendi (`isP50`, `isP95`; yuvarlanmaz).

@@ -1,6 +1,6 @@
 # SİNYAL 09 · Durum
 
-Son güncelleme: 2026-12-07 gece (Code: bulut/Linux hazırlığı, `trapAt/afterTrap` → `a2Ms/a2Sonrasi`, res512 karar görselleri). Öncesi: görsel regresyon kararlı, site paketi puanlamasız, zaman adaleti. Code her oturum sonunda bu dosyayı günceller.
+Son güncelleme: 2026-12-07 gece, ikinci oturum (Code: `a2Ms/a2Sonrasi` alanları tamamen silindi, npm test çıktısı birebir; sızıntı denetimine trap/honesty/humility/measures; `frame_stats`'a iş süresi isP50/isP95; Linux iş akışı yeşil, görsel regresyon dört odada %0,000. **Kayıt/devam başlanmadı** (kullanım limiti). Tüm gece tarayıcı testi son presenter değişikliğinden sonra yeniden koşulmadı). Önceki: (Code: bulut/Linux hazırlığı, `trapAt/afterTrap` → `a2Ms/a2Sonrasi`, res512 karar görselleri). Öncesi: görsel regresyon kararlı, site paketi puanlamasız, zaman adaleti. Code her oturum sonunda bu dosyayı günceller.
 
 ## Şu an
 - **Sürüm:** "İlk gece" (`sinyal09-yeni-kurgu-0.3`). Yayın: claude.ai artifact "SİNYAL 09 · İlk gece", sürüm `1796468397-3e52` (= kayıp 30cfac9 commit'i).
@@ -27,7 +27,7 @@ Son güncelleme: 2026-12-07 gece (Code: bulut/Linux hazırlığı, `trapAt/after
 3. **Kayıt/devam** (onaylı: günce + yeniden oynatma, `docs/TASARIM_KAYIT_DEVAM.md`). Kararlar: yenilemede sayaçlar durur, `sayfa_yenilendi` günlükte ve raporda; `beforeunload` uyarısı; localStorage kapalıysa aday baştan uyarılır; geri yükleme başarısızsa "İK'ya bildirildi" ekranı, aday baştan başlayamaz.
 4. **Kurgu paketi** (onaylı, `docs/ONERI_MOTOR_KURGU.md` §4): sıra 1, 2, motor_test, 3. Kural tablosu hikâye kararını bekliyor.
 5. **Cloudflare Functions + D1 + ilk yayın.** İlk yayın yalnız Cloudflare Access korumalı (herkese açık pages.dev adresi bırakılmaz); F9/rules.js çıkarıldı, bu koşul sağlandı. Bekleyen: Oğuzkan'ın `npx wrangler login`'i, `npx wrangler d1 create sinyal09`. Sunucu işine dahil: puanlama (`rules.js` sunucuda), İK raporunda "cihaz yavaştı" uyarısı (`frame_stats`), İK'nın yeni oturum kodu verebilmesi.
-6. **Pakette ölçüm amacını ele veren adlar (onay bekliyor, değiştirilmedi).** `trapAt/afterTrap` → `a2Ms/a2Sonrasi` yapıldı (döküm birebir). Kalanlar, etki sırasıyla:
+6. **Pakette ölçüm amacını ele veren adlar (onay bekliyor, değiştirilmedi).** `trapAt/afterTrap` tamamen silindi (npm test çıktısı birebir). Kalanlar, etki sırasıyla:
    - `settings.lateConfessionOpen` (veri): "geç itiraf" açıkça hatayı sonradan söylemenin ölçüldüğünü söylüyor. **Yüksek.**
    - olay türü `silence` (S4_MR1 süre dolunca): sessiz kalmanın izlendiğini söylüyor. **Yüksek.**
    - görüntü kodunda geliştirici paneli işleyicisi: "Kanıtlar (Sahne 2 kuralları; güçler yer tutucu)", `trait`, `strength`, günlük indirmesinde `evidence` anahtarı. Panel kapalı ama kod pakette. **Orta** (çözüm: panel kodunu ayrı dosyaya alıp site paketinden çıkarmak).

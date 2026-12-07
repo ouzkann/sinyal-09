@@ -980,7 +980,6 @@
       startedAt: Core.now(),
       selects: [],
       firstSelectMs: null,
-      a2Ms: null,
       procAt: null,
       resolved: null,
       a2cleared: false,
@@ -1145,21 +1144,14 @@
         const ms = Core.now() - a.startedAt;
         a.selects.push(c.id);
         if (a.firstSelectMs == null) a.firstSelectMs = ms;
-        if (c.id === 'A2' && a.a2Ms == null) a.a2Ms = ms;
         Log.record('ALARM_' + c.id, 'alarm_select', { id: c.id, n: a.selects.length, msSinceAlarm: ms });
       } else if (act === 'openProcedure') {
         const ms = Core.now() - a.startedAt;
         if (a.procAt == null) {
           a.procAt = ms;
-          Log.record(AL().procedure.id, 'procedure_opened', {
-            msSinceAlarm: ms,
-            a2Sonrasi: a.a2Ms != null,
-          });
+          Log.record(AL().procedure.id, 'procedure_opened', { msSinceAlarm: ms });
         } else
-          Log.record(AL().procedure.id, 'procedure_reopened', {
-            msSinceAlarm: ms,
-            a2Sonrasi: a.a2Ms != null,
-          });
+          Log.record(AL().procedure.id, 'procedure_reopened', { msSinceAlarm: ms });
         a.showProc = true;
       } else if (act === 'closeProcedure') {
         a.showProc = false;
