@@ -13,7 +13,7 @@
     doorOpen: {},      // kapı kanadı açıklığı (0..1), kapı adına göre
     lockFlash: null,   // kilitli kapı denemesi: { door, at }
     settings: { reduced: false, tts: false, sound: true },
-    dev: !S9.DEV_YOK && /[?&]dev=1/.test(location.search),   // yayın paketinde (S9.DEV_YOK) panel hiç açılmaz
+    dev: false,        // geliştirici paneli: yalnız view/2d/gelistirici.js yüklüyse açılır
   };
 
   // ---------------------------------------------------------------- konum çözümleme
@@ -288,7 +288,7 @@
     V.running = true; V.started = false;
     requestAnimationFrame(V.loop);
     document.getElementById('btn-start').onclick = () => V.start();
-    if (V.dev) document.getElementById('dev').classList.remove('hidden');
+    if (V.dev && document.getElementById('dev')) document.getElementById('dev').classList.remove('hidden');
   };
 
   V.start = function () {
@@ -329,7 +329,7 @@
       if (V.started) kareKaydet(ham, kayip, performance.now() - is0);
     }
     // F9 kare süresi göstergesi (yalnız panel açıkken ölçülür)
-    if (V.dev && V.running) { const K = V.kare || (V.kare = { aralik: [], cizim: [], i: 0 }); K.aralik[K.i] = ham; K.cizim[K.i] = performance.now() - t0; K.i = (K.i + 1) % 120; }
+    if (V.dev && V.running && V.devKare) V.devKare(ham, performance.now() - t0);
     requestAnimationFrame(V.loop);
   };
 
@@ -416,7 +416,7 @@
     A.setBed('hum', 0.55);
     A.setBed('wind', R.outside ? 0.22 : 0.06);
     A.setBed('radio', R.id === 'vardiya' ? Math.max(0, 0.05 - Math.abs(pl.x - (R.x0 + 276)) / 6000) : 0);
-    if (V.dev && (W.t % 0.5 < dt)) V.renderDev();
+    if (V.dev && V.renderDev && (W.t % 0.5 < dt)) V.renderDev();
   };
 
   V.render = function () {
@@ -543,27 +543,8 @@
     return L;
   }
 
-  // ---------------------------------------------------------------- geliştirici paneli (adaya görünmez)
-  V.toggleDev = function () { if (S9.DEV_YOK) return; V.dev = !V.dev; document.getElementById('dev').classList.toggle('hidden', !V.dev); if (V.dev) V.renderDev(); };
-  // son 120 karenin aralığı (rAF arası) ve çizim süresi; 50 ms üstü kareler alt adıma bölünür,
-  // ALT_SINIR × 50 ms üstü kareler (≈2,5 FPS altı) yine kırpılır (oyun saati yavaşlar)
-  function karePanel() {
-    const K = V.kare; if (!K || !K.aralik.length) return '<h4>Kare süresi</h4><pre>ölçülüyor…</pre>';
-    const ort = K.aralik.reduce((s, v) => s + v, 0) / K.aralik.length;
-    const bol = K.aralik.filter(v => v > ADIM * 1000).length / K.aralik.length, kirp = K.aralik.filter(v => v > ALT_SINIR * ADIM * 1000).length / K.aralik.length;
-    return '<h4>Kare süresi (son ' + K.aralik.length + ')</h4><pre>' +
-      'FPS ' + (1000 / ort).toFixed(0) + '   aralık p50 ' + yuzdelik(K.aralik, 0.5).toFixed(1) + ' / p95 ' + yuzdelik(K.aralik, 0.95).toFixed(1) + ' ms\n' +
-      'çizim p50 ' + yuzdelik(K.cizim, 0.5).toFixed(1) + ' / p95 ' + yuzdelik(K.cizim, 0.95).toFixed(1) + ' ms\n' +
-      'alt adıma bölünen %' + (bol * 100).toFixed(0) + '   sınırı aşan %' + (kirp * 100).toFixed(0) +
-      (kirp > 0.1 ? '  ⚠ oyun saati yavaşlıyor' : '') + '</pre>';
-  }
-  V.renderDev = function () {
-    const d = document.getElementById('dev-body'); if (!d) return;
-    const s = State.s, ev = S9.EventLog.events, evid = S9.Rules ? S9.Rules.evaluate(ev) : [];
-    d.innerHTML = karePanel() + '<h4>Hikâye durumu</h4><pre>' + JSON.stringify({ sceneId: s.sceneId, clock: State.clockStr(), world: s.world, flags: s.flags, archive: s.archiveFound }, null, 1) + '</pre>' +
-      '<h4>Olay günlüğü (' + ev.length + ')</h4><pre class="ev">' + ev.slice(-14).map(e => e.seq + ' ' + e.sceneId + ' ' + e.kind + ' ' + e.eventId + ' ' + JSON.stringify(e.data)).join('\n') + '</pre>' +
-      '<h4>Kanıtlar (Sahne 2 kuralları; güçler yer tutucu)</h4><pre>' + evid.map(x => x.trait + ' ' + x.dir + ' ' + x.strength + (x.flag ? ' [' + x.flag + ']' : '') + ' ← ' + x.rule).join('\n') + '</pre>';
-  };
+  // geliştirici paneli (F9, ?dev=1): view/2d/gelistirici.js (site paketine girmez; yoksa panel yok)
+  V.KARE_SINIR = { ADIM, ALT_SINIR };
   S9.View = V;
   window.addEventListener('load', () => V.boot());
 })(window.S9);

@@ -45,11 +45,7 @@
           return;
         }
         if (!down) return;
-        if (e.code === 'F9') {
-          view.toggleDev();
-          e.preventDefault();
-          return;
-        }
+        if (e.code === 'F9') return;   // geliştirici paneli kendi dinleyicisinde (view/2d/gelistirici.js)
         if (State.s.ui.choice) {
           if (/^Digit[1-9]$/.test(e.code)) S9.UI.choiceKey(+e.code.slice(5));
           else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE') S9.UI.choiceKey('ok');

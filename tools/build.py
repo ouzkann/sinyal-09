@@ -13,7 +13,7 @@ tarayıcı güvenliğine takılır; yerelde denemek için: python -m http.server
 Site paketi adaya gider, puanlama bilgisi içermez (docs/PUANLAMA_SUNUCUDA.md):
   - core/rules.js pakete girmez (puanlama sunucuda çalışacak),
   - data/scenario.js'ten `measures` (sahnenin ölçtüğü özellikler) ve `trap` (tuzak alarm işareti) ayıklanır,
-  - geliştirici paneli (F9, ?dev=1) kapalıdır: S9.DEV_YOK = true, panel HTML'i çıkarılır,
+  - geliştirici paneli (F9, ?dev=1, kanıtlar, S9.Rules okuyan tek dosya) pakete girmez: view/2d/gelistirici.js, panel HTML'i çıkarılır,
   - derleme sonunda paket taranır: YASAK sözcüklerden biri geçerse derleme hata verir (yayın da durur).
 Tek dosya yedek (--kucult) bunları yapmaz: yalnız İK içi kullanım içindir, adaya verilmez.
 terser gerekir (npm i ya da TERSER=/yol/terser)."""
@@ -39,8 +39,8 @@ def kucult_html(out):
 
 
 # Site paketinde geçmemesi gereken sözcükler (puanlama/ölçüm sızıntısı). Büyük/küçük harf duyarsız.
-YASAK = ['dürüstlük', 'alçakgönüllülük', 'tuzak', 'trap', 'honesty', 'humility', 'measures']
-PAKET_DISI = {'core/rules.js'}
+YASAK = ['dürüstlük', 'alçakgönüllülük', 'tuzak', 'trap', 'honesty', 'humility', 'measures', 'Rules', 'evidence']
+PAKET_DISI = {'core/rules.js', 'view/2d/gelistirici.js'}
 
 
 def olcum_ayikla(body):
@@ -102,7 +102,7 @@ def site_derle():
     # images.js'in yerine: aynı S9.IMAGES / S9.SPRITE_META, ama data: yerine dosya adresi
     gorsel_js = ('window.S9 = window.S9 || {};\nS9.IMAGES = ' + json.dumps(adres, ensure_ascii=False) + ';\n'
                  'S9.SPRITE_META = ' + json.dumps(meta['karakterler'], ensure_ascii=False) + ';\n')
-    parcalar = ['window.S9 = window.S9 || {};\nS9.DEV_YOK = true;\n']   # geliştirici paneli yayında kapalı
+    parcalar = []
     for path in re.findall(SCRIPT, idx):
         if path in PAKET_DISI: continue
         body = gorsel_js if path.endswith('images.js') else open(os.path.join(root, path), encoding='utf-8').read()
