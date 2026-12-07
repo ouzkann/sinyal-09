@@ -6,7 +6,9 @@
 //   - kırpışma: arızalı floresanın ara sıra kısa, düzensiz sönüp yanması (yanıp sönme değil, tek seferlik)
 //   - yansıma: ıslak zeminde karakterlerin soluk ters görüntüsü
 //   - kenar ışığı: güçlü bir ışığa yakın karakterin o ışığa bakan kenarı aydınlanır
-// "Görsel efektleri azalt" ayarı açıksa titreme, kırpışma, toz ve buhar durur, kar yavaşlar.
+//   - ekran parıltısı: ekranlarda yavaş soluyan ışık ve ağır kayan tarama çizgisi (L.ekran)
+//   - hüzme tozu: pencereden zemine inen ışık hüzmesinde süzülen zerreler (L.huzme)
+// "Görsel efektleri azalt" ayarı açıksa titreme, kırpışma, toz, buhar, tarama ve hüzme tozu durur, kar yavaşlar.
 (function (S9) {
   'use strict';
   const L = (S9.Life = {});
@@ -15,7 +17,9 @@
   L.flicker = function (t, seed, depth) {
     if (S9.View && S9.View.vs && S9.View.vs.reduced) return 0.92;
     const n =
-      0.5 * Math.sin(t * 2.1 + seed) + 0.3 * Math.sin(t * 5.3 + seed * 2.7) + 0.2 * Math.sin(t * 11.7 + seed * 0.3);
+      0.5 * Math.sin(t * 2.1 + seed) +
+      0.3 * Math.sin(t * 5.3 + seed * 2.7) +
+      0.2 * Math.sin(t * 11.7 + seed * 0.3);
     const dip = Math.sin(t * 0.37 + seed * 5) > 0.985 ? 0.35 : 0;
     return S9.clamp(1 - depth * (0.5 + 0.5 * n) - dip, 0.4, 1);
   };
@@ -83,7 +87,12 @@
 
   const motes = [];
   for (let i = 0; i < 18; i++)
-    motes.push({ x: Math.random() * 2 - 1, y: Math.random(), ph: Math.random() * 6.28, s: 0.4 + Math.random() * 0.6 });
+    motes.push({
+      x: Math.random() * 2 - 1,
+      y: Math.random(),
+      ph: Math.random() * 6.28,
+      s: 0.4 + Math.random() * 0.6,
+    });
 
   // lamba konisi içinde (tepe: cx,cy; aşağı doğru genişler).
   // phase: aynı odada birden çok koni varsa zerreler aynı anda hareket etmesin; rgb: ışığın rengi
@@ -118,6 +127,66 @@
     }
   };
 
+  // Ekran parıltısı: ekranın üstünde çok yavaş soluyan ışık (5 sn) ve yukarıdan aşağı ağır kayan soluk bir
+  // tarama çizgisi (6 sn'de bir tur). Yanıp sönme yok. Işık durumuna göre (Mood.k('screen')) güçlenir.
+  // Görsel efektleri azalt: sabit, hareketsiz parıltı.
+  // bu turda eklenen oda efektleri (ekran parıltısı, hüzme tozu) tek düğmeyle kapanır: ?canli=0 ya da F9
+  L.yeni = !/[?&]canli=0\b/.test((window.location && window.location.search) || '');
+  L.ekran = function (g, t, x, y, w, h, rgb, st, seed) {
+    if (!L.yeni) return;
+    const k = S9.Mood.k('screen'),
+      red = st && st.reduced;
+    if (k < 0.05) return;
+    seed = seed || 0;
+    const a = (red ? 0.07 : 0.05 + 0.04 * (0.5 + 0.5 * Math.sin((2 * Math.PI * t) / 5 + seed))) * k;
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    g.fillStyle = 'rgba(' + rgb + ',' + a.toFixed(3) + ')';
+    g.fillRect(x, y, w, h);
+    g.fillStyle = 'rgba(' + rgb + ',' + (a * 0.4).toFixed(3) + ')'; // ekran kenarından taşan soluk hale
+    g.fillRect(x - 1, y - 1, w + 2, 1);
+    g.fillRect(x - 1, y + h, w + 2, 1);
+    g.fillRect(x - 1, y, 1, h);
+    g.fillRect(x + w, y, 1, h);
+    if (!red) {
+      const v = (t / 6 + seed * 0.13) % 1,
+        ly = y + Math.floor(v * h);
+      g.fillStyle = 'rgba(' + rgb + ',' + (0.12 * k * Math.sin(v * Math.PI)).toFixed(3) + ')';
+      g.fillRect(x, ly, w, 1);
+    }
+    g.restore();
+  };
+
+  // Işık hüzmesinde toz: pencereden zemine inen eğik hüzmenin içinde ağır süzülen zerreler.
+  // H: { x0, x1: hüzmenin üst kenarı (pencere altı), y0: üst, y1: zemin, kay: zeminde yatay kayma, n, rgb }
+  // Işık durumuna göre (pencere: Mood.k('window')) seyrekleşir; alarmda ve azaltılmışta yok.
+  const huzmeZerre = [];
+  for (let i = 0; i < 26; i++)
+    huzmeZerre.push({
+      u: Math.random(),
+      v: Math.random(),
+      ph: Math.random() * 6.28,
+      s: 0.5 + Math.random() * 0.5,
+    });
+  L.huzme = function (g, t, ox, H, st) {
+    if (!L.yeni) return;
+    if (st && st.reduced) return;
+    const k = S9.Mood.k(H.rol || 'window') * (S9.Mood.cur ? S9.Mood.cur.dust : 1);
+    if (k < 0.08) return;
+    const n = Math.min(huzmeZerre.length, H.n || 18);
+    for (let i = 0; i < n; i++) {
+      const z = huzmeZerre[i],
+        v = (z.v + t * 0.01 * z.s) % 1, // aşağı çok ağır
+        u = (z.u + Math.sin(t * 0.25 * z.s + z.ph) * 0.04 + 1) % 1,
+        y = H.y0 + v * (H.y1 - H.y0),
+        x = H.x0 + u * (H.x1 - H.x0) + v * H.kay,
+        a = 0.3 * k * Math.sin(v * Math.PI) * (0.55 + 0.45 * Math.sin(t * 0.9 + z.ph));
+      if (a <= 0.02) continue;
+      g.fillStyle = 'rgba(' + (H.rgb || '200,214,240') + ',' + a.toFixed(3) + ')';
+      g.fillRect(Math.round(ox + x), Math.round(y), 1, 1);
+    }
+  };
+
   // ıslak zemin: karakterleri ayak çizgisinden aşağı ters çevirip soluk çizer
   L.reflections = function (g, W, actors, camX) {
     const L0 = W.list[W.strip];
@@ -127,7 +196,12 @@
       if (ox > S9.W || ox + R.w < 0) continue;
       g.save();
       g.beginPath();
-      g.rect(Math.max(0, ox), R.wetFloor.y0, Math.min(S9.W, ox + R.w) - Math.max(0, ox), R.wetFloor.y1 - R.wetFloor.y0);
+      g.rect(
+        Math.max(0, ox),
+        R.wetFloor.y0,
+        Math.min(S9.W, ox + R.w) - Math.max(0, ox),
+        R.wetFloor.y1 - R.wetFloor.y0,
+      );
       g.clip();
       g.globalAlpha = 0.2;
       for (const a of actors) {
@@ -162,22 +236,30 @@
       if (!a.sprite || !a.sprite.drawRim) continue;
       const R = W.roomAt(a.x, a.strip);
       if (!R || !R.lights) continue;
-      let best = null,
-        bw = 0;
+      // en güçlü iki ışık: asıl kenar ışığı en güçlüsünden; karşı taraftaki ikincisi (canli.js kenar açıkken)
+      // daha soluk bir karşı kenar verir, karakter karanlık zeminden iki yanından da ayrılır
+      const aday = [];
       const chest = a.y - 40;
       for (const Lt of S9.Mood.rimLights(R)) {
         const lx = R.x0 + Lt.x,
           d = Math.hypot(lx - a.x, (Lt.y - chest) * 0.6);
         const w = (Lt.int || 1) * Math.max(0, 1 - d / (Lt.r * 0.9));
-        if (w > bw && Math.abs(lx - a.x) > 6) {
-          bw = w;
-          best = { x: lx, color: Lt.color, max: Lt.rimMax || 0.42 };
-        }
+        if (w > 0.02 && Math.abs(lx - a.x) > 6)
+          aday.push({ x: lx, color: Lt.color, max: Lt.rimMax || 0.42, w, alt: Lt.rimMin || 0 });
       }
-      if (!best || bw < 0.08) continue;
+      aday.sort((p, q) => q.w - p.w);
+      const best = aday[0];
+      if (!best || (best.w < 0.08 && !best.alt)) continue;
+      const yon = best.x > a.x ? 1 : -1;
       r.globalCompositeOperation = 'lighter';
-      a.drawRim(r, camX, best.x > a.x ? 1 : -1, best.color, S9.clamp(bw * 0.7, 0, best.max));
+      a.drawRim(r, camX, yon, best.color, S9.clamp(Math.max(best.w * 0.7, best.alt), 0, best.max));
       any = true;
+      const C = S9.Canli;
+      if (C && C.ayar.kenar) {
+        const karsi = aday.find((q) => (q.x > a.x ? 1 : -1) !== yon && q.w > 0.06);
+        if (karsi)
+          a.drawRim(r, camX, -yon, karsi.color, S9.clamp(karsi.w * 0.45, 0, Math.min(0.22, karsi.max)));
+      }
     }
     r.globalCompositeOperation = 'source-over';
     if (!any) return;

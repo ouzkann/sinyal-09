@@ -196,23 +196,23 @@
     }
     // durum lambası kutusu: lentonun üstünde, duvara yapışık; duvarla birlikte derinliğe doğru daralır
     const um = (D.U0 + D.U1) / 2;
+    // Lamba yanıp sönmez: kilit açılırken ve kapanırken amber yumuşak bir dalgayla (1,2 sn'de bir) koyulaşıp
+    // açılır; yanan lambanın halesi 4 sn'lik yavaş bir ışık dalgasıyla hafifçe soluklaşıp güçlenir.
+    // Görsel efektleri azalt: dalga yok, sabit.
     const s = door.state || 'idle',
-      blink = Math.floor(t * 6) % 2 === 0;
+      reduced = S9.View && S9.View.settings && S9.View.settings.reduced,
+      wave = reduced ? 1 : 0.5 - 0.5 * Math.cos((2 * Math.PI * t) / 1.2),
+      slow = reduced ? 1 : 0.82 + 0.18 * Math.sin((2 * Math.PI * t) / 4 + (door.x || 0) * 0.01);
     const lamp =
       s === 'locked'
         ? '#d8483a'
-        : s === 'unlock'
-          ? blink
-            ? '#ffb347'
-            : '#8a5a1c'
-          : s === 'closing'
-            ? blink
-              ? '#ffb347'
-              : '#8a5a1c'
-            : s === 'opening' || s === 'open'
-              ? '#56e08f'
-              : '#c48a2e';
-    const halo = s !== 'idle' && !(blink === false && (s === 'unlock' || s === 'closing'));
+        : s === 'unlock' || s === 'closing'
+          ? S9.mix('#8a5a1c', '#ffb347', 0.35 + 0.65 * wave)
+          : s === 'opening' || s === 'open'
+            ? '#56e08f'
+            : '#c48a2e';
+    const haloK = (s === 'unlock' || s === 'closing' ? 0.35 + 0.65 * wave : 1) * slow;
+    const halo = s !== 'idle';
     const hw = Math.min(0.22, (11 * 0.6) / Math.max(1, Math.abs(span))),
       la = um - hw,
       lb = um + hw;
@@ -225,9 +225,9 @@
         y1 = Math.round(D.y(D.DTOP - 6, u)),
         hh = y1 - y0;
       if (halo) {
-        g.globalAlpha = 0.16;
+        g.globalAlpha = 0.16 * haloK;
         p.rect(g, x, y0 - 3, 1, hh + 6, lamp);
-        g.globalAlpha = 0.22;
+        g.globalAlpha = 0.22 * haloK;
         p.rect(g, x, y0 - 1, 1, hh + 2, lamp);
         g.globalAlpha = 1;
       }
@@ -248,7 +248,7 @@
       for (let x = Math.min(xs2, xe); x < Math.max(xs2, xe); x++) {
         const u = (x + 0.5 - xb) / span,
           k = 1 - Math.abs((u - lb) / (hw * 1.6));
-        g.globalAlpha = 0.12 * S9.clamp(k, 0, 1);
+        g.globalAlpha = 0.12 * haloK * S9.clamp(k, 0, 1);
         p.rect(
           g,
           x,

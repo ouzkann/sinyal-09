@@ -59,7 +59,7 @@
     }
     g.translate(this.x - camX, this.y + (this.sink || 0));
     g.scale(s, mirror ? -s : s);
-    this.spr().draw(g, this.anim, this.t, 0, 0, this.face < 0, this.fps());
+    this.spr().draw(g, this.anim, this.t, 0, 0, this.face < 0, this.fps(), S9.Canli && S9.Canli.durum(this));
     g.restore();
   };
   // ıslak zemindeki yansıma: ayak çizgisinin altına ters çevrilmiş
@@ -73,7 +73,17 @@
     g.save();
     g.translate(this.x - camX, this.y);
     g.scale(s, s);
-    this.sprite.drawRim(g, this.anim, this.t, this.face < 0, this.fps(), side, color, alpha);
+    this.sprite.drawRim(
+      g,
+      this.anim,
+      this.t,
+      this.face < 0,
+      this.fps(),
+      side,
+      color,
+      alpha,
+      S9.Canli && S9.Canli.durum(this),
+    );
     g.restore();
   };
 

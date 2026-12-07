@@ -26,6 +26,9 @@ Staj adaylarının davranış örüntülerini ölçen, tarayıcıda açılan, ya
 | Görsel regresyon (4 oda, tohumlu, referans `tests/referans/`; bilerek değiştirince `--guncelle`) | `npm run test:gorsel` |
 | Erişilebilirlik (axe; HTML arayüz, rapor `cikti/erisilebilirlik.json`) | `npm run test:erisim` |
 | Görselleri göm | `npm run gom` |
+| Karakteri yeni yürüme + poz sayfasından yenile (perde rengi `--anahtar #FF00FF`, oyuna dokunmadan denemek `--deneme`) | `npm run karakter -- <ad> <yurume.png> <poz.png>` |
+| Karakter tezgahı (tüm animasyonlar, ışık açık/kapalı/alarm, 1× ve 3×) | `tools/karakter_tezgahi.html` dosyasını tarayıcıda aç |
+| Canlılık efektlerinin maliyeti (açık/kapalı, `--yavas 4` yavaş CPU) | `python tools/canli_olc.py` |
 | Web sitesi derlemesi (`cikti/site/`: ayrı webp + tek js; sunucudan açılır). Adaya giden paket: `rules.js` ve `measures`/`trap` yok, F9 kapalı; sonunda sızıntı denetimi ("dürüstlük", "alçakgönüllülük", "tuzak" 0 olmalı, yoksa derleme hata verir) | `npm run site` |
 | Tek dosya, çevrimdışı yedek (`cikti/sinyal09.html`, terser gerekir). **Yalnız İK içi, adaya verilmez:** puanlama kuralları ve F9 paneli içinde | `npm run build` |
 

@@ -70,7 +70,10 @@
      34,
      28,
      40
-    ]
+    ],
+    "ikincil": {
+     "sac": true
+    }
    },
    "animFps": {
     "walk": 9,
@@ -128,9 +131,14 @@
    },
    "gorunum": {
     "h": 48,
-    "xs": 1.18,
-    "yumusak": true,
-    "bas": "hasan_bere"
+    "xs": 1.12,
+    "bas": "hasan_bere",
+    "ton": {
+     "doy": 0.7,
+     "kontrast": 1.05,
+     "parl": 1.3,
+     "sicak": 8
+    }
    },
    "animFps": {
     "walk": 9,
@@ -255,7 +263,16 @@
      150,
      72,
      40
-    ]
+    ],
+    "ikincil": {
+     "atki": [
+      112,
+      128,
+      144
+     ],
+     "tol": 34,
+     "sac": true
+    }
    },
    "animFps": {
     "walk": 9,
@@ -313,7 +330,16 @@
    },
    "gorunum": {
     "h": 52,
-    "xs": 1
+    "xs": 1,
+    "ikincil": {
+     "atki": [
+      140,
+      40,
+      36
+     ],
+     "tol": 48,
+     "sac": true
+    }
    },
    "animFps": {
     "walk": 9,

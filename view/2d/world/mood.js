@@ -144,7 +144,14 @@
       const k = L.role ? M.k(L.role) : 1;
       if (k > 0.05) out.push(Object.assign({}, L, { int: (L.int || 1) * k }));
     }
-    if (c && c.red > 0.05) for (const E of R.emergency || []) out.push({ x: E.x, y: E.y, r: E.r || 260, color: '#c8343a', int: c.red * 0.8, rimMax: 0.35 });
+    // alarm: kırmızı kenar nabızla sıfıra inmez (rimMin), karakter kırmızı karanlıkta duvara gömülmez.
+    // Nabız aynı ağır 6 sn'lik dalga; yanıp sönme yok. canli.js kenar kapalıysa eski değerler.
+    const guclu = S9.Canli && S9.Canli.ayar.kenar;
+    if (c && c.emergency > 0.05 && (guclu || c.red > 0.05))
+      for (const E of R.emergency || [])
+        out.push(guclu
+          ? { x: E.x, y: E.y, r: E.r || 260, color: '#e0444a', int: c.emergency * (0.45 + 0.5 * c.pulse), rimMax: 0.55, rimMin: 0.3 * c.emergency }
+          : { x: E.x, y: E.y, r: E.r || 260, color: '#c8343a', int: c.red * 0.8, rimMax: 0.35 });
     return out;
   };
 })(window.S9);

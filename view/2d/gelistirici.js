@@ -53,6 +53,20 @@
     a.click();
   };
 
+  // canlılık düğmeleri (view/2d/world/canli.js, life.js): efektleri tek tek aç/kapat, maliyeti kare süresinden izle
+  window.addEventListener('load', () => {
+    const kutu = document.querySelector('#dev .dev-btns'); if (!kutu || !S9.Canli) return;
+    const d = document.createElement('div'); d.className = 'dev-canli';
+    const ekle = (ad, al, yaz) => {
+      const l = document.createElement('label'), c = document.createElement('input');
+      c.type = 'checkbox'; c.checked = al(); c.onchange = () => yaz(c.checked);
+      l.append(c, ' ' + ad); d.append(l, ' ');
+    };
+    for (const k of Object.keys(S9.Canli.ayar)) ekle(k, () => S9.Canli.ayar[k], (v) => { S9.Canli.ayar[k] = v; });
+    ekle('oda (ekran, hüzme)', () => S9.Life.yeni, (v) => { S9.Life.yeni = v; });
+    kutu.after(d);
+  });
+
   // F9: paneli aç/kapat (girdi modülü bu tuşu bilmez)
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'F9' || e.repeat) return;

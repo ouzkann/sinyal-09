@@ -1,7 +1,8 @@
 """Görsel regresyon: birkaç sabit sahnenin ekran görüntüsünü referansla karşılaştırır.
 Fikir game-qa skill'inden (opusgamelabs/game-creator), bizim tests/ yapısına uyarlandı: Vite ve ayrı sunucu yok.
 Tekrarlanabilirlik: oyun döngüsü durdurulur (V.running=false); her sahneden önce zamana bağlı tüm görüntü
-durumu sıfırlanır (W.t, Mood, kapı açıklığı V.reveal ve kapılar, hücre sıvısı _live/_lt, karakter saatleri),
+durumu sıfırlanır (W.t, Mood, kapı açıklığı V.reveal ve kapılar, hücre sıvısı _live/_lt, karakter saatleri,
+canlılık zerreleri ve _cn* sayaçları),
 Math.random yeniden tohumlanır, sonra sabit 1/60 sn adımla 180 kare V.update ve tek V.render. Böylece sayfanın
 açılışta kaç kare koştuğu (görsel yükleme süresi) sonucu etkilemez.
   python tests/gorsel_regresyon.py              → karşılaştır (fark varsa çıkış 1, fark görselleri cikti/regresyon/)
@@ -35,6 +36,8 @@ SABITLE = """([oda, x]) => {
   V.reveal = {}; V.lastDt = 0; V.lockFlash = null;
   for (const R of Object.values(W.rooms)) { delete R._live; delete R._lt; }
   for (const d of W.doors) Object.assign(d, { open: 0, vel: 0, want: 0, wait: 0, dust: 0, wasMoving: false, moving: false });
+  if (S9.Canli) S9.Canli.sifirla();   // karakter canlılığı: zerreler, izler ve karakter başı sayaçlar (view/2d/world/canli.js)
+  for (const a of [P].concat(V.npcs)) for (const k of Object.keys(a)) if (k.startsWith('_cn')) delete a[k];
   W.camX = P.x - S9.W / 2;
   for (let i = 0; i < 180; i++) V.update(1 / 60);
   V.render();

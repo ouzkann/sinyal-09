@@ -1,6 +1,6 @@
 # SİNYAL 09 · Durum
 
-Son güncelleme: 2026-12-07 gece, dördüncü oturum (Code: **kayıt/devam uygulandı**: `core/kayit.js` günce + sırayla yeniden oynatma, `view/2d/devam.js` sahneyi durumdan kurar; mantık testinde 3 aday × 3 yenileme, tarayıcı testinde 3 yenileme; baskı sahnesinde (S4) yenileme → o sahnenin kanıtları "güven düşük"; testlerde director/rules setTimeout taraması). Önceki: nötr adlar, geliştirici paneli ayrıldı, p95 notu, Access bütün site. Code her oturum sonunda bu dosyayı günceller.
+Son güncelleme: 2026-12-07, beşinci oturum (Code: **görsel iyileştirme turu**: karakter hattı veriden (`sprite_meta.json` gorunum/animFps/ton/ikincil), `npm run karakter`, karakter tezgahı, `view/2d/world/canli.js` karakter canlılığı, oda canlılığı (ekran parıltısı, hüzme tozu, kupa buharı), Usta'nın baş onarımı, alarmda karakter ayrımı; kapı lambası ve terminal imleci artık yanıp sönmüyor. Görseller `docs/karar/gorsel_tur/`. Önceki oturum: Code: **kayıt/devam uygulandı**: `core/kayit.js` günce + sırayla yeniden oynatma, `view/2d/devam.js` sahneyi durumdan kurar; mantık testinde 3 aday × 3 yenileme, tarayıcı testinde 3 yenileme; baskı sahnesinde (S4) yenileme → o sahnenin kanıtları "güven düşük"; testlerde director/rules setTimeout taraması). Önceki: nötr adlar, geliştirici paneli ayrıldı, p95 notu, Access bütün site. Code her oturum sonunda bu dosyayı günceller.
 
 ## Şu an
 - **Sürüm:** "İlk gece" (`sinyal09-yeni-kurgu-0.3`). Yayın: claude.ai artifact "SİNYAL 09 · İlk gece", sürüm `1796468397-3e52` (= kayıp 30cfac9 commit'i).
@@ -22,6 +22,7 @@ Son güncelleme: 2026-12-07 gece, dördüncü oturum (Code: **kayıt/devam uygul
 - Yeniden adlandırılanlar: `tools/varlik/` → `tools/gorsel/`, `popo*.py` → `sirt_kesigi_{1_kenar,2_zarf,3_kalca}.py`, `tests/basliksiz.js` → `tests/mantik_tum_gece.js`, `tests/gece_oynanis.py` → `tests/tarayici_tum_gece.py`.
 
 ## Sıradaki (öncelik sırasıyla; Oğuzkan'ın 2026-12-07 kararlarıyla)
+0. **Arayüz/diyalog kutusu: öneri onay bekliyor** (maket `docs/karar/gorsel_tur/8_arayuz_maket_once_sonra.webp`, rapor 2026-12-07). Onaydan önce arayüze dokunulmadı. Gemini yeşil perde sayfaları gelince: `npm run karakter -- <ad> y.png p.png --deneme` → tezgah → onaylanırsa `--deneme`siz.
 1. **Çizim hızlandırmasını yeniden dene** (görsel regresyon artık kararlı): ön katmanı karede bir kez kur ya da dar tuval; GPU'lu pencereli Chromium dahil önce/sonra ms/kare (`npm run perf`, `--pencere`), `python tools/perf_olc.py --esdeger`, görsel regresyon %0. Ayrıntı `docs/ONERI_MOTOR_KURGU.md` §5.
 2. **Test zamanlama yardımcısı + kritik olay sırası denetimi** (onaylı, `docs/TEST_ZAMANLAMA.md`). `C:/Projeler/olcum/karsilastir.py` → `tools/` altına alınacak.
 3. **Kayıt/devam: uygulandı (2026-12-07).** `docs/TASARIM_KAYIT_DEVAM.md`. Açık kalanlar: sunucu gelince günce/olaylar sunucuya da yazılsın (şimdi yalnız `localStorage`; aday tarayıcı verisini silerse baştan başlayabilir, sunucu oturumu gelene kadar engellenemez); "İK'ya bildirildi" ve "kayıt kapalı" metinleri yer tutucu (Oğuzkan onayı); her yenilemede kapanan sayfa bir `tab_hidden` yazıyor (eşi `tab_visible` yok, ardından `sayfa_yenilendi` geliyor).
@@ -48,6 +49,9 @@ Son güncelleme: 2026-12-07 gece, dördüncü oturum (Code: **kayıt/devam uygul
 - KVKK: aydınlatma metni, hukuk teyidi.
 
 ## Bilinen tuzaklar
+- Karakter görünümü (`gorunum`, `animFps`) `assets/sprite_meta.json`'da; değiştirince `npm run gom` (oyun `images.js`'ten okur, unutulursa değişiklik görünmez).
+- Canlılık durumu (`S9.Canli` zerreleri, karakterlerde `_cn*`) görsel regresyonda `SABITLE` içinde sıfırlanıyor; yeni zamana bağlı görüntü durumu eklenirse oraya da eklenmeli.
+- Bulut makinesinde (GPU yok) kare süresi tabanı 40–55 ms; `canli_olc.py` sonuçları ±5 ms gürültülü, efekt farkı çoğu sahnede gürültü içinde.
 - `index.html` modülleri sırayla yükler; yeni modül eklenince oraya da eklenmeli (`backs.js` eksik kalmıştı).
 - Tarayıcı testi odalara "ışınlanır" (`World.goRoom`); kapı yürüyüşünü ayrıca test etmiyor.
 - Yereldeki eski Codex V11 prototipi `arsiv/codex-v11` dalına arşivlendi (GitHub); main'e karışmadı.

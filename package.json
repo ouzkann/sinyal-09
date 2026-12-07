@@ -11,7 +11,8 @@
     "build": "python tools/build.py --kucult",
     "site": "python tools/build.py --site",
     "yayin": "python tools/build.py --site && npx wrangler pages deploy cikti/site --project-name sinyal-09",
-    "perf": "python tools/perf_olc.py chromium firefox webkit"
+    "perf": "python tools/perf_olc.py chromium firefox webkit",
+    "karakter": "python tools/karakter.py"
   },
   "devDependencies": {
     "axe-core": "^4.14.1",

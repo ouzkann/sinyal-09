@@ -13,6 +13,8 @@
   // görseldeki lambaların yerindedir. Arşiv terminali ve kahve makinesi geçici olarak kodla çizilir.
   R.vardiya = {
     name: 'Vardiya odası',
+    zemin: 'islak', // adım zerresi ve iz (canli.js)
+    soguk: 0.35, // nefes buharı olasılığı: büyük soğuk camlar
     w: 512,
     ambient: '#7c88a2',
     outside: true,
@@ -94,9 +96,15 @@
         const len = 4 + ((l * 7 + Math.floor(t * 0.8)) % 15);
         p.rect(g, ox + 105, 145 + l * 2, len, 1, l === 5 ? '#7fd0a4' : '#3f8f68');
       }
-      if (t % 1.1 < 0.55) p.rect(g, ox + 105 + 4 + (Math.floor(t * 0.8) % 15), 155, 2, 1, '#bff5d6');
+      // imleç: yanıp sönmez, 2,2 sn'de bir yumuşakça soluklaşıp belirir (azaltılmışta sabit)
+      g.save();
+      g.globalAlpha = st && st.reduced ? 0.8 : 0.35 + 0.65 * (0.5 + 0.5 * Math.cos((2 * Math.PI * t) / 2.2));
+      p.rect(g, ox + 105 + 4 + (Math.floor(t * 0.8) % 15), 155, 2, 1, '#bff5d6');
+      g.restore();
+      S9.Life.ekran(g, t, ox + 101, 141, 27, 19, '118,210,171', st, 0.4); // terminal ekranı parıltısı
       S9.Life.snow(g, this, t, ox, st);
       S9.Life.dust(g, t, ox + 228, 106, st);
+      S9.Life.huzme(g, t, ox, { x0: 24, x1: 186, y0: 132, y1: 206, kay: 34, n: 22, rgb: '196,212,240' }, st); // pencere hüzmesi
     },
     dynLights(st, t) {
       const M = S9.Mood,
@@ -222,6 +230,7 @@
   // hücreler 206 / 256 / 306 · konsol 300–340 · valf kolu 370,135 · raf 390–445 · saat 416,83 · sağ kapı 462–505.
   R.hucre = {
     name: 'Hücre odası',
+    zemin: 'toz',
     w: 512,
     ambient: '#7c88a2',
     image: 'hucre',
@@ -290,6 +299,8 @@
         blink = S9.Mood.k('lamp') > 0.3 ? S9.Life.blink(t, 2, 11, st) : 1; // floresan kırpışması
       S9.Life.blinkDim(g, ox, 512, blink, 0.28);
       S9.Life.dust(g, t, ox + 256, 30, st, 1, '200,240,235');
+      S9.Life.ekran(g, t, ox + 309, 144, 21, 12, '118,210,171', st, 1.7); // konsol ekranı
+      S9.Life.ekran(g, t, ox + 13, 129, 21, 20, '150,184,208', st, 3.1); // sayaç tableti
       // hücre iç ışığı: çok yavaş dalgalanma (12 sn, ±%4); alarmda kısılır
       const ci = M ? M.cellInt : 1,
         breathe = reduced ? 0 : 0.04 * Math.sin((t * 2 * Math.PI) / 12),
@@ -490,6 +501,8 @@
   // odasına inen merdiven boşluğu (merdiven modellenmez: GORSEL_TEKNIKLER §13), solda soğuk kapı.
   R.koridor = {
     name: 'Koridor',
+    zemin: 'kar', // soğuk kapıdan taşınan kar
+    soguk: 0.9,
     w: 512,
     ambient: '#7c88a2',
     image: 'koridor',
@@ -584,6 +597,7 @@
   // çizgisinin gerisine yürüyebilir (inner). Hasan'ın çayı: çaydanlıktan buhar yükselir.
   R.yemek = {
     name: 'Yemek odası',
+    zemin: 'ahsap',
     w: 512,
     ambient: '#7c88a2',
     image: 'yemek',
@@ -617,6 +631,8 @@
       S9.Life.blinkDim(g, ox, 512, S9.Mood.k('lamp') > 0.3 ? S9.Life.blink(t, 4, 15, st) : 1, 0.22);
       S9.Life.dust(g, t, ox + 300, 62, st, 3);
       S9.Life.steam(g, t, ox + 128, 109, st, 7); // çaydanlık
+      S9.Life.steam(g, t * 0.8 + 2.3, ox + 316, 120, st, 4); // masadaki kupa (daha ince, ağır)
+      S9.Life.huzme(g, t, ox, { x0: 378, x1: 410, y0: 112, y1: 190, kay: -26, n: 9, rgb: '190,206,236' }, st); // lombar hüzmesi
     },
     dynLights(st, t) {
       const M = S9.Mood,

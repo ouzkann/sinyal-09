@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Yeni yürüme + poz sayfasından bir karakteri tek komutla yeniler.
+
+  npm run karakter -- <ad> <yurume.png> <poz.png> [seçenekler]
+  python tools/karakter.py elif gemini_yurume.png gemini_poz.png --anahtar #FF00FF
+
+Seçenekler
+  --anahtar #00FF00   zemin (perde) rengi. Varsayılan yeşil; yeşil giysili karakterde (Burak) #FF00FF
+  --deneme            oyuna dokunmaz: yalnız tezgahta (tools/karakter_tezgahi.html) önizleme için
+                      cikti/karakter/onizleme.js yazar
+  --yurume-kare N     yürüme sayfasında beklenen kare sayısı (varsayılan 8)
+  --poz-kare N        poz sayfasında beklenen kare sayısı (varsayılan 8: duruş 2, konuşma 2, iş 2, tutma, gösterme)
+  --boy U             yeni karakterde oyundaki birim boy (var olan karakterde sprite_meta'daki gorunum.h korunur)
+
+Adımlar (alttaki betikler: tools/gorsel/kareler.py, serit_birlestir.py, gorselleri_gom.py)
+  1. kareler.py: perdeyi saydamlaştırır, kareleri ayırır, ayak tabanına hizalar (yürüme ve poz ayrı)
+  2. yürüme şeridi 480 px boya getirilir (bütün şeritler aynı boyda)
+  3. serit_birlestir.py: yürüme + poz tek şerit, poz kareleri ayağa hizalı
+  4. sprite_meta.json: kare sayısı aynıysa eski anims/animFps/gorunum korunur; değiştiyse varsayılan
+     anims yazılır (uyarı verir). Eski şeritte olup yeni sayfada olmayan ek kareler (Burak'ın uyku karesi)
+     eski şeritten alınıp sona eklenir, numaraları değişmez.
+  5. assets/gorseller/<ad>.webp (kayıpsız), sayfalar assets/kaynak/<ad>_{yurume,poz}_sayfa.png, gom
+Sonra: tezgahta bak (tools/karakter_tezgahi.html), npm test, npm run test:gorsel (karakter değiştiyse
+referans bilerek güncellenir: --guncelle)."""
+import base64, io, json, os, shutil, subprocess, sys
+from PIL import Image
+
+KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+GORSEL = os.path.join(KOK, 'tools', 'gorsel')
+META = os.path.join(KOK, 'assets', 'sprite_meta.json')
+STD_H = 480
+sys.stdout.reconfigure(encoding='utf-8')
+
+
+def secenek(args, ad, varsayilan=None, bayrak=False):
+    if ad not in args: return varsayilan
+    i = args.index(ad)
+    if bayrak: del args[i]; return True
+    v = args[i + 1]; del args[i:i + 2]; return v
+
+
+def calistir(*a):
+    r = subprocess.run([sys.executable, *a], cwd=GORSEL, capture_output=True, text=True, encoding='utf-8')
+    if r.returncode: print(r.stdout, r.stderr); sys.exit('HATA: ' + ' '.join(a[:1]))
+    return r.stdout
+
+
+def main():
+    args = sys.argv[1:]
+    anahtar = secenek(args, '--anahtar', '#00FF00')
+    deneme = secenek(args, '--deneme', bayrak=True)
+    wk = int(secenek(args, '--yurume-kare', 8)); pk = int(secenek(args, '--poz-kare', 8))
+    boy = secenek(args, '--boy')
+    if len(args) != 3: sys.exit(__doc__)
+    ad, yurume, poz = args[0], os.path.abspath(args[1]), os.path.abspath(args[2])
+    for f in (yurume, poz):
+        if not os.path.exists(f): sys.exit('dosya yok: ' + f)
+    gec = os.path.join(KOK, 'cikti', 'karakter', ad); os.makedirs(gec, exist_ok=True)
+    w_on, p_on, s_on = (os.path.join(gec, n) for n in ('yurume', 'poz', 'serit'))
+
+    # 1-2. kareler
+    for sayfa, on, n, ne in ((yurume, w_on, wk, 'yürüme'), (poz, p_on, pk, 'poz')):
+        cikti = calistir('kareler.py', sayfa, on, str(n), '--anahtar', anahtar)
+        satir = cikti.splitlines()[0]; print(f'{ne}: {satir}')
+        if 'UYARI' in cikti: print(f'  UYARI: {ne} sayfasında {n} kare beklenirken başka sayıda bulundu (sayfayı kontrol et)')
+    wm = json.load(open(w_on + '.json'))
+    k = STD_H / wm['h']
+    if abs(k - 1) > 1e-3:
+        im = Image.open(w_on + '.png'); W = round(wm['w'] * k)
+        out = Image.new('RGBA', (W * wm['frames'], STD_H), (0, 0, 0, 0))
+        for i in range(wm['frames']):
+            f = im.crop((i * wm['w'], 0, (i + 1) * wm['w'], wm['h'])).resize((W, STD_H), Image.LANCZOS)
+            out.paste(f, (i * W, 0))
+        out.save(w_on + '.png')
+        wm.update(w=W, h=STD_H, pivotX=round(wm['pivotX'] * k), heights=[round(h * k) for h in wm['heights']])
+        json.dump(wm, open(w_on + '.json', 'w'))
+
+    # 3. birleştir
+    meta_all = json.load(open(META, encoding='utf-8'))
+    eski = meta_all['karakterler'].get(ad)
+    hU = (eski or {}).get('heightU', 52)
+    calistir('serit_birlestir.py', w_on, p_on, s_on, str(int(round(hU))))
+    yeni = json.load(open(s_on + '.json'))
+    serit = Image.open(s_on + '.png')
+    nW, nH, nP = yeni['w'], yeni['h'], yeni['pivotX']
+
+    # 4. meta: eski ayarlar korunur, eksik ek kareler eski şeritten
+    if eski:
+        gerek = max(i for A in eski['anims'].values() for i in A) + 1
+        if gerek > yeni['frames']:
+            eimg = Image.open(os.path.join(KOK, 'assets', 'gorseller', ad + '.webp')).convert('RGBA')
+            kk = nH / eski['h']; ek = []
+            for i in range(yeni['frames'], gerek):
+                f = eimg.crop((i * eski['w'], 0, (i + 1) * eski['w'], eski['h']))
+                f = f.resize((round(eski['w'] * kk), nH), Image.LANCZOS)
+                c = Image.new('RGBA', (nW, nH), (0, 0, 0, 0)); c.paste(f, (nP - round(eski['pivotX'] * kk), 0), f)   # ayak noktası hizalı
+                ek.append(c)
+            s2 = Image.new('RGBA', (nW * gerek, nH), (0, 0, 0, 0)); s2.paste(serit, (0, 0))
+            for j, c in enumerate(ek): s2.paste(c, ((yeni['frames'] + j) * nW, 0))
+            serit = s2; print(f'eski şeritten korunan ek kare: {list(range(yeni["frames"], gerek))}')
+            yeni['frames'] = gerek
+        ayni = eski['frames'] == yeni['frames']
+        m = dict(eski); m.update(frames=yeni['frames'], w=nW, h=nH, pivotX=nP)
+        if not ayni:
+            print(f'UYARI: kare sayısı değişti ({eski["frames"]} → {yeni["frames"]}): varsayılan anims yazıldı, sprite_meta.json\'da kontrol et')
+            m['anims'] = yeni['anims']
+            m['animFps'] = {a: m.get('animFps', {}).get(a, {'walk': 9, 'work': 6, 'talk': 7}.get(a, 2.2)) for a in m['anims']}
+    else:
+        m = yeni; m['gorunum'] = {'h': float(boy or 52), 'xs': 1}
+        m['animFps'] = {a: {'walk': 9, 'work': 6, 'talk': 7}.get(a, 2.2) for a in m['anims']}
+        if not deneme: print("yeni karakter: sprite_meta.json sira listesine eklenecek; layout.js/scenario.js'e konuşmacı olarak eklemek ayrı iş")
+    m.pop('heights', None)
+    if boy and eski: m.setdefault('gorunum', {})['h'] = float(boy)
+
+    if deneme:
+        b = io.BytesIO(); serit.save(b, 'PNG')
+        js = os.path.join(KOK, 'cikti', 'karakter', 'onizleme.js')
+        onceki = {}
+        if os.path.exists(js):
+            try: onceki = json.loads(open(js, encoding='utf-8').read().split('=', 1)[1].rstrip(';\n'))
+            except Exception: onceki = {}
+        onceki[ad] = {'src': 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(), 'meta': m}
+        open(js, 'w', encoding='utf-8').write('window.S9_ONIZLEME =' + json.dumps(onceki, ensure_ascii=False) + ';\n')
+        serit.save(os.path.join(gec, ad + '_serit.png'))
+        print(f'deneme: oyuna dokunulmadı. Tezgahta "{ad} (deneme)" olarak görünür: tools/karakter_tezgahi.html')
+        return
+
+    # 5. yaz
+    serit.save(os.path.join(KOK, 'assets', 'gorseller', ad + '.webp'), 'WEBP', lossless=True, quality=100, method=6)
+    for sayfa, ne in ((yurume, 'yurume'), (poz, 'poz')):
+        hedef = os.path.join(KOK, 'assets', 'kaynak', f'{ad}_{ne}_sayfa.png')
+        if os.path.abspath(sayfa) != hedef: shutil.copyfile(sayfa, hedef)
+    meta_all['karakterler'][ad] = m
+    if ad not in meta_all['sira']: meta_all['sira'].append(ad)
+    json.dump(meta_all, open(META, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    print(calistir(os.path.join(KOK, 'tools', 'gorselleri_gom.py')).strip())
+    print(f'{ad} yenilendi: {m["frames"]} kare, {nW}×{nH}. Sıradaki: tezgahta bak, npm test, npm run test:gorsel')
+
+
+if __name__ == '__main__':
+    main()

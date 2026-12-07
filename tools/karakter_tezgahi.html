@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>SİNYAL 09 · Karakter tezgahı</title>
+<!-- Geliştirici aracı: oyun paketine girmez. Dosyadan açılır (sunucu gerekmez).
+     Oyundaki çizim kodunun aynısını kullanır (view/2d/art/characters.js: küçültme, kontur, saç rengi,
+     baş onarımı; view/2d/world/canli.js: nefes, atkı/saç, adım zerresi, nefes buharı, gölge).
+     Deneme şeritleri: npm run karakter -- <ad> <yurume.png> <poz.png> --deneme → cikti/karakter/onizleme.js -->
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #0d1118; color: #cdd6e2; font: 14px/1.4 system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; background: #141a24; border-bottom: 1px solid #273142; padding: 10px 16px;
+           display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; }
+  header h1 { font-size: 16px; margin: 0 8px 0 0; color: #ffd884; }
+  label { display: inline-flex; gap: 6px; align-items: center; }
+  select, button { background: #1d2533; color: #e3e9f2; border: 1px solid #36435a; border-radius: 4px; padding: 3px 6px; font: inherit; }
+  fieldset { border: 1px solid #2a3446; border-radius: 6px; padding: 2px 10px 4px; display: inline-flex; gap: 10px; }
+  legend { font-size: 12px; color: #8b98ab; }
+  main { padding: 16px; display: flex; flex-wrap: wrap; gap: 16px; }
+  .kart { background: #121823; border: 1px solid #253043; border-radius: 6px; padding: 8px 10px 10px; }
+  .kart h2 { font-size: 13px; margin: 0 0 6px; color: #9fb2c9; font-weight: 600; }
+  .kart h2 small { color: #6d7b90; font-weight: 400; }
+  .ikili { display: flex; gap: 10px; align-items: flex-end; }
+  canvas { image-rendering: pixelated; display: block; background: #000; }
+  .olcek { font-size: 11px; color: #6d7b90; text-align: center; margin-top: 2px; }
+  #bilgi { padding: 0 16px 6px; color: #8b98ab; font-size: 12px; white-space: pre-wrap; font-family: ui-monospace, monospace; }
+  #serit { padding: 0 16px 16px; }
+  #serit canvas { background: #2b3342; max-width: 100%; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Karakter tezgahı</h1>
+  <label>Karakter <select id="kim"></select></label>
+  <fieldset><legend>Oda ışığı</legend>
+    <label><input type="radio" name="isik" value="acik" checked> açık</label>
+    <label><input type="radio" name="isik" value="kapali"> kapalı</label>
+    <label><input type="radio" name="isik" value="alarm"> alarm</label>
+  </fieldset>
+  <fieldset><legend>Zemin</legend>
+    <select id="zemin"><option value="islak">ıslak (vardiya)</option><option value="kar">kar (koridor)</option><option value="toz">toz (hücre)</option><option value="ahsap">ahşap (yemek)</option></select>
+    <label><input type="checkbox" id="soguk" checked> soğuk (buhar)</label>
+  </fieldset>
+  <fieldset><legend>Canlılık</legend>
+    <label><input type="checkbox" id="canli" checked> açık</label>
+    <label><input type="checkbox" id="azalt"> efektleri azalt</label>
+  </fieldset>
+  <label><input type="checkbox" id="sola"> sola bak</label>
+  <label><input type="checkbox" id="kaynak"> kaynak şerit</label>
+</header>
+<div id="bilgi"></div>
+<main id="kartlar"></main>
+<div id="serit"></div>
+
+<script src="../assets/images.js"></script>
+<script src="../cikti/karakter/onizleme.js" onerror="void 0"></script>
+<script src="../view/2d/art/base.js"></script>
+<script src="../view/2d/art/characters.js"></script>
+<script src="../view/2d/world/canli.js"></script>
+<script>
+(function (S9) {
+  'use strict';
+  const RES = S9.RES, CW = 96, CH = 84, AYAK = 76;   // hücre: oyun birimi (1 piksel = 1 birim)
+  const $ = (id) => document.getElementById(id);
+  // tezgahta oda yok: canli.js'in istediği derinlik ölçeği 1, tek sahte oda
+  S9.Depth = S9.Depth || { actorScale: () => 1 };
+  const ODA = { zemin: 'islak', soguk: 0.9 };
+  const DUNYA = { strip: 'T', roomAt: () => ODA };
+
+  // deneme şeritleri (cikti/karakter/onizleme.js) "ad~deneme" olarak eklenir
+  const DENEME = window.S9_ONIZLEME || {};
+  for (const ad in DENEME) { S9.SPRITE_META[ad + '~deneme'] = DENEME[ad].meta; S9.IMAGES[ad + '~deneme'] = DENEME[ad].src; }
+
+  let akt = null, kartlar = [], bg = null, t0 = performance.now();
+
+  function kur(id) {
+    const M = S9.SPRITE_META[id], look = S9.lookOf(id);
+    const sp = new S9.ImageSprites(S9.IMG[id], M, look.h || M.heightU, look);
+    akt = { id, sprite: sp, M };
+    $('bilgi').textContent = id + ' · ' + M.frames + ' kare, ' + M.w + '×' + M.h + ' px, ayak noktası ' + M.pivotX +
+      '\ngorunum ' + JSON.stringify(M.gorunum || {}) + '\nanimFps ' + JSON.stringify(M.animFps || {});
+    const main = $('kartlar'); main.innerHTML = ''; kartlar = [];
+    for (const anim of Object.keys(M.anims)) {
+      const k = document.createElement('div'); k.className = 'kart';
+      k.innerHTML = '<h2>' + anim + ' <small>[' + M.anims[anim].join(',') + '] · ' + sp.fpsOf(anim, 8) + ' kare/sn</small></h2><div class="ikili"></div>';
+      const ik = k.querySelector('.ikili'), cv = [];
+      for (const z of [1, 3]) {
+        const d = document.createElement('div'), c = S9.canvas(CW * RES, CH * RES);
+        c.c.style.width = CW * z + 'px'; c.c.style.height = CH * z + 'px';
+        d.appendChild(c.c); d.insertAdjacentHTML('beforeend', '<div class="olcek">' + z + '×</div>');
+        ik.appendChild(d); cv.push(c);
+      }
+      main.appendChild(k);
+      kartlar.push({ anim, cv, h: S9.Canli.havuz(), a: { id, sprite: sp, anim, t: 0, face: 1, view: 'side', strip: 'T', visible: true, x: CW / 2, y: AYAK } });
+    }
+    // kaynak şerit
+    const s = $('serit'); s.innerHTML = '';
+    const im = S9.IMG[id], c = document.createElement('canvas');
+    c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0);
+    c.style.width = Math.min(im.width / 3, 1800) + 'px';
+    s.appendChild(c); s.style.display = $('kaynak').checked ? '' : 'none';
+  }
+
+  // arka plan: vardiyanın zemin kesiti (oyun ızgarasında)
+  function arkaPlan() {
+    const im = S9.IMG.vardiya; if (!im) return null;
+    const c = S9.canvas(CW, CH);
+    c.ctx.drawImage(im, 300, 207 - AYAK + 2, CW, CH, 0, 0, CW, CH);   // görselin zemin çizgisi 207
+    return c.c;
+  }
+
+  // ışık (yaklaşık; oyunda World.drawFrontLit + Mood.grade): açık = sıcak lamba sağda, kapalı = gece, alarm = kırmızı nabız
+  function isik(sn) {
+    const v = document.querySelector('input[name=isik]:checked').value;
+    const azalt = $('azalt').checked;
+    if (v === 'acik') return { carp: null, kenar: [{ yon: 1, renk: '#ffbd68', a: 0.38 }] };
+    if (v === 'kapali') return { carp: '#4a5470', kenar: [{ yon: -1, renk: '#8aa0c4', a: 0.22 }] };
+    const pulse = azalt ? 0.45 : 0.10 + 0.75 * (0.5 - 0.5 * Math.cos(2 * Math.PI * sn / 6));
+    const r = [0.34, 0.15, 0.17].map((b, i) => Math.min(1, b + [0.78, 0.16, 0.15][i] * pulse));
+    return { carp: S9.rgb(r.map((x) => x * 255)), kenar: S9.Canli.alarmKenar ? S9.Canli.alarmKenar(pulse) : [{ yon: 1, renk: '#c8343a', a: 0.35 * pulse }] };
+  }
+
+  const kat = S9.canvas(CW * RES, CH * RES);
+  function ciz() {
+    const sn = (performance.now() - t0) / 1000;
+    if (!bg) bg = arkaPlan();
+    const L = isik(sn), sola = $('sola').checked;
+    for (const k of kartlar) {
+      const a = k.a;
+      a.anim = k.anim; a.face = sola ? -1 : 1;
+      for (const c of k.cv) {
+        const g = c.ctx;
+        g.setTransform(RES, 0, 0, RES, 0, 0); g.imageSmoothingEnabled = false;
+        g.clearRect(0, 0, CW, CH);
+        if (bg) g.drawImage(bg, 0, 0);
+        S9.Canli.zemin(g, 0, 'T', k.h);
+        // karakter ayrı katmanda: ışık yalnız onu çarpar (oyundaki ön katman gibi)
+        const f = kat.ctx; f.setTransform(RES, 0, 0, RES, 0, 0); f.imageSmoothingEnabled = false;
+        f.globalCompositeOperation = 'source-over'; f.clearRect(0, 0, CW, CH);
+        f.save(); f.translate(a.x, a.y);
+        a.sprite.draw(f, a.anim, a.t, 0, 0, a.face < 0, 8, S9.Canli.durum(a));
+        f.restore();
+        S9.Canli.parcacik(f, 0, k.h);
+        g.drawImage(kat.c, 0, 0, CW, CH);
+        if (L.carp) {
+          g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = L.carp; g.fillRect(0, 0, CW, CH); g.restore();
+        }
+        for (const r of L.kenar) {
+          g.save(); g.translate(a.x, a.y); g.globalCompositeOperation = 'lighter';
+          a.sprite.drawRim(g, a.anim, a.t, a.face < 0, 8, r.yon, r.renk, r.a, S9.Canli.durum(a));
+          g.restore();
+        }
+      }
+    }
+  }
+  let son = performance.now();
+  function dongu(now) {
+    const dt = Math.min(0.05, (now - son) / 1000); son = now;
+    S9.Canli.azaltilmis = $('azalt').checked;
+    for (const key in S9.Canli.ayar) S9.Canli.ayar[key] = $('canli').checked;
+    ODA.zemin = $('zemin').value; ODA.soguk = $('soguk').checked ? 0.9 : 0;
+    for (const k of kartlar) {
+      k.a.t += dt;
+      S9.Canli.update(dt, [k.a], DUNYA, k.h);   // her kart kendi havuzunda
+    }
+    ciz();
+    requestAnimationFrame(dongu);
+  }
+
+  S9.loadImages().then(() => {
+    const sel = $('kim');
+    for (const id of Object.keys(S9.SPRITE_META)) sel.insertAdjacentHTML('beforeend', '<option value="' + id + '">' + id.replace('~deneme', ' (deneme)') + '</option>');
+    const ilk = new URLSearchParams(location.search).get('k');
+    if (ilk && S9.SPRITE_META[ilk]) sel.value = ilk;
+    sel.onchange = () => kur(sel.value);
+    $('kaynak').onchange = () => { $('serit').style.display = $('kaynak').checked ? '' : 'none'; };
+    kur(sel.value);
+    window.TEZGAH_HAZIR = true;
+    requestAnimationFrame(dongu);
+  });
+})(window.S9);
+</script>
+</body>
+</html>

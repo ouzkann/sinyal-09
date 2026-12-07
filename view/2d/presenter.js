@@ -393,6 +393,7 @@
     V.vs = V.viewState();
     const ms = V.moodOverride ? Object.assign({}, s, { world: Object.assign({}, s.world, { mood: V.moodOverride }) }) : s;
     S9.Mood.update(dt, ms, V.settings.reduced);
+    if (S9.Canli) S9.Canli.update(dt, [pl].concat(V.npcs), W);   // karakter canlılığı (yalnız görüntü)
     W.updateDoors(dt, pl, V.vs);
     W.updateCamera(dt, pl.x);
     if (!V.started) return;
@@ -434,6 +435,7 @@
     W.drawRoomsBack(g, vs);
     W.drawLighting(g, vs, 'bg');
     const camX = Math.round(W.camX);
+    if (S9.Canli) S9.Canli.zemin(g, camX, W.strip);   // ayak izleri
     // bulunulan oda; öbür odalar kapıdan geçilene kadar karanlık (açılma yumuşak)
     const cur = W.roomAt(V.player.x, W.strip), rv = V.reveal || (V.reveal = {});
     for (const id in W.rooms) rv[id] = S9.clamp((rv[id] == null ? (id === cur.id ? 1 : 0) : rv[id]) + (id === cur.id ? 1 : -1) * (V.lastDt || 0.016) * 2.5, 0, 1);
@@ -455,9 +457,11 @@
       let done = overY == null;
       for (const e of actors) { if (!done && e.y >= overY) { W.drawRoomsOver(f); done = true; } e.draw(f, camX); }
       if (!done) W.drawRoomsOver(f);
+      if (S9.Canli) S9.Canli.parcacik(f, camX);   // adım zerreleri, nefes buharı (oda ışığıyla çarpılır)
     });
     // ışık durumu: renk notu (çarpım) + duruma özgü eklemeli ışıklar (şafak, kırmızı nabız, ekranlar)
     W.lightRooms(vs, (R, cx, dyn, x0, x1) => { S9.Mood.grade(g, R, cx, x0, x1); S9.Mood.add(g, R, cx, x0, x1); });
+    if (S9.Canli) S9.Canli.ayrim(g, W.frontLit.c, actors, camX);   // alarmda karakterler kırmızı karanlıkta duvardan ayrılsın
     g.save();
     if (fog.length) { g.beginPath(); let a = 0, b = S9.W; for (const r of fog) { if (r.x0 <= 0) a = Math.max(a, r.x1); else b = Math.min(b, r.x0); } g.rect(a, 0, b - a, S9.H); g.clip(); }
     W.drawLighting(g, vs, 'glow');

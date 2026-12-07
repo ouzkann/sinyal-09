@@ -1,6 +1,7 @@
 """Üretilmiş yürüme sayfasını oyun karelerine çevirir.
-Kullanım: python3 kareler.py SAYFA.png CIKTI_ONEKI [beklenen_kare_sayısı]
-- yeşil zemini saydamlaştırır, kenarlardaki yeşil taşmayı temizler
+Kullanım: python3 kareler.py SAYFA.png CIKTI_ONEKI [beklenen_kare_sayısı] [--anahtar #00FF00]
+- zemin anahtar rengini saydamlaştırır (varsayılan yeşil #00FF00; yeşil giysili karakterde #FF00FF),
+  kenarlardaki renk taşmasını temizler
 - kareleri boş satır/sütunlardan ayırır (ızgara varsayımı yok)
 - her kareyi ayak tabanına ve gövdenin (üst %45) ağırlık merkezine hizalar
 - eşit boyutlu kareleri yan yana tek şeride dizer, meta bilgisini JSON yazar
@@ -9,16 +10,30 @@ import sys, json
 import numpy as np
 from PIL import Image
 
-src, out = sys.argv[1], sys.argv[2]
-want = int(sys.argv[3]) if len(sys.argv) > 3 else None
+args = [a for a in sys.argv[1:]]
+anahtar = '#00FF00'
+if '--anahtar' in args:
+    i = args.index('--anahtar'); anahtar = args[i + 1]; del args[i:i + 2]
+src, out = args[0], args[1]
+want = int(args[2]) if len(args) > 2 else None
+K = [int(anahtar.lstrip('#')[i:i + 2], 16) for i in (0, 2, 4)]
 im = np.array(Image.open(src).convert('RGB')).astype(np.int32)
 r, g, b = im[..., 0], im[..., 1], im[..., 2]
-green = (g > 120) & (g > r * 1.35) & (g > b * 1.35)
-alpha = np.where(green, 0, 255).astype(np.uint8)
-# kenar taşması: yeşile komşu ve yeşilimsi pikselleri bastır
-spill = (g > np.maximum(r, b))
-g2 = np.where(spill, np.maximum(r, b), g)
-rgba = np.dstack([r, g2, b, alpha]).astype(np.uint8)
+if K[1] > 150 and K[0] < 100 and K[2] < 100:      # yeşil perde (eski davranış, birebir)
+    zemin = (g > 120) & (g > r * 1.35) & (g > b * 1.35)
+    # kenar taşması: yeşilimsi pikselleri bastır
+    spill = (g > np.maximum(r, b))
+    r2, g2, b2 = r, np.where(spill, np.maximum(r, b), g), b
+elif K[0] > 150 and K[2] > 150 and K[1] < 100:    # eflatun perde: yeşil giysiler bozulmaz
+    m = np.minimum(r, b)
+    zemin = (m > 120) & (m > g * 1.35)
+    spill = m > g + 8                              # eflatun taşma: kırmızı ve maviyi yeşil hizasına indir
+    r2, g2, b2 = np.where(spill, r - (m - g), r), g, np.where(spill, b - (m - g), b)
+else:                                              # başka renk: uzaklık eşiği
+    zemin = np.sqrt(((im - np.array(K)) ** 2).sum(-1)) < 90
+    r2, g2, b2 = r, g, b
+alpha = np.where(zemin, 0, 255).astype(np.uint8)
+rgba = np.dstack([np.clip(r2, 0, 255), np.clip(g2, 0, 255), np.clip(b2, 0, 255), alpha]).astype(np.uint8)
 # küçük gürültüyü at: 3x3 içinde opak komşusu azsa saydam yap
 op = alpha > 0
 pad = np.pad(op, 1)
