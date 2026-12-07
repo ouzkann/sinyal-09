@@ -47,4 +47,26 @@ Sekme gizlenince sayaçları durdurmak ölçümü değiştirir (aday kasıtlı d
 - Açık: İK raporunda "cihaz yavaştı" uyarısı (rapor sunucu işiyle birlikte).
 
 ## Not: p95 = 66,7 ms (Linux, başsız Chrome)
-Zamanlayıcı yuvarlaması değil, gerçek yavaşlık; ama ekran yenilemesine göre basamaklı. rAF aralıkları 16,7 ms'nin katlarıdır (Windows başsız ölçüm: ilk 20 aralık vsync'in 1 ya da 2 katı). Karenin işi 28 ms ise aralık 33,3 ms, 50 ms'yi aşarsa 66,7 ms (4 vsync) olur. GPU'suz Linux'ta çizim daha yavaş, değer bu yüzden 66,7. Ayırmak için `frame_stats`'a karenin kendi iş süresi eklendi (`isP50`, `isP95`; yuvarlanmaz).
+rAF aralıkları ekran yenilemesine (16,7 ms) göre basamaklı, bu doğru. Ama önceki açıklama ("işi 50 ms'yi aşan kareler 66,7'ye çıkıyor") **verilerle çelişiyor, düzeltildi.**
+
+Ölçüm (2026-12-07, Windows, başsız Chromium, yazılım çizimi; oyun başladıktan sonra oyuncu yürürken 315 kare; ham veri `cikti/kare_dagilim.json`). Tarayıcı testinin `frame_stats`'ı bu makinede de Linux'taki gibi: iş p95 38–49 ms, aralık p95 66,7 ms.
+
+| İş süresi (V.loop içi) | kare | | Aralık (rAF) | kare |
+| --- | --- | --- | --- | --- |
+| 35–40 ms | 140 | | 50,0 ms (3 vsync) | 114 |
+| 40–45 ms | 132 | | 66,7 ms (4 vsync) | 200 |
+| 45–50 ms | 42 | | 83,3 ms (5 vsync) | 1 |
+| 50–55 ms | 1 | | | |
+
+İş p50 40,4 / p95 46,6 / en uzun 50,6 ms; aralık p50 66,6 / p95 66,7 ms. İşe göre sonraki aralık:
+
+| İş | 3 vsync (50 ms) | 4 vsync (66,7 ms) |
+| --- | --- | --- |
+| 34–40 ms | 67 | 73 |
+| 40–45 ms | 43 | 88 |
+| 45–50 ms | 3 | 38 (+1 kare 5 vsync) |
+
+Sonuç:
+- Kare işi neredeyse hiç 50 ms'yi aşmıyor (315 karede 1), yine de aralıkların %64'ü 66,7 ms. İşi 35–40 ms olan kareler bile yarı yarıya 66,7'ye düşüyor.
+- Aralık ≈ iş + 10–30 ms. Bu fark `V.loop` dışında harcanıyor. Güçlü aday: tarayıcının tuvali ekrana basması (1536×864 tuvalin yazılımla birleştirilmesi). Ancak **ölçülmedi, kesin neden bilinmiyor.** Ölçmek için Chrome izleme kaydı (tracing) gerekir.
+- Ölçüm adaleti için sonuç değişmiyor: oyun saati alt adımlarla gerçek süreye bağlı (`kayip 0`), aralığın uzaması yürümeyi yavaşlatmıyor, yalnız görüntüyü seyrekleştiriyor. `frame_stats`'ta `isP95` ve `p95` birlikte okunmalı.
