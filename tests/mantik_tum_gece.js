@@ -14,6 +14,16 @@ const SONRA = (fn) => { let k = 12; const adim = () => (--k > 0 ? setImmediate(a
 }
 
 
+// Kayıt/devam sıraya dayanır: zamanlı bekleme yalnız Core.wait ve Timers'tan geçmeli (docs/TASARIM_KAYIT_DEVAM.md, risk önlemi)
+{
+  const fs = require('fs');
+  for (const f of ['core/director.js', 'core/rules.js']) {
+    const kod = fs.readFileSync(path.join(root, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/.*$/gm, '$1');
+    const m = kod.match(/\b(setTimeout|setInterval|setImmediate|requestAnimationFrame)\s*\(/);
+    assert.ok(!m, f + ': doğrudan ' + (m && m[1]) + ' var; zamanlı bekleme Core.wait ya da Timers ile kurulmalı');
+  }
+}
+
 function fresh() {
   for (const k of Object.keys(require.cache)) if (k.startsWith(root)) delete require.cache[k];
   delete globalThis.S9; delete globalThis.S9DATA;
@@ -21,6 +31,7 @@ function fresh() {
   require(path.join(root, 'core/eventlog.js'));
   require(path.join(root, 'data/scenario.js'));
   require(path.join(root, 'core/director.js'));
+  require(path.join(root, 'core/kayit.js'));
   require(path.join(root, 'core/rules.js'));
   const S9 = globalThis.S9;
   S9.Core.timeScale = 0;
@@ -33,15 +44,18 @@ function fresh() {
 const tick = () => new Promise(r => SONRA(r));
 
 // Oyuncu botu: diyaloğu ilerletir, seçim çıkınca kişiliğin cevabını verir (silent → cevap vermez).
-function makeBot(S9, persona) {
+function makeBot(S9, persona, yen) {
   const { State, Cmd } = S9;
   const seen = [];
   let lastDialog = null, lastChoice = null;
-  State.subscribe((p, s) => {
+  const bot = { seen, kapali: false };
+  const tepki = (p, s) => {
+    if (bot.kapali) return;
     if (p === 'ui.choice' && s.ui.choice && s.ui.choice !== lastChoice) {
       lastChoice = s.ui.choice;
       const qid = s.ui.choice.qid;
       seen.push(qid);
+      if (yen && yen.tut === qid && !yen.tutuldu) { yen.tutuldu = true; yen.istek = 'seçim açıkken (' + qid + ')'; return; }   // seçim açıkken yenile
       const ans = typeof persona.answers[qid] === 'function' ? persona.answers[qid](S9) : persona.answers[qid];
       if (ans === 'silent') return;
       const opt = ans || s.ui.choice.options[0].id;
@@ -50,33 +64,39 @@ function makeBot(S9, persona) {
       lastDialog = s.ui.dialog;
       setImmediate(() => Cmd.dispatch({ type: 'advance' }));
     }
-  });
-  return { seen };
+  };
+  State.subscribe(tepki);
+  // yenilemeden sonra: ekranda açık seçim ya da replik varsa aday ona tepki verir
+  bot.kick = () => { const s = State.s; if (s.ui.choice) tepki('ui.choice', s); else if (s.ui.dialog) tepki('ui.dialog', s); };
+  return bot;
 }
 
-async function settle(S9, n = 400) {
-  const D = S9.Director;
+async function settle(_S9, n = 400) {
   for (let i = 0; i < n; i++) {
     await tick();
+    if (YEN && await YEN.kontrol()) { i = 0; continue; }
+    const S9 = S9g(), D = S9.Director;
     if (!D.busy && !D.ovBusy && !D.liveBusy && !D.queue.length && !S9.State.s.ui.dialog && !S9.State.s.ui.choice) {
       await tick(); await tick();
+      if (YEN && YEN.istek) continue;
       if (!D.busy && !D.ovBusy && !S9.State.s.ui.dialog && !S9.State.s.ui.choice) return;
     }
   }
 }
 
-function harness(S9) {
-  const { Cmd, State, Timers } = S9;
+function harness() {
+  // yenileme modülleri yeniden yükler: örnek her çağrıda S9g()'den alınır
+  const I = () => S9g();
   const h = {
-    async act(objectId) { Cmd.dispatch({ type: 'interact', objectId }); await settle(S9); },
-    async zone(...zones) { Cmd.dispatch({ type: 'zones', zones }); await settle(S9); },
+    async act(objectId) { I().Cmd.dispatch({ type: 'interact', objectId }); await settle(S9); },
+    async zone(...zones) { I().Cmd.dispatch({ type: 'zones', zones }); await settle(S9); },
     async panel(action, extra) {
-      assert.ok(State.s.ui.panel, 'panel açık olmalı: ' + action);
-      Cmd.dispatch(Object.assign({ type: 'panel', action }, extra || {})); await settle(S9);
+      assert.ok(I().State.s.ui.panel, 'panel açık olmalı: ' + action);
+      I().Cmd.dispatch(Object.assign({ type: 'panel', action }, extra || {})); await settle(S9);
     },
-    async wait(ms) { await Timers.advance(ms); await settle(S9); },
-    flag: (k) => !!State.s.flags[k],
-    scene: () => State.s.sceneId,
+    async wait(ms) { await I().Timers.advance(ms); await settle(S9); },
+    flag: (k) => !!I().State.s.flags[k],
+    scene: () => I().State.s.sceneId,
   };
   return h;
 }
@@ -150,6 +170,7 @@ async function sahne3(h, o) {
 }
 
 let S9g = () => null;
+let YEN = null;   // yenileme denetleyicisi (yalnız yenileme koşusunda)
 
 // ------------------------------------------------------------ yapay adaylar
 const PERSONAS = {
@@ -291,7 +312,7 @@ async function runPersona(name) {
   const S9 = fresh(); S9g = () => S9;
   const P = PERSONAS[name];
   const bot = makeBot(S9, P);
-  const h = harness(S9);
+  const h = harness();
   S9.Director.init(globalThis.S9DATA);
   S9.Director.start({ test: name });
   await settle(S9);
@@ -314,6 +335,86 @@ async function runPersona(name) {
   console.log('✓ ' + name + ' · sahneler ' + scenes.join('→') + ' · saat ' + S9.State.clockStr() + ' · ' + S9.EventLog.events.length + ' olay · ' + ev.length + ' kanıt');
   for (const s of sum) console.log('    ' + s.trait.padEnd(24) + ' ana ' + String(s.score).padStart(3) + '  yan ' + String(s.side).padStart(2) + '  kanıt ' + s.n + '  sahne ' + s.scenes.join(',') + (s.enough ? '' : '  (güven düşük)') + (s.flags.length ? '  bayrak: ' + s.flags.join(', ') : ''));
   return { S9, ev };
+}
+
+// ------------------------------------------------------------ yenileme (kayıt/devam, docs/TASARIM_KAYIT_DEVAM.md)
+// Aynı aday kayıt açıkken oynar ve üç yerde "sayfayı yeniler": modüller sıfırdan yüklenir, günceden geri gelinir.
+// Beklenen: olay günlüğü yenilemesiz koşuyla birebir (ts/t/seq hariç); tek fark yenileme başına bir sayfa_yenilendi.
+// Kanıtlar birebir; tek fark baskı sahnesinde (S4) yenileme varsa o sahnenin kanıtlarında guven: 'düşük'.
+function sahteDepo() {
+  const m = new Map();
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m };
+}
+const olayImza = (e) => JSON.stringify([e.eventId, e.sceneId, e.kind, e.data, e.gameClock]);
+
+async function runYenileme(name) {
+  const P = PERSONAS[name], temel = DUMP.personas[name];
+  const depo = sahteDepo();
+  let bot;
+  const yapilan = [];
+  YEN = {
+    tut: 'ARA_YAN', tutuldu: false, istek: null,
+    noktalar: [
+      ['S2 başı', (S) => S.State.s.sceneId === 'S2'],
+      ['alarm ortası, konsol açık', (S) => S.Director.alarm && !S.Director.alarm.resolved && S.EventLog.events.some((e) => e.eventId === 'ALARM_CONSOLE')],
+    ],
+    i: 0,
+    async kontrol() {
+      let neden = this.istek;
+      if (!neden && this.i < this.noktalar.length && this.noktalar[this.i][1](S9g())) neden = this.noktalar[this.i++][0];
+      if (!neden) return false;
+      this.istek = null;
+      // sayfa kapanır: eski örnek depoya yazmayı bırakır, botu susar
+      const eski = S9g();
+      eski.Kayit.nabiz(); eski.Kayit.durdur(); bot.kapali = true;
+      // sayfa açılır: modüller sıfırdan, günceden geri gel
+      const S9 = fresh(); S9g = () => S9;
+      S9.Kayit.baglaDepo(depo);
+      S9.Director.init(globalThis.S9DATA);
+      const r = await S9.Kayit.devam();
+      assert.ok(r.ok, name + ': geri yükleme başarısız (' + neden + '): ' + r.neden);
+      S9.Kayit.canli();
+      bot = makeBot(S9, P, this); bot.kick();
+      yapilan.push(neden + ' · ' + r.kayit + ' kayıt');
+      return true;
+    },
+  };
+  const S9 = fresh(); S9g = () => S9;
+  S9.Kayit.baglaDepo(depo);
+  bot = makeBot(S9, P, YEN);
+  const h = harness();
+  S9.Director.init(globalThis.S9DATA);
+  S9.Kayit.baslat({ test: name });
+  await settle();
+  await P.play(h);
+  await settle();
+  const S = S9g();
+  YEN = null;
+  assert.ok(S.State.s.ui.ended, name + ' (yenileme): oyun sona ermeli');
+  assert.strictEqual(yapilan.length, 3, name + ': üç yenileme beklenirdi, olan: ' + yapilan.join(' | '));
+  const evs = S.EventLog.events;
+  const yen = evs.filter((e) => e.kind === 'sayfa_yenilendi');
+  assert.strictEqual(yen.length, 3, name + ': üç sayfa_yenilendi olayı');
+  // yenilemeler gerçekten açık iş varken oldu: alarm sayaçları kalan süreleriyle yeniden kuruldu
+  const alarmKalan = yen[2].data.kalanSayaclar;
+  assert.ok('alarmCut' in alarmKalan, name + ': alarm ortasında alarmCut sayacı kurulu olmalı');
+  const a = temel.events.map(olayImza), b = evs.filter((e) => e.kind !== 'sayfa_yenilendi').map(olayImza);
+  for (let i = 0; i < Math.max(a.length, b.length); i++)
+    assert.strictEqual(b[i], a[i], name + ': olay ' + (i + 1) + ' yenilemesiz koşudan farklı');
+  const say = (L, k) => L.filter((e) => e.kind === k).length;
+  assert.strictEqual(say(evs, 'choice_presented'), say(temel.events, 'choice_presented'), name + ': seçim yeniden sorulmamalı');
+  // seq kesintisiz
+  evs.forEach((e, i) => assert.strictEqual(e.seq, i + 1, name + ': seq sırası'));
+  // kanıtlar: güven bayrağı dışında birebir
+  const ev = S.Rules.evaluate(evs);
+  const yalin = (L) => L.filter((x) => x.flag !== S.Rules.YENILEME_BAYRAGI).map((x) => JSON.stringify([x.scene, x.rule, x.trait, x.dir, x.strength, x.role, x.flag]));
+  assert.deepStrictEqual(yalin(ev), yalin(temel.ev), name + ': kanıtlar yenilemesiz koşudan farklı');
+  const s4 = ev.filter((x) => x.scene === 'S4' && x.role !== 'kayıt');
+  assert.ok(s4.length && s4.every((x) => x.guven === 'düşük'), name + ': S4 kanıtları güven düşük olmalı');
+  assert.ok(ev.filter((x) => x.scene !== 'S4').every((x) => !x.guven), name + ': S4 dışı kanıtlara güven bayrağı düşmemeli');
+  const sum = S.Rules.summarize(ev);
+  assert.ok(sum.some((x) => x.flags.includes(S.Rules.YENILEME_BAYRAGI)), name + ': özet bayrağı');
+  console.log('✓ yenileme · ' + name + ' · ' + yapilan.join(' | ') + ' · ' + b.length + ' olay birebir · S4 kanıtı ' + s4.length + ' güven düşük · alarmda kurulu sayaçlar ' + Object.keys(alarmKalan).join(','));
 }
 
 // Sahne 1 × Sahne 5 kombinasyon taraması (yalnız kurallar): düzeltti × açıklama × SK × geç düzeltme × DV × KR
@@ -346,6 +447,7 @@ function combos() {
   const only = process.argv[2];
   for (const name of Object.keys(PERSONAS)) if (!only || name.includes(only)) await runPersona(name);
   if (!only) combos();
+  for (const name of Object.keys(PERSONAS)) if (!only || name.includes(only)) await runYenileme(name);
   if (process.env.MANTIK_DOKUM) require('fs').writeFileSync(process.env.MANTIK_DOKUM, JSON.stringify(DUMP, null, 1));
   console.log('tamam');
 })().catch(e => { console.error('✗', e.message || e); console.error(e.stack); process.exit(1); });

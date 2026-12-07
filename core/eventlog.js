@@ -37,6 +37,14 @@
       return ev;
     },
 
+    // Mantığın üretmediği olaylar (görüntü: frame_stats, tab_hidden…; kayıt: sayfa_yenilendi) bununla yazılır.
+    // Kayıt/devam (core/kayit.js) bunları günceye alır; yeniden oynatmada aynı sırada yeniden yazılır.
+    external: null,
+    recordExternal(eventId, kind, data) {
+      if (this.external && this.external(eventId, kind, data || {}) === false) return null;   // yeniden oynatma sürerken yazılmaz
+      return this.record(eventId, kind, data);
+    },
+
     addSink(s) { this.sinks.push(s); return s; },
     removeSink(s) { this.sinks = this.sinks.filter(x => x !== s); },
     export() { return { session: this.session, events: this.events.slice() }; },

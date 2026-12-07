@@ -7,11 +7,17 @@
   // ---------------------------------------------------------------- yardımcılar
   const Core = {
     timeScale: 1, // başsız testte 0: bekleme süreleri anında geçer
-    wait(ms) { return new Promise(r => setTimeout(r, Math.max(0, ms * this.timeScale))); },
+    kanca: null,  // kayıt/devam (core/kayit.js) bağlanınca dolu; boşken davranış değişmez
+    kayma: 0,     // canlıya geçişte yenileme boşluğu: Core.now() son nabızdan devam eder
+    an: null,     // kayıt sırasında bir makro görev boyunca donmuş saat (core/kayit.js)
+    wait(ms) {
+      const gercek = () => new Promise(r => setTimeout(r, Math.max(0, ms * this.timeScale)));
+      return this.kanca ? this.kanca.wait(ms, gercek) : gercek();
+    },
     clockToMin(s) { const [h, m] = s.split(':').map(Number); return h * 60 + m; },
     minToClock(m) { return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); },
     clone: (o) => JSON.parse(JSON.stringify(o)),
-    now() { return Timers.manual ? Timers.t : Date.now(); },
+    now() { return Timers.manual ? Timers.t : this.an != null ? this.an : Date.now() - this.kayma; },
   };
 
   // ---------------------------------------------------------------- zamanlayıcılar
@@ -23,9 +29,13 @@
       this.cancel(id);
       const at = Core.now() + ms;
       const T = this.list[id] = { id, at, fn, h: null };
-      if (!this.manual) T.h = setTimeout(() => { if (this.list[id] === T) { delete this.list[id]; fn(); } }, Math.max(0, ms * Core.timeScale));
+      if (!this.manual) this._kur(T);
       return at;
     },
+    _kur(T) { T.h = setTimeout(() => { if (this.list[T.id] === T) { delete this.list[T.id]; this._ates(T); } }, Math.max(0, (T.at - Core.now()) * Core.timeScale)); },
+    _ates(T) { if (Core.kanca) Core.kanca.timer(T.id); T.fn(); },
+    atesle(id) { const T = this.list[id]; if (!T) return false; delete this.list[id]; this._ates(T); return true; },   // yalnız yeniden oynatma
+    canlandir() { for (const id in this.list) { const T = this.list[id]; if (!T.h) this._kur(T); } },             // oynatmadan canlıya: kalan süreyle
     cancel(id) { const T = this.list[id]; if (T) { if (T.h) clearTimeout(T.h); delete this.list[id]; } },
     shift(id, ms) { const T = this.list[id]; if (!T) return null; this.add(id, Math.max(0, T.at - Core.now() - ms), T.fn); return this.list[id] && this.list[id].at; },
     left(id) { const T = this.list[id]; return T ? Math.max(0, T.at - Core.now()) : 0; },
@@ -36,7 +46,7 @@
       for (;;) {
         const due = Object.values(this.list).filter(T => T.at <= end).sort((a, b) => a.at - b.at)[0];
         if (!due) break;
-        this.t = Math.max(this.t, due.at); delete this.list[due.id]; due.fn();
+        this.t = Math.max(this.t, due.at); delete this.list[due.id]; this._ates(due);
         await new Promise(r => setTimeout(r, 0));
       }
       this.t = end;
@@ -95,6 +105,7 @@
     pending: [],
     on(type, fn) { this.listeners.push({ type, fn }); },
     dispatch(cmd) {
+      if (Core.kanca && Core.kanca.cmd(cmd) === false) return;   // yeniden oynatma sürerken canlı girdi düşer
       let taken = false;
       for (const w of this.waiters.slice()) if (w.pred(cmd)) { this.waiters = this.waiters.filter(x => x !== w); w.resolve(cmd); taken = true; break; }
       if (!taken && cmd.type === 'panel') this.pending.push(cmd);
@@ -127,7 +138,8 @@
         State.emit('actors.' + d.actor);
       }
       const p = this.presenter;
-      return p && p.direct ? Promise.resolve(p.direct(d)) : Promise.resolve();
+      const cagir = () => (p && p.direct ? p.direct(d) : undefined);
+      return Core.kanca ? Core.kanca.direct(d, cagir) : Promise.resolve(cagir());
     },
   };
 

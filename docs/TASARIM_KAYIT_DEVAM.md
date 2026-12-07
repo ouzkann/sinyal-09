@@ -1,6 +1,6 @@
 # Tasarım: kayıt / devam (görev 5)
 
-Durum: **tasarım, onayını bekliyor.** Kod yazılmadı. Uygulama ayrıntısı en altta (2026-12-07).
+Durum: **onaylandı (2026-12-07), uygulanıyor.** Kararlar ve uygulama ayrıntısı en altta.
 
 ## Hedef
 Sayfa yenilenince (ya da sekme kapanıp açılınca) aday birebir aynı yerden devam eder. Yapılmış seçimler yeniden sorulmaz, geri alınamaz. Yenileme günlüğe olay olarak yazılır.
@@ -89,3 +89,21 @@ Oyuncu konumu (oda, x, şerit) ayrı anahtarda. Canlıya geçişte `State.s.acto
 
 ### Onay gereken
 Bu tasarım + yukarıdaki iki soru (sayaç durması, başarısız geri yükleme). Onaylanınca sıra: `core/kayit.js` + mantık testi (b), sonra görüntü, sonra tarayıcı testi.
+
+---
+
+## Kararlar (2026-12-07, onaylandı)
+1. **Sayaçlar yenileme sırasında durur.** Ek kural: **baskı sahnesinde** (S4, alarm) yenileme yapan adayın o sahnedeki kanıtları **"güven düşük"** işaretlenir. Puan düşmez, ağırlık değişmez, ceza yok; yalnız güven bayrağı. Rapora "yenileme: baskı sahnesinde" yazılır. Uygulama: `core/rules.js` `evaluate` sonunda `sayfa_yenilendi` olayı S4'teyse o sahnenin kanıtlarına `guven: 'düşük'`; `summarize` bu özelliklere bayrak ekler. Kural içeriğine başka dokunulmadı (kurgu yeniden tasarlanabilir).
+2. **Geri yükleme başarısızsa "İK'ya bildirildi" ekranı**, aday baştan başlayamaz.
+   - **Sınır:** kayıt tarayıcının `localStorage`'ında. Aday tarayıcı verisini silerse, gizli pencere ya da başka tarayıcı/cihaz kullanırsa kayıt görünmez ve oyun baştan başlar. **Sunucu oturumu gelene kadar bu engellenemez.** Sunucu gelince oturum kodu sunucuda "başladı" işaretlenir, ikinci başlangıç reddedilir ya da İK'ya görünür.
+   - Oturum bitince kayıt silinmez, "bitti" işaretlenir: yenileme bitiş ekranını gösterir, oyunu yeniden başlatmaz.
+3. **Sıra:** `core/kayit.js` + mantık testindeki yenileme adayı → görüntü → tarayıcı testi (üç yenileme noktası). Her aşamada `npm test` ve push.
+4. **`npm test`, `core/director.js` ve `core/rules.js` içinde doğrudan `setTimeout`/`setInterval` arar, varsa düşer.**
+
+## Uygulama kararları (teknik, Code)
+- **Kanca:** `core/runtime.js`'e tek nokta `Core.kanca`. Boşsa davranış bugünküyle aynı. `Core.wait`, `Timers` tetiklenmesi, `Stage.direct`, `Cmd.dispatch` kancaya sorar. Kayıt kapalıyken (`kapali`) kanca yok.
+- **Saat:** kayıt sırasında `Core.now()` bir makro görev boyunca donar (kaydın damgası). Böylece aynı girdiden doğan hesaplar (`latencyMs` vb.) oynatmada milisaniyesi milisaniyesine aynı çıkar. Canlıya geçişte `Core.kayma` ile saat son "nabız"dan devam eder (yenileme boşluğu sayılmaz).
+- **Görüntünün yazdığı olaylar** (`frame_stats`, `substep_cap`, `tab_hidden/visible`) mantık üretmediği için oynatmada kendiliğinden çıkmaz. Günceye `{k:'l'}` olarak girer, oynatmada aynı sırada yeniden yazılır. Görüntü bunları `EventLog.recordExternal` ile yazar. `sayfa_yenilendi` de böyle.
+- **`opportunityVisible`** her karede gelir; mantık ilkinden sonrasını yok saydığı için günceye kimlik başına bir kez yazılır.
+- **Denetim:** oynatmanın ürettiği olaylar saklanan olaylarla karşılaştırılır (`seq, eventId, sceneId, kind, data, gameClock`; `ts`/`t` hariç). Aynıysa saklanan olaylar (özgün `ts`/`t`) geri konur; değilse `geri_yukleme_basarisiz`.
+- **Saklama anahtarları:** `sinyal09.kayit` (başlık: sürüm, oturum, nabız, bitti), `sinyal09.gunce`, `sinyal09.olaylar`. Tarayıcıda tek etkin oturum.

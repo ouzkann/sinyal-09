@@ -648,8 +648,20 @@
               : 'Gece ve sabah aynı yönde kapalı';
       ev('S1–S5', 'Örüntü: ' + txt, TR.D, '0', 'nötr', 'örüntü', null, [rep, hs, dv].filter(Boolean));
     }
+
+    // ------------------------------------------------------------ yenileme (docs/TASARIM_KAYIT_DEVAM.md, karar 1)
+    // Baskı sahnesinde sayfa yenilendiyse o sahnenin kanıtları "güven düşük": ağırlık ve yön değişmez, ceza yok.
+    const yen = all('sayfa_yenilendi').filter((e) => R.BASKI_SAHNELERI.includes(e.sceneId));
+    if (yen.length) {
+      const sahne = new Set(yen.map((e) => e.sceneId));
+      for (const x of out) if (sahne.has(x.scene)) x.guven = 'düşük';
+      for (const sc of sahne)
+        ev(sc, 'Yenileme: baskı sahnesinde', TR.B, '0', 'nötr', 'kayıt', R.YENILEME_BAYRAGI, yen.filter((e) => e.sceneId === sc));
+    }
     return out;
   };
+  R.BASKI_SAHNELERI = ['S4'];
+  R.YENILEME_BAYRAGI = 'yenileme: baskı sahnesinde';
 
   // Özellik başına özet: ana ve yan kanıtlar, sahne sayısı, güçlü kanıt var mı. Bant ve eşikler panelde.
   R.summarize = function (evidence) {
@@ -673,6 +685,7 @@
       b.scenes.add(e.scene);
       if (e.strength === 'güçlü') b.strong = true;
       if (e.flag) b.flags.push(e.flag);
+      if (e.guven === 'düşük' && !b.flags.includes(R.YENILEME_BAYRAGI)) b.flags.push(R.YENILEME_BAYRAGI);
     }
     return Object.values(by).map((b) =>
       Object.assign(b, { scenes: [...b.scenes], enough: b.n >= 3 && b.scenes.size >= 2 && b.strong }),
