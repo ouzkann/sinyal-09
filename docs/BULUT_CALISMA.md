@@ -9,6 +9,8 @@ Amaç: tarayıcıdan, claude.ai/code bulut oturumunda (Linux) bu projede çalı�
 3. Kurulum yaklaşık 1–2 dakika sürer. Sonunda "tarayıcı açıldı: chromium …" ve "kurulum tamam" görünmeli.
 
 ## Kurulum betiği ne yapar (`tools/kurulum_bulut.sh`)
+> **`tools/kurulum_bulut.sh` yalnız Linux içindir; Windows'ta `python` kullanılır.** (Windows'ta betik `python3`'ü seçer; o, Microsoft Store yer tutucusudur ve "Python bulunamadı" der. Evde kurulum CLAUDE.md'deki komutlarla yapılır.)
+
 - `npm ci` (terser, prettier, axe-core).
 - `pip install playwright pillow numpy scipy` (sistem Python'u korumalıysa `--user --break-system-packages` dener).
 - `python -m playwright install chromium` (root/sudo varsa `--with-deps`). İndirme engellenirse ya da sessizce başarısız olursa sistemdeki Chrome kullanılır (`/usr/bin/google-chrome`, `chromium`). Testler tarayıcıyı `tests/tarayici_ac.py` ile açar. Belirli bir tarayıcı için: `SINYAL_CHROME=/yol/chrome`.
