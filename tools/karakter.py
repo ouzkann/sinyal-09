@@ -28,7 +28,8 @@ Adımlar (alttaki betikler: tools/gorsel/kareler.py, serit_birlestir.py, gorsell
   4. sprite_meta.json: kare sayısı aynıysa eski anims/animFps/gorunum korunur; değiştiyse varsayılan
      anims yazılır (uyarı verir). Eski şeritte olup yeni sayfada olmayan ek kareler (Burak'ın uyku karesi)
      eski şeritten alınıp sona eklenir, numaraları değişmez.
-  5. assets/gorseller/<ad>.webp (kayıpsız), sayfalar assets/kaynak/<ad>_{yurume,poz}_sayfa.png, gom
+  5. assets/gorseller/<ad>.webp (kayıpsız), sayfalar assets/kaynak/<ad>_{yurume,poz}_sayfa.png (sayfa zaten
+     assets/kaynak/ içindeyse kopyalanmaz), gom
 Sonra: tezgahta bak (tools/karakter_tezgahi.html), npm test, npm run test:gorsel (karakter değiştiyse
 referans bilerek güncellenir: --guncelle)."""
 import base64, io, json, os, shutil, subprocess, sys
@@ -148,8 +149,9 @@ def main():
     # 5. yaz
     serit.save(os.path.join(KOK, 'assets', 'gorseller', ad + '.webp'), 'WEBP', lossless=True, quality=100, method=6)
     for sayfa, ne in ((yurume, 'yurume'), (poz, 'poz')):
-        hedef = os.path.join(KOK, 'assets', 'kaynak', f'{ad}_{ne}_sayfa.png')
-        if os.path.abspath(sayfa) != hedef: shutil.copyfile(sayfa, hedef)
+        kaynak = os.path.join(KOK, 'assets', 'kaynak')
+        if os.path.dirname(os.path.abspath(sayfa)) == kaynak: continue      # zaten kaynakta: çift kopya yok
+        shutil.copyfile(sayfa, os.path.join(kaynak, f'{ad}_{ne}_sayfa.png'))
     meta_all['karakterler'][ad] = m
     if ad not in meta_all['sira']: meta_all['sira'].append(ad)
     json.dump(meta_all, open(META, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

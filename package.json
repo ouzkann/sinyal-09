@@ -8,6 +8,7 @@
     "test:gorsel": "python tests/gorsel_regresyon.py",
     "test:erisim": "python tests/erisilebilirlik.py",
     "test:dolgu": "python tests/dolgu_testi.py",
+    "test:ayak": "python tests/ayak_kaymasi.py",
     "gom": "python tools/gorselleri_gom.py",
     "build": "python tools/build.py --kucult",
     "site": "python tools/build.py --site",
