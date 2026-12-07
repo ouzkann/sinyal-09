@@ -23,7 +23,12 @@ Karar (Oğuzkan): GitHub Pages yok. Cloudflare Pages, depo özel kalır. Cloudfl
    npx wrangler d1 create sinyal09
    ```
    Çıktıdaki `database_id`'yi bana ilet, `wrangler.toml`'a ben yazarım.
-5. İK sayfasını korumak için Cloudflare Zero Trust → Access'te bir uygulama: yalnız İK e-postaları `/ik/*` yolunu açabilsin. Panelden 5 dakikalık iş, ne yapacağını adım adım yazarım.
+5. **İlk yayında sitenin tamamı kapalı:** Cloudflare Zero Trust → Access'te bir uygulama, yalnız izin verilen e-postalar (İK + sen) siteye girebilsin. Kapsam yalnız `/ik/*` değil, **bütün site**:
+   - `sinyal-09.pages.dev` (üretim adresi, yolun tamamı),
+   - `*.sinyal-09.pages.dev` (önizleme adresleri; Pages ayarlarındaki "access policy" düğmesi yalnız bunları kapatır, üretim adresini kapatmaz),
+   - ileride özel alan adı eklenirse o da.
+
+   Yayından sonra giriş yapmadan açılmadığını tarayıcının gizli penceresinde birlikte deneriz. **Adayların erişimi bu aşamada yok.** Sonraki aşamada ayrı bir kararla açılır (aday bağlantısı/oturum kodu, `/ik/*` kapalı kalır). Panelden 5 dakikalık iş, adım adım yazarım.
 
 ## Henüz yapılmayanlar (sırası gelince)
 - `functions/api/*.js` (oturum, olaylar, bitir) ve `/ik` raporu: puanlamayı sunucuya taşıma planı onaylanınca.
