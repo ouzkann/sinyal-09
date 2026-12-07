@@ -293,6 +293,7 @@
       if (V.kayitYok) document.querySelector('#title .t-keys').insertAdjacentHTML('afterend', '<p class="t-keys">Bu tarayıcıda kayıt kapalı: sayfayı yenilersen oyun baştan başlar.</p>');
       document.getElementById('title').classList.remove('hidden');
     }
+    V.hazir = true;   // açılış bitti (testler bunu bekler: başlık ekranı ya da devam kararı verildi)
     if (V.dev && document.getElementById('dev')) document.getElementById('dev').classList.remove('hidden');
   };
 

@@ -87,7 +87,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: m.type == 'error' and 'fonts.g' not in m.text and errs.append(m.text))
     pg.on('dialog', lambda d: d.accept())   # sayfadan çıkış uyarısı (beforeunload): yenilemeye izin ver
-    pg.goto(URL); pg.wait_for_function("S9.World && S9.World.rooms.hucre && S9.World.rooms.hucre.baked", timeout=60000)
+    pg.goto(URL); pg.wait_for_function("S9.World && S9.World.rooms.hucre && S9.World.rooms.hucre.baked && S9.View.hazir", timeout=60000)
     shot(pg, 'baslik'); pg.click('#btn-start'); pg.wait_for_timeout(2300)
     shot(pg, 's0_selin'); drain(pg); shot(pg, 's0_gorev')
     act(pg, 'terminal'); click(pg, 'open'); shot(pg, 's0_arsiv'); click(pg, 'close')

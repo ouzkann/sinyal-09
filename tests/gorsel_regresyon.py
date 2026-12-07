@@ -65,7 +65,8 @@ with sync_playwright() as p:
     pg.add_init_script(TOHUM); pg.clock.install(time=0)
     pg.goto(URL)
     for _ in range(600):
-        if pg.evaluate("!!(window.S9 && S9.World && S9.World.rooms && S9.World.rooms.hucre && S9.World.rooms.hucre.baked)"): break
+        # açılış bitmeli (görseller hazır + kayıt/devam kararı: başlık ekranı sonra açılır, view/2d/devam.js)
+        if pg.evaluate("!!(window.S9 && S9.World && S9.World.rooms && S9.World.rooms.hucre && S9.World.rooms.hucre.baked && S9.View.hazir)"): break
         pg.clock.run_for(100); pg.wait_for_timeout(20)
     gecici = KOK / 'cikti' / 'regresyon_son'; gecici.mkdir(parents=True, exist_ok=True)
     tamam = True

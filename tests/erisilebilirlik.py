@@ -38,7 +38,7 @@ def bekle_durum(pg, js, ms=20000):
 
 with sync_playwright() as p:
     b = ac(p); pg = b.new_page(viewport={'width': 1536, 'height': 864})
-    pg.goto(URL); pg.wait_for_function("S9.World && S9.World.rooms.hucre && S9.World.rooms.hucre.baked", timeout=60000)
+    pg.goto(URL); pg.wait_for_function("S9.World && S9.World.rooms.hucre && S9.World.rooms.hucre.baked && S9.View.hazir", timeout=60000)
     sonuc = [denetle(pg, 'başlık ekranı', '#title')]
     pg.click('#btn-start')
     bekle_durum(pg, "!!S9.State.s.ui.dialog"); pg.wait_for_timeout(400)
