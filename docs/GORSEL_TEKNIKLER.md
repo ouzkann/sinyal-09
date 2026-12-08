@@ -205,3 +205,6 @@ Durağan üretilmiş arka planı yaşayan bir yere çevirir:
 - Ücretli adımlardan (görsel üretimi) önce açık onay al. Önce `estimate_only` ile fiyatı göster.
 - Dış paket kurmak kullanıcı izni ister (2026-12-03'te verildi, yalnız çalışma alanına).
 - Piksel yazı tipi Google Fonts'tan gelir. Çevrimdışıyken normal yazı tipine düşer, oyun bozulmaz.
+
+## İnce dönüş (Aday, 16 görünüm)
+`python tools/gorsel/donus_ekle.py player /tmp/donus/A --ince 0,1,2,3,4,12m` dönüş sayfasından 6 kare ekler (`anims.d0..d5`, `12m` = aynalı sol profil). `Actor.poz()` d0 varsa yan→ön→öbür yan dönüşünü 11 karede ≈0,4 sn oynar; yoksa 5 karelik dönüşe düşer. Diğer dört karakterde optik akışla ara görünüm denendi: dönüş kollarda/sırt çantasında hayalet izi bıraktı, kullanılmadı (güzel olmayacaksa zorlama kararı).

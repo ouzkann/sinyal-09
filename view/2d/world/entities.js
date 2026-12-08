@@ -48,7 +48,7 @@
   // Çizilecek poz: görünüme (yan/ön/arka) ve yön değişimine göre animasyon adı ve aynalama.
   // Dönüş sayfası şeritteyse (anims.on/on34/yan/arka34/arka): önden/arkadan görünüm o karelerden gelir; dururken yön
   // değişirse (konuşmaya dönmek gibi) yan → ön 3/4 → ön → ön 3/4 → yan geçişi ≈0,28 sn oynar. Yürürken geçiş yok.
-  const DON = ['yan', 'on34', 'on', 'on34', 'yan'], DON_SURE = 0.28;
+  const DON = ['yan', 'on34', 'on', 'on34', 'yan'], DON_SURE = 0.28, DON_INCE = 0.4;
   Actor.prototype.poz = function () {
     const A = this.sprite.anims, bob = this.anim === 'walk';
     if (!(A && A.on)) return { anim: this.anim, left: this.face < 0, bob: false };
@@ -61,8 +61,13 @@
     const D = this._don;
     if (D) {
       const e = this.t - D.t0;
-      if (e >= DON_SURE || e < 0) this._don = null;
-      else {
+      const ince = !!A.d0, sure = ince ? DON_INCE : DON_SURE;
+      if (e >= sure || e < 0) this._don = null;
+      else if (ince) {
+        // 16 görünümlü ince dönüş: yan → ... → ön (d0) → ... → öbür yan, 11 kare
+        const i = Math.min(10, Math.floor((e / sure) * 11));
+        return { anim: i < 6 ? 'd' + (5 - i) : 'd' + (i - 5), left: (i < 6 ? D.from : D.to) < 0, bob: false };
+      } else {
         const i = Math.min(4, Math.floor((e / DON_SURE) * 5));
         return { anim: DON[i], left: (i < 3 ? D.from : D.to) < 0, bob: false };
       }
