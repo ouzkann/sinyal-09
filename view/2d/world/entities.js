@@ -42,6 +42,7 @@
     this.view = 'side';
     this.zoom = 1;
     this.sink = 0;
+    this.fade = 0; // merdiven inişinde karanlığa karışma (0 = tam görünür, 1 = görünmez)
   };
   Actor.prototype.fps = function () {
     return this.anim === 'walk' ? 10 : this.anim === 'work' ? 6 : this.anim === 'talk' ? 7 : 2.2;
@@ -57,6 +58,7 @@
       g.rect(-1, -1, S9.W + 2, this.clipY + 1);
       g.clip();
     }
+    if (this.fade) g.globalAlpha = Math.max(0, 1 - this.fade);
     g.translate(this.x - camX, this.y + (this.sink || 0));
     g.scale(s, mirror ? -s : s);
     this.spr().draw(g, this.anim, this.t, 0, 0, this.face < 0, this.fps(), S9.Canli && S9.Canli.durum(this));
@@ -69,9 +71,16 @@
   // kenar ışığı (yalnızca yandan görünen görsel karakterlerde): side +1 ışık sağda, -1 solda
   Actor.prototype.drawRim = function (g, camX, side, color, alpha) {
     if (!this.visible || this.view !== 'side' || !this.sprite.drawRim) return;
-    const s = S9.Depth.actorScale(S9.World.roomAt(this.x, this.strip), this.y);
+    const s = S9.Depth.actorScale(S9.World.roomAt(this.x, this.strip), this.y) * (this.zoom || 1);
     g.save();
-    g.translate(this.x - camX, this.y);
+    if (this.sink) {
+      // merdivende batarken kenar ışığı da aynı kesilir ve silinir (Actor.draw ile aynı)
+      g.beginPath();
+      g.rect(-1, -1, S9.W + 2, this.clipY + 1);
+      g.clip();
+    }
+    if (this.fade) alpha *= Math.max(0, 1 - this.fade);
+    g.translate(this.x - camX, this.y + (this.sink || 0));
     g.scale(s, s);
     this.sprite.drawRim(
       g,
@@ -258,8 +267,9 @@
       }
       return;
     }
-    // masada çalışırken sırtı dönük; önden görünüm betikle verilmişse korunur
-    if (this.view !== 'front') this.view = c.type === 'work' ? 'back' : 'side';
+    // masada çalışırken de yan görünüm (Gemini 'work' pozları); önden görünüm betikle verilmişse korunur
+    // (arka görünüm yalnız merdivende kalır: view/2d/presenter.js stairWalk)
+    if (this.view !== 'front') this.view = 'side';
     if (c.type === 'walk') {
       const ty = c.y == null ? this.y : c.y;
       const dx = c.x - this.x,

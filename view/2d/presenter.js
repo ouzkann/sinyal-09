@@ -171,18 +171,18 @@
   // çıkan önden görünerek yükselir. sink kadar aşağı kayar, clipY (merdiven ağzı) altı kesilir.
   const stairTop = (a) => {
     const S = room('koridor').stairs;
-    a.view = 'front'; a.face = 1; a.clipY = S.lip; a.sink = 58; a.zoom = 0.84; a.y = S.rim - 3; a.x = room('koridor').x0 + S.entry[0];
+    a.view = 'side'; a.face = 1; a.clipY = S.lip; a.fade = 0; a.sink = 58; a.zoom = 0.84; a.y = S.rim - 3; a.x = room('koridor').x0 + S.entry[0];
   };
   const stairWalk = async (a, down) => {
     const S = room('koridor').stairs, x = room('koridor').x0 + S.entry[0];
     a.clipY = S.lip;
     if (down) {
-      a.view = 'back'; a.face = 1;
+      a.view = 'side'; a.face = 1;   // yan görünümle iner: arka/ön görünüm çizimi ana karakterden farklı durduğu için kullanılmıyor
       await a.script(2800, (k) => {
         const k1 = Math.min(1, k / 0.2), k2 = Math.max(0, (k - 0.2) / 0.8);
         a.anim = 'walk'; a.x = x;
         a.y = S.entry[1] - (S.entry[1] - S.rim) * k1 - 3 * ease(k2);
-        a.sink = k2 > 0 ? 58 * ease(k2) : 0; a.zoom = 1 - 0.16 * ease(k2);
+        a.sink = k2 > 0 ? 58 * ease(k2) : 0; a.zoom = 1 - 0.16 * ease(k2); a.fade = Math.max(0, (k2 - 0.35) / 0.65);
       });
       a.anim = 'idle';
     } else {
@@ -190,11 +190,12 @@
       await a.script(2600, (k) => {
         const k1 = Math.min(1, k / 0.7), k2 = Math.max(0, (k - 0.7) / 0.3);
         a.anim = 'walk';
-        a.sink = 58 * (1 - ease(k1)); a.zoom = 0.84 + 0.16 * ease(k1);
+        a.sink = 58 * (1 - ease(k1)); a.zoom = 0.84 + 0.16 * ease(k1); a.fade = Math.max(0, 1 - k1 / 0.65);
         a.y = S.rim - 3 + 3 * ease(k1) + (S.entry[1] - S.rim + 3) * k2;
       });
       a.resetView(); a.anim = 'idle';
     }
+    a.fade = 0;
   };
   V.stairWalk = stairWalk;
 
