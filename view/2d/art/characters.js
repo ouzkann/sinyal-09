@@ -10,8 +10,10 @@
   // Çizim ayrıntısı: karakter karesi oyun ızgarasının kaç katı çözünürlükte hazırlansın (varsayılan RES = ekran pikseli)
   S9.KARAKTER_COZ = (() => {
     const q = parseInt(new URLSearchParams(location.search).get('coz'), 10);
-    return q >= 1 && q <= 6 ? q : S9.RES;
+    return q >= 1 && q <= 6 ? q : 2;
   })();
+  // Odaya yedirme: karakter odadan daha keskin ve temiz kalmasın (?yedir=0 kapatır, karşılaştırma için)
+  S9.KARAKTER_YEDIR = new URLSearchParams(location.search).get('yedir') === '0' ? null : { doy: 0.9, kontrast: 0.95, parl: 1.03, mavi: 3, tane: 1.2, kontur: 0.5 };
   S9.ImageSprites = function (img, meta, heightU, look) {
     this.img = img;
     this.meta = meta;
@@ -166,6 +168,7 @@
   //    görüntü ve bel çizgisi (bel) kare piksel birimindedir. ?coz=1 eski ızgara çözünürlüğüne döner.
   S9.ImageSprites.prototype.frame = function (fi, hpx0) {
     const Q = S9.KARAKTER_COZ || 1,
+      Y = S9.KARAKTER_YEDIR,
       hpx = Math.round(hpx0 * Q),
       key = fi + ':' + hpx0 + ':' + Q;
     if (this.cache[key]) return this.cache[key];
@@ -270,6 +273,15 @@
           gg = Math.min(255, Math.max(0, (L1 + (gg - L0) * dy) * pl));
           b = Math.min(255, Math.max(0, (L1 + (b - L0) * dy) * pl - sc));
         }
+        if (Y) {
+          // odaya yedirme: doygunluk ve kontrast biraz inip oda rengine (mavi gölge) yaklaşır, deterministik ince tane
+          const L0 = r * 0.299 + gg * 0.587 + b * 0.114,
+            L1 = (L0 - 96) * Y.kontrast + 96,
+            tane = ((((i * 73856093) ^ (j * 19349663) ^ (fi * 83492791)) >>> 0) % 7) - 3;
+          r = Math.min(255, Math.max(0, (L1 + (r - L0) * Y.doy) * Y.parl - Y.mavi + tane * Y.tane));
+          gg = Math.min(255, Math.max(0, (L1 + (gg - L0) * Y.doy) * Y.parl + tane * Y.tane));
+          b = Math.min(255, Math.max(0, (L1 + (b - L0) * Y.doy) * Y.parl + Y.mavi + tane * Y.tane));
+        }
         d[t] = r;
         d[t + 1] = gg;
         d[t + 2] = b;
@@ -304,10 +316,11 @@
         }
         if (!n) continue;
         const o = i * 4;
-        d[o] = (r / n) * 0.42 * 0.85 + 4;
-        d[o + 1] = (gg / n) * 0.42 * 0.9 + 5;
-        d[o + 2] = Math.min(255, (b / n) * 0.42 * 1.15 + 10);
-        d[o + 3] = 235;
+        const kc = Y ? Y.kontur : 0.42; // kontur biraz daha açık: yapıştırılmış çıkartma gibi durmasın
+        d[o] = (r / n) * kc * 0.85 + 4;
+        d[o + 1] = (gg / n) * kc * 0.9 + 5;
+        d[o + 2] = Math.min(255, (b / n) * kc * 1.15 + 10);
+        d[o + 3] = Y ? 200 : 235;
       }
     g.putImageData(im, 0, 0);
     // kenar ışığı maskeleri: dışa bakan sağ ve sol kenar pikselleri (beyaz; çizerken renklendirilir)
