@@ -208,3 +208,7 @@ Durağan üretilmiş arka planı yaşayan bir yere çevirir:
 
 ## İnce dönüş (Aday, 16 görünüm)
 `python tools/gorsel/donus_ekle.py player /tmp/donus/A --ince 0,1,2,3,4,12m` dönüş sayfasından 6 kare ekler (`anims.d0..d5`, `12m` = aynalı sol profil). `Actor.poz()` d0 varsa yan→ön→öbür yan dönüşünü 11 karede ≈0,4 sn oynar; yoksa 5 karelik dönüşe düşer. Diğer dört karakterde optik akışla ara görünüm denendi: dönüş kollarda/sırt çantasında hayalet izi bıraktı, kullanılmadı (güzel olmayacaksa zorlama kararı).
+
+## Su/sıvı için 6 ucuz katman (SpriteCook videosu, yalnız 12 kareye dayanarak; ses/anlatım yok)
+Sıkıcı su karosu yerine katmanlı: (1) derinlik: kıyıdan uzaklaştıkça koyu; (2) gökyüzü ışığı: yakında açık, gökyüzünü yansıtır; (3) ağaç/nesne yansıması: çevir, ez, satırları tam piksel kaydır; (4) kıyı: sığ kenar, nemli zemin, yalayan kısa çizgiler; (5) arka kıyı koyu kalır, su çizgisi hafifçe kayar; (6) damlalar ve yapraklar: halkalar, parıltılar, sallanan nilüferler.
+SİNYAL 09'da uyum: ıslak zemin yansımaları (3), hücre tüplerindeki sıvı (1, 2, 6), tüp dibinde nemli leke ve kar erimesi (4). Uygulanmadı, öneri.
