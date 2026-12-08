@@ -7,6 +7,11 @@
   // look: karaktere özel ayar (S9.lookOf, veriden): h boy, xs yatay ölçek, soft yumuşak küçültme, hair saç rengi, head baş onarımı.
   // Kareler çizilirken oyun ızgarasına indirilir (1 piksel = 1 birim) ve ince koyu kontur alır: oda ve kodla
   // çizilen karakterlerle aynı piksel boyunda durur. Her boy için bir kez hazırlanıp saklanır.
+  // Çizim ayrıntısı: karakter karesi oyun ızgarasının kaç katı çözünürlükte hazırlansın (varsayılan RES = ekran pikseli)
+  S9.KARAKTER_COZ = (() => {
+    const q = parseInt(new URLSearchParams(location.search).get('coz'), 10);
+    return q >= 1 && q <= 6 ? q : S9.RES;
+  })();
   S9.ImageSprites = function (img, meta, heightU, look) {
     this.img = img;
     this.meta = meta;
@@ -156,8 +161,13 @@
   //    (yüzü yumuşak karakterlerde sert noktalar oluşmasın)
   //  - saç rengi (look.hair): başın üst %27'sindeki koyu, kırmızımsı pikseller verilen renge boyanır
   //  - seçici kontur: dış çizgi düz siyah değil, komşu rengin koyusu (hafif maviye kaydırılmış)
-  S9.ImageSprites.prototype.frame = function (fi, hpx) {
-    const key = fi + ':' + hpx;
+  //  - çizim ayrıntısı (S9.KARAKTER_COZ = Q): kare oyun biriminin Q katı çözünürlükte hazırlanır ve 1/Q ölçekle çizilir
+  //    (Q = RES ise ekran pikseliyle bire bir). Dışarıya verilen ölçüler (px, h, ayak, ağız) oyun birimindedir;
+  //    görüntü ve bel çizgisi (bel) kare piksel birimindedir. ?coz=1 eski ızgara çözünürlüğüne döner.
+  S9.ImageSprites.prototype.frame = function (fi, hpx0) {
+    const Q = S9.KARAKTER_COZ || 1,
+      hpx = Math.round(hpx0 * Q),
+      key = fi + ':' + hpx0 + ':' + Q;
     if (this.cache[key]) return this.cache[key];
     const m = this.meta,
       k = hpx / m.h,
@@ -337,14 +347,15 @@
     const ik = this.ikincilMaske(d, op, W, H, top, px + 1);
     return (this.cache[key] = {
       c: c.c,
-      px: px + 1,
-      h: hpx + 1,
+      q: Q,
+      px: (px + 1) / Q,
+      h: (hpx + 1) / Q,
       rimR: rim(1),
       rimL: rim(-1),
       tint: {},
-      ayak: ax1 >= ax0 ? [ax0 - px - 1, ax1 - px - 1] : [-3, 3],
-      agiz: { x: mx - px - 1 + 1, y: my - (hpx + 1) },
-      bel: top + Math.round(hb * 0.46),
+      ayak: ax1 >= ax0 ? [(ax0 - px - 1) / Q, (ax1 - px - 1) / Q] : [-3, 3],
+      agiz: { x: (mx - px - 1 + 1) / Q, y: (my - (hpx + 1)) / Q },
+      bel: top + Math.round(hb * 0.46), // kare pikseli (govde bölerken Q'ya bölünür)
       ik,
     });
   };
@@ -441,15 +452,17 @@
   };
   // kareyi bel çizgisinden ikiye bölerek çizer: nefeste (cn.b) bel üstü 1 piksel iner; ikincil maske (cn.dx) kayar
   function govde(g, img, f, cn, ik) {
-    const b = cn ? cn.b : 0;
-    if (!b) g.drawImage(img, -f.px, -f.h);
+    const b = cn ? cn.b : 0,
+      Q = f.q || 1,
+      w = img.width,
+      hh = img.height;
+    if (!b) g.drawImage(img, -f.px, -f.h, w / Q, hh / Q);
     else {
-      const w = img.width,
-        y = f.bel;
-      g.drawImage(img, 0, y, w, img.height - y, -f.px, -f.h + y, w, img.height - y);
-      g.drawImage(img, 0, 0, w, y, -f.px, -f.h + b, w, y);
+      const y = f.bel;
+      g.drawImage(img, 0, y, w, hh - y, -f.px, -f.h + y / Q, w / Q, (hh - y) / Q);
+      g.drawImage(img, 0, 0, w, y, -f.px, -f.h + b, w / Q, y / Q);
     }
-    if (ik && cn && cn.dx && f.ik) g.drawImage(f.ik, -f.px + cn.dx, -f.h + b + (cn.dy || 0));
+    if (ik && cn && cn.dx && f.ik) g.drawImage(f.ik, -f.px + cn.dx, -f.h + b + (cn.dy || 0), f.ik.width / Q, f.ik.height / Q);
   }
   S9.ImageSprites.prototype.draw = function (g, anim, t, x, y, faceLeft, fps, cn) {
     const { f, X, Y, flipY } = this.place(g, anim, t, fps);

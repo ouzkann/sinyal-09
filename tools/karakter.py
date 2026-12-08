@@ -17,6 +17,7 @@ Seçenekler
   --poz-kare N        poz sayfasında beklenen kare sayısı (varsayılan 8: duruş 2, konuşma 2, iş 2, tutma, gösterme)
   --poz-sec 0,2,2,3,4,5,4,8  poz sayfasında kare sayısı 8'den fazlaysa (ör. 10 duruş karesi) hatta girecek 8 kareyi sırayla seç:
                       idle 2, konuşma 2, iş 2, tutma 1, gösterme 1 (aynı kare iki kez seçilebilir; `--poz-kare` sayfadaki toplam)
+  --yesil-koru        kenar yeşili arındırmayı kapat (yeşil/limon giysili karakter: Burak)
   --zorla             beklenen kare sayısı tutmasa da devam et (varsayılan: --deneme dışında durur)
   --boy U             yeni karakterde oyundaki birim boy (var olan karakterde sprite_meta'daki gorunum.h korunur)
 
@@ -36,7 +37,9 @@ Adımlar (alttaki betikler: tools/gorsel/kareler.py, serit_birlestir.py, gorsell
 Sonra: tezgahta bak (tools/karakter_tezgahi.html), npm test, npm run test:gorsel (karakter değiştiyse
 referans bilerek güncellenir: --guncelle)."""
 import base64, io, json, os, shutil, subprocess, sys
+import numpy as np
 from PIL import Image
+from scipy import ndimage as ndi
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GORSEL = os.path.join(KOK, 'tools', 'gorsel')
@@ -58,6 +61,18 @@ def calistir(*a):
     return r.stdout
 
 
+def kenar_arindir(img):
+    """Silüetin dış 2 pikselinde kalan perde yeşili kalıntısını (JPEG renk alt örneklemesi) gri tona çeker:
+    yeşil fazlası (g - max(r,b)) 28'i aşan kenar pikselinin yeşili max(r,b)+8'e iner; iç pikselde yalnız perde gibi canlı yeşil (fazla > 70, g > 150) arındırılır, giysinin kendi yeşili değişmez."""
+    a = np.array(img.convert('RGBA')); al = a[..., 3] > 0
+    kenar = al & ~ndi.binary_erosion(al, iterations=2)
+    r, g, b = (a[..., i].astype(int) for i in range(3)); mx = np.maximum(r, b)
+    m = (kenar & (g - mx > 28)) | ((g - mx > 70) & (g > 150) & al)   # canlı perde yeşili her yerde (kulak, tokalar); giysi yeşilleri bu kadar canlı değil
+    a[..., 1][m] = np.minimum(g, mx + 8)[m].astype(np.uint8)
+    print(f'kenar yeşili arındırıldı: {int(m.sum())} piksel')
+    return Image.fromarray(a)
+
+
 def main():
     args = sys.argv[1:]
     anahtar = secenek(args, '--anahtar', '#00FF00')
@@ -68,6 +83,7 @@ def main():
     zorla = secenek(args, '--zorla', bayrak=True)
     wk = int(secenek(args, '--yurume-kare', 8)); pk = int(secenek(args, '--poz-kare', 8))
     boy = secenek(args, '--boy')
+    yesil_koru = secenek(args, '--yesil-koru', bayrak=True)
     poz_sec = secenek(args, '--poz-sec')
     poz_sec = [int(x) for x in poz_sec.split(',')] if poz_sec else None
     if len(args) != 3: sys.exit(__doc__)
@@ -166,6 +182,7 @@ def main():
     m.pop('heights', None)
     if boy and eski: m.setdefault('gorunum', {})['h'] = float(boy)
 
+    if not yesil_koru: serit = kenar_arindir(serit)
     if deneme:
         b = io.BytesIO(); serit.save(b, 'PNG')
         js = os.path.join(KOK, 'cikti', 'karakter', 'onizleme.js')
