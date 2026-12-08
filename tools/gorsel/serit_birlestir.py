@@ -28,7 +28,7 @@ for i, (f, p) in enumerate(allf): out.paste(f, (int(round(L - p)) + 1 + i * W, 0
 out.save(out_p + '.png')
 n = len(walk)
 meta = {'frames': len(allf), 'w': W, 'h': H, 'pivotX': int(round(L)) + 1, 'fps': 9, 'heightU': heightU,
-        'anims': {'walk': [0, 2, 3, 4, 6, 7], 'idle': [n, n, n, n + 1, n, n, n + 1, n + 1], 'talk': [n + 2, n + 3],
+        'anims': {'walk': [0, 2, 3, 4, 6, 7] if n < 10 else list(range(n)), 'idle': [n, n, n, n + 1, n, n, n + 1, n + 1], 'talk': [n + 2, n + 3],
                   'work': [n + 4, n + 5], 'hold': [n + 6], 'point': [n + 7], 'cross': [n]}}
 json.dump(meta, open(out_p + '.json', 'w'))
 print(meta)

@@ -15,6 +15,8 @@ Seçenekler
                       cikti/karakter/onizleme.js yazar
   --yurume-kare N     yürüme sayfasında beklenen kare sayısı (varsayılan 8)
   --poz-kare N        poz sayfasında beklenen kare sayısı (varsayılan 8: duruş 2, konuşma 2, iş 2, tutma, gösterme)
+  --poz-sec 0,2,2,3,4,5,4,8  poz sayfasında kare sayısı 8'den fazlaysa (ör. 10 duruş karesi) hatta girecek 8 kareyi sırayla seç:
+                      idle 2, konuşma 2, iş 2, tutma 1, gösterme 1 (aynı kare iki kez seçilebilir; `--poz-kare` sayfadaki toplam)
   --zorla             beklenen kare sayısı tutmasa da devam et (varsayılan: --deneme dışında durur)
   --boy U             yeni karakterde oyundaki birim boy (var olan karakterde sprite_meta'daki gorunum.h korunur)
 
@@ -66,6 +68,8 @@ def main():
     zorla = secenek(args, '--zorla', bayrak=True)
     wk = int(secenek(args, '--yurume-kare', 8)); pk = int(secenek(args, '--poz-kare', 8))
     boy = secenek(args, '--boy')
+    poz_sec = secenek(args, '--poz-sec')
+    poz_sec = [int(x) for x in poz_sec.split(',')] if poz_sec else None
     if len(args) != 3: sys.exit(__doc__)
     ad, yurume, poz = args[0], os.path.abspath(args[1]), os.path.abspath(args[2])
     for f in (yurume, poz):
@@ -90,6 +94,15 @@ def main():
         for i, k in enumerate(d['kareler']):
             if k > d['alan'] * 0.01:
                 print(f'  UYARI: {ne} karesi {i}: {k} piksel dolduruldu (alanın %{k / d["alan"] * 100:.1f}\'i, sınır %1). Kare büyük ihtimalle bozuk, incele: cikti/karakter/{ad}/{os.path.basename(on)}.png')
+    if poz_sec:
+        if len(poz_sec) != 8: sys.exit('--poz-sec tam 8 kare ister (idle 2, konuşma 2, iş 2, tutma, gösterme)')
+        pm = json.load(open(p_on + '.json')); pim = Image.open(p_on + '.png')
+        if max(poz_sec) >= pm['frames']: sys.exit(f'--poz-sec: sayfada {pm["frames"]} kare var')
+        out = Image.new('RGBA', (pm['w'] * 8, pm['h']), (0, 0, 0, 0))
+        for j, i in enumerate(poz_sec): out.paste(pim.crop((i * pm['w'], 0, (i + 1) * pm['w'], pm['h'])), (j * pm['w'], 0))
+        out.save(p_on + '.png')
+        pm.update(frames=8, heights=[pm['heights'][i] for i in poz_sec]); json.dump(pm, open(p_on + '.json', 'w'))
+        print(f'poz: sayfadan {poz_sec} seçildi')
     wm = json.load(open(w_on + '.json'))
     k = STD_H / wm['h']
     if abs(k - 1) > 1e-3:
@@ -131,7 +144,21 @@ def main():
         if not ayni:
             print(f'UYARI: kare sayısı değişti ({eski["frames"]} → {yeni["frames"]}): varsayılan anims yazıldı, sprite_meta.json\'da kontrol et')
             m['anims'] = yeni['anims']
-            m['animFps'] = {a: m.get('animFps', {}).get(a, {'walk': 9, 'work': 6, 'talk': 7}.get(a, 2.2)) for a in m['anims']}
+            ofps = m.get('animFps', {}); wn = len(m['anims']['walk'])
+            m['animFps'] = {a: ofps.get(a, {'walk': 9, 'work': 6, 'talk': 7}.get(a, 2.2)) for a in m['anims']}
+            if wn >= 10: m['animFps']['walk'] = 15      # 10 karelik döngü (Aday'la aynı); ayak kayması testiyle doğrula
+            # yeni şeritte karşılığı olmayan eski animasyonlar (Burak'ın uyku karesi) eski şeritten sona eklenir
+            kayip = [a for a in eski['anims'] if a not in m['anims']]
+            if kayip:
+                eimg = Image.open(os.path.join(KOK, 'assets', 'gorseller', ad + '.webp')).convert('RGBA')
+                kk = nH / eski['h']; s2 = Image.new('RGBA', (nW * (yeni['frames'] + sum(len(eski['anims'][a]) for a in kayip)), nH), (0, 0, 0, 0)); s2.paste(serit, (0, 0)); nx = yeni['frames']
+                for a in kayip:
+                    yer = []
+                    for i in eski['anims'][a]:
+                        f = eimg.crop((i * eski['w'], 0, (i + 1) * eski['w'], eski['h'])).resize((round(eski['w'] * kk), nH), Image.LANCZOS)
+                        c = Image.new('RGBA', (nW, nH), (0, 0, 0, 0)); c.paste(f, (nP - round(eski['pivotX'] * kk), 0), f); s2.paste(c, (nx * nW, 0)); yer.append(nx); nx += 1
+                    m['anims'][a] = yer; m['animFps'][a] = ofps.get(a, 2.2)
+                serit = s2; yeni['frames'] = nx; m['frames'] = nx; print(f'eski şeritten taşınan animasyonlar: {kayip}')
     else:
         m = yeni; m['gorunum'] = {'h': float(boy or 52), 'xs': 1}
         m['animFps'] = {a: {'walk': 9, 'work': 6, 'talk': 7}.get(a, 2.2) for a in m['anims']}
