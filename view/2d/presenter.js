@@ -173,6 +173,8 @@
     const S = room('koridor').stairs;
     a.view = 'front'; a.face = 1; a.clipY = S.lip; a.fade = 0; a.sink = 58; a.zoom = 0.84; a.y = S.rim - 3; a.x = room('koridor').x0 + S.entry[0];
   };
+  // basamak basamak ilerleme: 7 basamak, her birinde yumuşak adım (kayma yerine adım adım iniş)
+  const basamak = (k) => { const u = Math.max(0, Math.min(1, k)) * 7, i = Math.floor(u); return Math.min(1, (i + ease(u - i)) / 7); };
   const stairWalk = async (a, down) => {
     const S = room('koridor').stairs, x = room('koridor').x0 + S.entry[0];
     a.clipY = S.lip;
@@ -182,7 +184,7 @@
         const k1 = Math.min(1, k / 0.2), k2 = Math.max(0, (k - 0.2) / 0.8);
         a.anim = 'walk'; a.x = x;
         a.y = S.entry[1] - (S.entry[1] - S.rim) * k1 - 3 * ease(k2);
-        a.sink = k2 > 0 ? 58 * ease(k2) : 0; a.zoom = 1 - 0.16 * ease(k2); a.fade = 0.45 * Math.max(0, (k2 - 0.35) / 0.65);
+        const e2 = basamak(k2); a.sink = k2 > 0 ? 58 * e2 : 0; a.zoom = 1 - 0.16 * e2; a.fade = Math.max(0, (k2 - 0.25) / 0.75);
       });
       a.anim = 'idle';
     } else {
@@ -190,7 +192,7 @@
       await a.script(2600, (k) => {
         const k1 = Math.min(1, k / 0.7), k2 = Math.max(0, (k - 0.7) / 0.3);
         a.anim = 'walk';
-        a.sink = 58 * (1 - ease(k1)); a.zoom = 0.84 + 0.16 * ease(k1); a.fade = 0.45 * Math.max(0, 1 - k1 / 0.65);
+        const e1 = basamak(k1); a.sink = 58 * (1 - e1); a.zoom = 0.84 + 0.16 * e1; a.fade = Math.max(0, 1 - k1 / 0.75);
         a.y = S.rim - 3 + 3 * ease(k1) + (S.entry[1] - S.rim + 3) * k2;
       });
       a.resetView(); a.anim = 'idle';
@@ -394,6 +396,18 @@
     W.t += dt; V.lastDt = dt;
     pl.update(dt, V.locked()); pl.strip = W.strip;
     V.npcs.forEach(n => n.update(dt, pl));
+    // üst üste binme: konuşan karakterler birbirinin ve oyuncunun gövdesine girmez (en az 24 birim aralık)
+    {
+      const kim = [pl].concat(V.npcs).filter(a => a.visible && a.strip === pl.strip && a.view !== 'back' && !a.sink);
+      for (const a of V.npcs) {
+        if (!a.visible || a.sink || !a.talking) continue;
+        for (const b of kim) {
+          if (b === a || Math.abs(b.y - a.y) > 12) continue;
+          const dx = a.x - b.x;
+          if (Math.abs(dx) < 24) a.x += (dx === 0 ? (a.id < b.id ? -1 : 1) : Math.sign(dx)) * Math.min(24 - Math.abs(dx), 40 * dt);
+        }
+      }
+    }
     V.vs = V.viewState();
     const ms = V.moodOverride ? Object.assign({}, s, { world: Object.assign({}, s.world, { mood: V.moodOverride }) }) : s;
     S9.Mood.update(dt, ms, V.settings.reduced);

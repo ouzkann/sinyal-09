@@ -88,7 +88,8 @@
       g.rect(-1, -1, S9.W + 2, this.clipY + 1);
       g.clip();
     }
-    if (this.fade) g.globalAlpha = Math.max(0, 1 - this.fade);
+    // merdivende ışıktan uzaklaşan karakter saydamlaşmaz, kararır (arkadaki ışık içinden görünmesin)
+    if (this.fade && 'filter' in g) g.filter = 'brightness(' + (1 - 0.7 * this.fade).toFixed(2) + ')';
     g.translate(this.x - camX, this.y + (this.sink || 0));
     g.scale(s, mirror ? -s : s);
     const pz = this.poz();
@@ -111,7 +112,7 @@
       g.rect(-1, -1, S9.W + 2, this.clipY + 1);
       g.clip();
     }
-    if (this.fade) alpha *= Math.max(0, 1 - this.fade);
+    if (this.fade) alpha *= Math.max(0, 1 - 0.7 * this.fade);
     g.translate(this.x - camX, this.y + (this.sink || 0));
     g.scale(s, s);
     const pz = this.poz();
@@ -270,6 +271,17 @@
       if (this.view === 'back') this.view = 'side';
       if (player && Math.abs(player.x - this.x) > 2) this.face = player.x > this.x ? 1 : -1;
       const ra = this.restAnim;
+      // konuşma mesafesi: uzaktaysa oyuncuya yaklaşır (odanın öbür ucundan konuşmaz), dibine girdiyse yarım adım açılır
+      this.yaklas = false;
+      if (player && player.strip === this.strip) {
+        const dx = player.x - this.x, ad = Math.abs(dx), hedef = ad > 70 ? 46 : ad;
+        if (hedef !== ad && !(this.view === 'front')) {
+          const adim = Math.min(Math.abs(ad - hedef), Math.max(this.speed || 44, 30) * 0.9 * dt);
+          this.x += Math.sign(dx) * (ad > hedef ? 1 : -1) * adim;
+          this.yaklas = true;
+        }
+      }
+      if (this.yaklas) { this.anim = 'walk'; return; }
       this.anim = this.speaking
         ? ra === 'point'
           ? 'point'
@@ -283,6 +295,15 @@
       if (!this.tasks.length && this.loop) this.tasks = this.loop.slice();
       this.cur = this.tasks.shift() || { type: 'idle', dur: 1e9 };
       this.cur.left = this.cur.dur;
+      // pozlar arası geçiş: iş/bekleme pozundan yürümeye (ya da tersine) geçerken kısa bir doğrulma anı; ani poz değişimi olmaz
+      const t0 = this.cur, ozel = (a) => a === 'work' || a === 'hold' || a === 'cross' || a === 'point';
+      const sonra = t0.type === 'walk' ? 'walk' : t0.type === 'work' ? 'work' : t0.anim || this.restAnim;
+      if (t0.type !== 'tween' && t0.type !== 'hide' && this.anim !== 'sleep' && ((ozel(this.anim) && !ozel(sonra)) || (this.anim === 'walk' && ozel(sonra)))) this.beat = ozel(this.anim) ? 0.35 : 0.3;
+    }
+    if (this.beat > 0 && this.cur && this.cur.type !== 'tween') {
+      this.beat -= dt;
+      this.anim = 'idle';
+      return;
     }
     const c = this.cur;
     if (c.type === 'hide') {

@@ -52,7 +52,7 @@
       kapi_vardiya_k: { room: K, x: 466, my: 112, range: 30 },
       merdiven: { room: K, x: 272, my: 168, range: 34 },
       kapi_soguk: { room: K, x: 78, my: 120, range: 22 },
-      kapi_merdiven: { room: H, x: 46, my: 118, range: 12 },
+      kapi_merdiven: { room: H, x: 52, my: 118, range: 9 },
       kapi_kazan: { room: H, x: 484, my: 118, range: 18 },
       kapi_vardiya_y: { room: Y, x: 45, my: 110, range: 26 },
       // yemek odası: merak notları (ölçümü etkilemez)
@@ -60,7 +60,7 @@
       yemek_lombar: { room: Y, x: 395, my: 84, range: 16 },
       yemek_pano: { room: Y, x: 315, my: 84, range: 16 },
       hasan: { npc: 'hasan', range: 22 },
-      tablet: { room: H, x: 22, my: 130, range: 12 },
+      tablet: { room: H, x: 34, my: 130, range: 14 },
       gauge_S1: g('S1', 98, 102),
       gauge_S2: g('S2', 118, 102),
       gauge_S3: g('S3', 135, 102),

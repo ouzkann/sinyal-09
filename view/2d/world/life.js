@@ -43,18 +43,21 @@
   };
 
   // pencere camı maskesi: arka planın o bölgedeki parlak, mavimsi pikselleri
-  function glassMask(R) {
-    if (R._glass) return R._glass;
-    const G = R.glass,
-      d = R.layer.ctx.getImageData(G.x, G.y, G.w, G.h).data,
+  function glassMask(R, G, i) {
+    R._glass = R._glass || {};
+    if (R._glass[i]) return R._glass[i];
+    const d = R.layer.ctx.getImageData(G.x, G.y, G.w, G.h).data,
       m = new Uint8Array(G.w * G.h);
-    for (let i = 0; i < m.length; i++) {
-      const r = d[i * 4],
-        g = d[i * 4 + 1],
-        b = d[i * 4 + 2];
-      m[i] = r * 0.3 + g * 0.59 + b * 0.11 > 92 && b >= r ? 1 : 0;
+    for (let k = 0; k < m.length; k++) {
+      const r = d[k * 4],
+        g = d[k * 4 + 1],
+        b = d[k * 4 + 2];
+      if (G.circle) {   // yuvarlak lombar: elips içi
+        const x = ((k % G.w) + 0.5) / G.w * 2 - 1, y = (((k / G.w) | 0) + 0.5) / G.h * 2 - 1;
+        m[k] = x * x + y * y < 0.92 ? 1 : 0;
+      } else m[k] = r * 0.3 + g * 0.59 + b * 0.11 > (G.thr || 92) && b >= r ? 1 : 0;
     }
-    return (R._glass = m);
+    return (R._glass[i] = m);
   }
 
   const flakes = [];
@@ -69,20 +72,22 @@
 
   L.snow = function (g, R, t, ox, st) {
     if (!R.glass || !R.layer) return;
-    const G = R.glass,
-      m = glassMask(R),
+    const list = Array.isArray(R.glass) ? R.glass : [R.glass],
       sp = st && st.reduced ? 0.4 : 1;
-    const n = Math.round(flakes.length * (S9.Mood.cur ? S9.Mood.cur.snow : 1));
-    for (let i = 0; i < n; i++) {
-      const f = flakes[i];
-      const y = ((f.y + t * 0.09 * f.s * sp) % 1) * G.h;
-      const x = ((((f.x + t * 0.03 * sp + Math.sin(t * 0.9 * f.s + f.ph) * 0.012) % 1) + 1) % 1) * G.w;
-      const ix = x | 0,
-        iy = y | 0;
-      if (!m[iy * G.w + ix]) continue;
-      g.fillStyle = f.big ? 'rgba(240,246,255,0.9)' : 'rgba(225,234,248,0.6)';
-      g.fillRect(ox + G.x + ix, G.y + iy, f.big ? 2 : 1, 1);
-    }
+    list.forEach((G, gi) => {
+      const m = glassMask(R, G, gi),
+        n = Math.round(flakes.length * (G.dens || 1) * (S9.Mood.cur ? S9.Mood.cur.snow : 1));
+      for (let i = 0; i < n; i++) {
+        const f = flakes[(i + gi * 37) % flakes.length];
+        const y = ((f.y + t * 0.09 * f.s * sp) % 1) * G.h;
+        const x = ((((f.x + t * 0.03 * sp + Math.sin(t * 0.9 * f.s + f.ph) * 0.012) % 1) + 1) % 1) * G.w;
+        const ix = x | 0,
+          iy = y | 0;
+        if (!m[iy * G.w + ix]) continue;
+        g.fillStyle = f.big ? 'rgba(240,246,255,0.9)' : 'rgba(225,234,248,0.6)';
+        g.fillRect(ox + G.x + ix, G.y + iy, f.big ? 2 : 1, 1);
+      }
+    });
   };
 
   const motes = [];

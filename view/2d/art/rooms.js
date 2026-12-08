@@ -627,7 +627,13 @@
       { x: 120, y: 28, r: 260, int: 0.4 },
       { x: 400, y: 28, r: 260, int: 0.4 },
     ],
+    // pencereler: lombar (yuvarlak) ve kapının camı; kar yalnızca cam içinde yağar
+    glass: [
+      { x: 369, y: 60, w: 51, h: 52, circle: true, dens: 0.55 },
+      { x: 28, y: 66, w: 36, h: 72, thr: 70, dens: 0.4 },
+    ],
     dyn(g, t, ox, st) {
+      S9.Life.snow(g, this, t, ox, st);
       S9.Life.blinkDim(g, ox, 512, S9.Mood.k('lamp') > 0.3 ? S9.Life.blink(t, 4, 15, st) : 1, 0.22);
       S9.Life.dust(g, t, ox + 300, 62, st, 3);
       S9.Life.steam(g, t, ox + 128, 109, st, 7); // çaydanlık
