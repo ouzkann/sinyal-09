@@ -1,7 +1,7 @@
 // Kayıt/devam, görüntü tarafı (docs/TASARIM_KAYIT_DEVAM.md). Mantık core/kayit.js'te; burası yalnız:
 //   - açılışta yarım oturum varsa görüntüsüz yeniden oynatmayı başlatır, sonra sahneyi durumdan kurar
 //   - oyuncunun konumunu (oda, x, y) ve erişilebilirlik ayarlarını ayrı anahtarlarda tutar (günlüğe yazılmaz)
-//   - iki sekme kilidi, sayfadan çıkış uyarısı, "İK'ya bildirildi" ve "başka sekmede açık" ekranları
+//   - iki sekme kilidi, sayfadan çıkış uyarısı, "teknik sorun" ve "başka sekmede açık" ekranları
 (function (S9) {
   'use strict';
   const V = S9.View, State = S9.State, K = S9.Kayit;
@@ -36,7 +36,7 @@
     e.querySelector('.t-card').innerHTML = html;
     e.classList.remove('hidden');
   };
-  Dv.ekranBasarisiz = () => ekran('<h2>Teknik bir sorun oluştu</h2><p>Oturum kaldığı yerden sürdürülemedi. Durum İK\'ya bildirildi.</p><p class="muted">Pencereyi kapatabilirsin.</p>');
+  Dv.ekranBasarisiz = () => ekran('<h2>Teknik bir sorun oluştu</h2><p>Oturum kaldığı yerden sürdürülemedi. Durum kaydedildi; bu konuda İK ile iletişime geçebilirsin.</p><p class="muted">Pencereyi kapatabilirsin.</p>');
   Dv.ekranBaskaSekme = () => ekran('<h2>Oturum başka bir sekmede açık</h2><p>Oyuna açık olan sekmeden devam edebilirsin. Bu sekmeyi kapat.</p>');
 
   // ---------------------------------------------------------------- konum (görüntünün kendi kaydı)

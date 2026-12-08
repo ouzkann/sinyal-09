@@ -372,8 +372,11 @@
   let gizlendi = null;
   document.addEventListener('visibilitychange', () => {
     if (!V.started || State.s.ui.ended) return;
-    if (document.hidden) { gizlendi = performance.now(); S9.EventLog.recordExternal(State.s.sceneId, 'tab_hidden', {}); }
+    // tab_hidden sekme geri gelince yazılır (gerçek gizlenme anı = tab_visible zamanı − gizliMs). Böylece sayfa
+    // yenilenince ya da kapanınca günlükte eşi olmayan bir tab_hidden kalmaz (sunucudaki "cihaz yavaştı" ayıklaması için).
+    if (document.hidden) { gizlendi = performance.now(); }
     else {
+      S9.EventLog.recordExternal(State.s.sceneId, 'tab_hidden', {});
       S9.EventLog.recordExternal(State.s.sceneId, 'tab_visible', { gizliMs: gizlendi == null ? null : Math.round(performance.now() - gizlendi) });
       gizlendi = null;
       V.last = null; V.atla = true;   // gizliyken geçen süre yürümeye eklenmesin, sınır aşımı sayılmasın
