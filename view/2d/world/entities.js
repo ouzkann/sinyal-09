@@ -31,6 +31,7 @@
 
   // görünüme göre sprite: sırt ve ön görünüm ilk istekte üretilir
   Actor.prototype.spr = function () {
+    if (this.sprite.anims && this.sprite.anims.on) return this.sprite; // 360° dönüş kareleri şeritte (poz() hangi kareyi seçeceğini söyler)
     return this.view === 'back'
       ? this._back || (this._back = new S9.BackSprite(this.id, false))
       : this.view === 'front'
@@ -43,6 +44,30 @@
     this.zoom = 1;
     this.sink = 0;
     this.fade = 0; // merdiven inişinde karanlığa karışma (0 = tam görünür, 1 = görünmez)
+  };
+  // Çizilecek poz: görünüme (yan/ön/arka) ve yön değişimine göre animasyon adı ve aynalama.
+  // Dönüş sayfası şeritteyse (anims.on/on34/yan/arka34/arka): önden/arkadan görünüm o karelerden gelir; dururken yön
+  // değişirse (konuşmaya dönmek gibi) yan → ön 3/4 → ön → ön 3/4 → yan geçişi ≈0,28 sn oynar. Yürürken geçiş yok.
+  const DON = ['yan', 'on34', 'on', 'on34', 'yan'], DON_SURE = 0.28;
+  Actor.prototype.poz = function () {
+    const A = this.sprite.anims, bob = this.anim === 'walk';
+    if (!(A && A.on)) return { anim: this.anim, left: this.face < 0, bob: false };
+    if (this.view === 'back') return { anim: 'arka', left: false, bob };
+    if (this.view === 'front') return { anim: 'on', left: false, bob };
+    const f = this.face < 0 ? -1 : 1;
+    if (this._fy !== undefined && this._fy !== f && !bob && !this._don) this._don = { t0: this.t, from: this._fy, to: f };
+    this._fy = f;
+    if (bob) this._don = null;
+    const D = this._don;
+    if (D) {
+      const e = this.t - D.t0;
+      if (e >= DON_SURE || e < 0) this._don = null;
+      else {
+        const i = Math.min(4, Math.floor((e / DON_SURE) * 5));
+        return { anim: DON[i], left: (i < 3 ? D.from : D.to) < 0, bob: false };
+      }
+    }
+    return { anim: this.anim, left: f < 0, bob: false };
   };
   Actor.prototype.fps = function () {
     return this.anim === 'walk' ? 10 : this.anim === 'work' ? 6 : this.anim === 'talk' ? 7 : 2.2;
@@ -61,7 +86,9 @@
     if (this.fade) g.globalAlpha = Math.max(0, 1 - this.fade);
     g.translate(this.x - camX, this.y + (this.sink || 0));
     g.scale(s, mirror ? -s : s);
-    this.spr().draw(g, this.anim, this.t, 0, 0, this.face < 0, this.fps(), S9.Canli && S9.Canli.durum(this));
+    const pz = this.poz();
+    if (pz.bob) g.translate(0, -Math.abs(Math.sin(this.t * 9)) * 1.1); // önden/arkadan yürürken adım sekmesi
+    this.spr().draw(g, pz.anim, this.t, 0, 0, pz.left, this.fps(), S9.Canli && S9.Canli.durum(this));
     g.restore();
   };
   // ıslak zemindeki yansıma: ayak çizgisinin altına ters çevrilmiş
@@ -70,7 +97,7 @@
   };
   // kenar ışığı (yalnızca yandan görünen görsel karakterlerde): side +1 ışık sağda, -1 solda
   Actor.prototype.drawRim = function (g, camX, side, color, alpha) {
-    if (!this.visible || this.view !== 'side' || !this.sprite.drawRim) return;
+    if (!this.visible || !this.sprite.drawRim || (this.view !== 'side' && !(this.sprite.anims && this.sprite.anims.on))) return;
     const s = S9.Depth.actorScale(S9.World.roomAt(this.x, this.strip), this.y) * (this.zoom || 1);
     g.save();
     if (this.sink) {
@@ -82,11 +109,12 @@
     if (this.fade) alpha *= Math.max(0, 1 - this.fade);
     g.translate(this.x - camX, this.y + (this.sink || 0));
     g.scale(s, s);
+    const pz = this.poz();
     this.sprite.drawRim(
       g,
-      this.anim,
+      pz.anim,
       this.t,
-      this.face < 0,
+      pz.left,
       this.fps(),
       side,
       color,
