@@ -266,7 +266,8 @@
   S9.NPC.prototype.update = function (dt, player) {
     this.t += dt;
     if (!this.visible) return;
-    if (this.talking) {
+    // sahne betiği engage demeden konuşuyorsa da (speaking) ve yürümüyorsa aynı konuşma düzeni geçerli
+    if (this.talking || (this.speaking && (!this.cur || this.cur.type === 'idle') && !(this.tasks && this.tasks.length && this.tasks[0].type === 'walk'))) {
       // konuşurken oyuncuya döner (sırtı dönükse önce yana döner)
       if (this.view === 'back') this.view = 'side';
       if (player && Math.abs(player.x - this.x) > 2) this.face = player.x > this.x ? 1 : -1;

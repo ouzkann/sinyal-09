@@ -81,7 +81,9 @@
       case 'placePlayer': {
         S9.World.goRoom(d.room);
         const pl = V.player;
-        pl.strip = S9.World.strip; pl.x = room(d.room).x0 + d.x; pl.y = 224; pl.target = null; pl.resetView();
+        pl.strip = S9.World.strip; pl.x = room(d.room).x0 + d.x; pl.y = 224;
+        // masada çalışan biriyle aynı noktaya konmasın (S2: telsiz masasındaki Burak)
+        if (V.npcs.some(n => n.visible && n.strip === pl.strip && Math.abs(n.x - pl.x) < 26 && Math.abs(n.y - pl.y) < 30)) pl.x -= 30; pl.target = null; pl.resetView();
         return;
       }
       case 'travel': return V.travel(d.to);
@@ -396,6 +398,11 @@
     W.t += dt; V.lastDt = dt;
     pl.update(dt, V.locked()); pl.strip = W.strip;
     V.npcs.forEach(n => n.update(dt, pl));
+    // oyuncu, yakındaki konuşana döner (sırtı dönük konuşma olmaz); yürürken ya da kilitliyken dokunulmaz
+    if (!pl.target && !pl.auto && !pl.tw && !(pl.dir && (pl.dir.dx || pl.dir.dy))) {
+      const k = V.npcs.find(n => n.visible && n.strip === pl.strip && (n.talking || n.speaking) && Math.abs(n.x - pl.x) < 120 && Math.abs(n.x - pl.x) > 3);
+      if (k) pl.face = k.x > pl.x ? 1 : -1;
+    }
     // üst üste binme: konuşan karakterler birbirinin ve oyuncunun gövdesine girmez (en az 24 birim aralık)
     {
       const kim = [pl].concat(V.npcs).filter(a => a.visible && a.strip === pl.strip && a.view !== 'back' && !a.sink);
