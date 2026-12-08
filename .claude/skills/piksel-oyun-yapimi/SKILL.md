@@ -36,6 +36,19 @@ Bu teknikler SİNYAL 09'un (staj adayı değerlendirme oyunu) dikey kesitten "il
 - **Canlılık:** kar yalnız cam maskesinde, lamba konisinde toz, seyrek göz kırpma, ıslak zemin yansıması, kenar ışığı (alfa ≤ 0,42).
 - **Arkadan/önden görünüm** kodla elle çizilir; merdiven modellenmez, karakter arkası dönük batar.
 
+## 3b. Karakter hattı dersleri (görsel tur, 2026-12-07)
+
+Komutlar ve ayrıntı burada değil: `docs/GORSEL_TEKNIKLER.md` §15 ve `CLAUDE.md` komut tablosu. Burada yalnız ne öğrenildiği.
+
+- **Perde rengi saf değildir.** Model #00FF00 istense de #13FC04, #3BD61A gibi verir; JPEG/jfif çıktıda renk alt örneklemesi perdeyi koyu konturun 3–4 piksel içine sızdırır. Perde rengini sayfanın kenarından ölç, sabit yazma.
+- **Oran kuralı sarı-yeşil giysiyi siler.** "Yeşil kanal baskınsa perdedir" kuralı limon ceketin %89'unu sildi. Perde rengine uzaklık kullan; yeşil giysili karakterde perdeyi eflatun seç.
+- **Delikleri kapama (closing) ile doldurma.** Kol-gövde, bacak arası, kayış altı gibi 2–4 piksellik gerçek açıklıkları da kapatır. Yalnız dış perdeye bağlı olmayan delikleri doldur; içinden temiz perde görünen kapalı delik gerçek açıklıktır. Dış siluet önce/sonra aynı kalmalı.
+- **Kare sayısını doğrula.** Model istenenden farklı sayıda kare verebilir (8 yerine 10). Sayı tutmazsa hat durmalı, sessizce devam etmemeli.
+- **Bozuk kareyi gözle ayıkla.** Görülen kusurlar: yarı saydam "hayalet" kare (boyu ötekilerin yarısı), el çevresinde perde çerçevesi, panele pişmiş çalışma pozu (panel sprite'ın parçası olmuş), durma pozu yerine yürüme adımında kalan bacaklar. Doldurulan piksel kare alanının %1'ini aşıyorsa kare büyük ihtimalle bozuk.
+- **Yürüme döngüsü ile yürüme hızı birbirine bağlı.** Adım uzunluğu × döngü frekansı oyundaki hıza eşit olmalı, yoksa ayak zeminde kayar. Kare sayısı ya da kare/sn değişince ayak kaymasını ölç (10 kare @ 15 kare/sn: 0,14 birim/kare; eski 6 kare @ 9: 0,25).
+- **Önce tezgah, sonra oda.** Yeni şerit oyuna girmeden karakter tezgahında her animasyon, üç ışıkta, 1× ve 3× denetlenir.
+- **Renkleri ve hızları veride tut** (`sprite_meta.json`): karakter görünümü ve animasyon hızı kod değişmeden ayarlanır.
+
 ## 4. Çalışma döngüsü (kullanıcının beklentisi)
 
 1. Odayı bir görsel değil oyunun parçası gibi düşün. Eklenen her parça odayla uyumlu olmalı, yapıştırılmış durmamalı.

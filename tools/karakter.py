@@ -15,6 +15,7 @@ Seçenekler
                       cikti/karakter/onizleme.js yazar
   --yurume-kare N     yürüme sayfasında beklenen kare sayısı (varsayılan 8)
   --poz-kare N        poz sayfasında beklenen kare sayısı (varsayılan 8: duruş 2, konuşma 2, iş 2, tutma, gösterme)
+  --zorla             beklenen kare sayısı tutmasa da devam et (varsayılan: --deneme dışında durur)
   --boy U             yeni karakterde oyundaki birim boy (var olan karakterde sprite_meta'daki gorunum.h korunur)
 
 Adımlar (alttaki betikler: tools/gorsel/kareler.py, serit_birlestir.py, gorselleri_gom.py)
@@ -62,6 +63,7 @@ def main():
     delik_yok = secenek(args, '--delik-yok', bayrak=True)
     tum_delikler = secenek(args, '--tum-delikler', bayrak=True)
     deneme = secenek(args, '--deneme', bayrak=True)
+    zorla = secenek(args, '--zorla', bayrak=True)
     wk = int(secenek(args, '--yurume-kare', 8)); pk = int(secenek(args, '--poz-kare', 8))
     boy = secenek(args, '--boy')
     if len(args) != 3: sys.exit(__doc__)
@@ -75,7 +77,11 @@ def main():
     for sayfa, on, n, ne in ((yurume, w_on, wk, 'yürüme'), (poz, p_on, pk, 'poz')):
         cikti = calistir('kareler.py', sayfa, on, str(n), '--anahtar', anahtar, '--yontem', yontem, '--esik', esik)
         satir = [x for x in cikti.splitlines() if x.startswith('bulunan kare')][0]; print(f'{ne}: {satir}')
-        if 'UYARI' in cikti: print(f'  UYARI: {ne} sayfasında {n} kare beklenirken başka sayıda bulundu (sayfayı kontrol et)')
+        if 'UYARI' in cikti:
+            print(f'  UYARI: {ne} sayfasında {n} kare beklenirken başka sayıda bulundu (sayfayı kontrol et)')
+            if not (deneme or zorla):
+                sys.exit(f'DURDU: {ne} kare sayısı tutmuyor. Doğru sayıyı --{"yurume" if ne == "yürüme" else "poz"}-kare ile ver, '
+                         'tezgahta bakmak için --deneme, bilerek devam için --zorla.')
         if delik_yok: continue
         d = json.loads(calistir('dolgu.py', on + '.png', on + '.png', '--meta', on + '.json', '--json',
                                 *(['--tum-delikler'] if tum_delikler else [])).splitlines()[-1])
