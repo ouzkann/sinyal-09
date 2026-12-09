@@ -47,6 +47,7 @@
       hair: G.sac,
       head: G.bas && S9.BAS_ONARIM[G.bas],
       ikincil: G.ikincil,
+      ton: G.ton,
     };
   };
   // Baş onarımları: küçültmeden sonra başı elle yeniden boyar. d: piksel verisi, op: dolu piksel maskesi,
@@ -384,8 +385,10 @@
       fi = A[Math.floor(t * this.fpsOf(anim, fps)) % A.length],
       tr = g.getTransform(),
       sc = Math.hypot(tr.a, tr.b) / S9.RES;
+    const hh = Math.max(8, Math.round(this.heightU * sc));
     return {
-      f: this.frame(fi, Math.max(8, Math.round(this.heightU * sc))),
+      fi, h: hh,
+      f: this.frame(fi, hh),
       X: Math.round(tr.e / S9.RES),
       Y: Math.round(tr.f / S9.RES),
       flipY: tr.d < 0,
@@ -478,8 +481,23 @@
     if (ik && cn && cn.dx && f.ik) g.drawImage(f.ik, -f.px + cn.dx, -f.h + b + (cn.dy || 0), f.ik.width / Q, f.ik.height / Q);
   }
   S9.ImageSprites.prototype.draw = function (g, anim, t, x, y, faceLeft, fps, cn) {
-    const { f, X, Y, flipY } = this.place(g, anim, t, fps);
+    const { f, X, Y, flipY, fi, h } = this.place(g, anim, t, fps);
     this._son = f;
+    // poz geçişi yumuşatma: kare değişince (boşta↔konuşma, el hareketi) eski kare 0,16 sn'de erir (kare kare atlama olmasın).
+    // Yürüme döngüsü, dönüş kareleri ve yön değişimi hariç. Çağrı birden çok olabilir (yansıma): durum zamana bağlı.
+    let eski = null, kx = 1;
+    const donus = /^(d\d|on|on34|yan|arka|arka34)$/.test(anim);
+    if (t !== this._xT) {
+      if (this._xFi !== undefined && fi !== this._xFi && !donus && !(anim === 'walk' && this._xAnim === 'walk') && this._xLeft === faceLeft && !flipY)
+        this._xPrev = { fi: this._xFi, h: this._xH, t0: t, d: Math.min(0.16, 0.9 / this.fpsOf(anim, fps)) };
+      else if (this._xLeft !== faceLeft || donus) this._xPrev = null;
+      this._xFi = fi; this._xH = h; this._xAnim = anim; this._xLeft = faceLeft; this._xT = t;
+    }
+    if (this._xPrev && !flipY) {
+      kx = (t - this._xPrev.t0) / this._xPrev.d;
+      if (kx >= 0 && kx < 1) eski = this.frame(this._xPrev.fi, this._xPrev.h);
+      else this._xPrev = null;
+    }
     g.save();
     g.setTransform(S9.RES, 0, 0, S9.RES, 0, 0);
     if (!flipY) {
@@ -504,6 +522,10 @@
     }
     g.translate(X, Y);
     g.scale(faceLeft ? -1 : 1, flipY ? -1 : 1);
+    if (eski) {
+      govde(g, eski.c, eski, cn, true);
+      g.globalAlpha = kx * kx * (3 - 2 * kx);
+    }
     govde(g, f.c, f, cn, true);
     g.restore();
   };

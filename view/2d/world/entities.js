@@ -75,7 +75,7 @@
     return { anim: this.anim, left: f < 0, bob: false };
   };
   Actor.prototype.fps = function () {
-    return this.anim === 'walk' ? 10 : this.anim === 'work' ? 6 : this.anim === 'talk' ? 7 : 2.2;
+    return this.anim === 'walk' ? 10 : this.anim === 'work' ? 6 : this.anim === 'talk' ? 4.5 : 2.2;
   };
   Actor.prototype.draw = function (g, camX, mirror) {
     if (!this.visible) return;

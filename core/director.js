@@ -622,8 +622,8 @@
     world('cups', 'tray');
     await D.sayAll(DATA.sequences.araA);
     D.notebookAdd('NB_HASAN');
-    await Stage.direct({ type: 'goto', actor: 'hasan', target: 'yemek.table' });
-    await Core.wait(1200); // bir süre sessizlik
+    await Stage.direct({ type: 'goto', actor: 'hasan', target: 'yemek.table', fast: true });
+    await Core.wait(600); // kısa sessizlik (uzun bekleme oyuncuyu bıraktığı için kısaltıldı)
     await D.say('ARA_H5');
     const y = await D.choose('ARA_YAN');
     await D.sayAll([DATA.choices.ARA_YAN.replies[y]]);
