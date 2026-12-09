@@ -216,3 +216,11 @@ SİNYAL 09'da uyum: ıslak zemin yansımaları (3), hücre tüplerindeki sıvı 
 ## Boru damlası (fx_damla)
 `assets/gorseller/fx_damla.webp`: pixelfx (patch-gg/pixelfx, MIT, Copyright (c) 2026 Patch) `water/drip` efektinden pişirilmiş 48 karelik şerit (8×6 ızgara, 72×88). Pişirme: `node tools/render.mjs water/drip --sheet --no-actor --bg none --opts '{"source":false,"height":59,"seed":3,"palette":[...]}'`, ardından lossless webp. Efektteki damla başlangıcı Sprite Fusion'ın açık kaynak kanından uyarlanmıştır (MIT, Hugo Duprez). Koridorda `S9.Life.damla` ile çizilir (view/2d/world/life.js); hücre odasında zemin ızgara olduğu için kullanılmadı.
 
+
+## Oyun sonrası turu (2026-12-09)
+- **Poz geçişi yumuşatma** (`characters.js` `ImageSprites.draw`): kare değişince eski kare 0,16 sn (en çok karenin %90'ı) erir; yürüme döngüsü, dönüş kareleri ve yön değişiminde yok. Konuşma `[12,12,12,13,…]` 4,5 fps (eskiden iki kare 7 fps titriyordu).
+- **Ön plan** (`world.js` `drawForeground`): tavan borusu + kelepçe + sarkan kablo, arka plandan 1,35× hızlı kayar (yalnız kamera kayan odalarda hareket eder; koridor kamerası sabit). Tavan bandında (y<24) kalır, oynanış alanına girmez. Not: önceki "paralaks denemesi" ayrı bir demoydu, oyuna hiç girmemişti.
+- **Etiket**: 3×5 piksel yazı yerine arayüz fontlu DOM etiketi (`presenter.js` `etiket`, `#etiket`).
+- **Tablet**: `.panel.dev` gövde, cam ekran, kamera ve ana çubuk (`index.html`); tarama çizgisi yok. Yan not (`.side-paper`) panelin dışında kaydırma istemeden görünür (`:has(.side-paper) { overflow: visible }`).
+- **NPC rengi**: `sprite_meta.json` `gorunum.ton` artık okunuyor (`S9.lookOf` `ton` geçiriyordu; önceden yoktu). Burak doy 0,8, Selin 0,93, Hasan 0,95.
+- **Birikinti** (`life.js` `damla`): sprite'taki düz elips yerine yassı, soğuk/sıcak lambayı yansıtan leke ve halka.

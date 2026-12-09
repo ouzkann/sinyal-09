@@ -115,11 +115,34 @@
     }
     g.save();
     g.globalAlpha = 0.72;
-    // üst kısım (damla) 1:1; birikinti ve sıçrama (satır 62'den aşağı) yatayda küçültülür: küçük bir su lekesi
-    const sx = (kare % 8) * 72, sy = ((kare / 8) | 0) * 88, X = Math.round(x), Y = Math.round(y0), K = 0.6;
+    const sx = (kare % 8) * 72, sy = ((kare / 8) | 0) * 88, X = Math.round(x), Y = Math.round(y0);
     g.drawImage(im, sx, sy, 72, 62, X, Y, 72, 62);
-    g.drawImage(im, sx, sy + 62, 72, 26, X + Math.round(36 * (1 - K)), Y + 62, Math.round(72 * K), 26);
     g.restore();
+    // birikinti: zemin perspektifinde yassı, ışığa göre parlayan ıslak leke (sprite'taki düz gri elips yerine)
+    const cx = X + 36, cy = Y + 78, RX = 12, RY = 2.6;
+    for (let dy = -3; dy <= 3; dy++) {
+      const u = dy / RY; if (Math.abs(u) > 1) continue;
+      const hw = Math.round(RX * Math.sqrt(1 - u * u));
+      g.fillStyle = dy === 3 || dy === -3 ? 'rgba(10,16,24,0.35)' : 'rgba(7,12,19,0.62)';
+      g.fillRect(cx - hw, cy + dy, hw * 2 + 1, 1);
+      // ıslak yüzey: üst satırlar tavan ve lambayı yansıtır; soğuk lamba solda (güçlü), sıcak lamba sağda (zayıf)
+      if (dy <= 0 && hw > 3) {
+        for (let x = -hw + 1; x < hw; x += 1) {
+          const k = (x + hw) / (hw * 2), cold = Math.max(0, 1 - k * 1.5) * (dy === -1 || dy === -2 ? 0.38 : 0.2), warm = Math.max(0, k - 0.6) * (dy === 0 ? 0.55 : 0.2);
+          if (cold > 0.05) { g.fillStyle = 'rgba(132,205,228,' + cold.toFixed(2) + ')'; g.fillRect(cx + x, cy + dy, 1, 1); }
+          if (warm > 0.05) { g.fillStyle = 'rgba(236,176,112,' + warm.toFixed(2) + ')'; g.fillRect(cx + x, cy + dy, 1, 1); }
+        }
+      }
+    }
+    if (kare >= 33) {
+      // damla düşünce halka: yassı elips, büyürken solar
+      const r = (kare - 33) / 14;
+      for (let a = 0; a < 40; a++) {
+        const ang = a / 40 * Math.PI * 2, rx = 1.5 + r * 10.5, ry = rx * 0.22;
+        g.fillStyle = 'rgba(190,225,240,' + ((1 - r) * 0.55).toFixed(2) + ')';
+        g.fillRect(Math.round(cx + Math.cos(ang) * rx), Math.round(cy + Math.sin(ang) * ry), 1, 1);
+      }
+    }
   };
 
   L.dust = function (g, t, cx, cy, st, phase, rgb) {

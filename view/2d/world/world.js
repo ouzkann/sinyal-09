@@ -185,6 +185,38 @@
       S9.Depth.drawUnderframe(g, L, camX);
     },
 
+    // Ön plan: kameraya en yakın tavan boruları ve sarkan kablolar. Kamera kayınca arka plandan 1,35 kat hızlı kayar
+    // (paralaks); karakterlerin önünde, tavan bandında (y<24) kalır, oynanış alanına girmez. Yalnız görüntü.
+    drawForeground: function (g, camX) {
+      const PER = 118, K = 0.35;
+      const ROWS = ['#101822', '#2a3a4b', '#1a2634', '#121b27', '#0c131c', '#070b11', '#04070b']; // boru: üstte ışık, altta gölge
+      g.save();
+      for (const R of this.list[this.strip]) {
+        const ox = R.x0 - camX;
+        if (ox > S9.W || ox + R.w < 0) continue;
+        const sh = Math.round(ox * (1 + K)), lo = Math.max(0, ox), hi = Math.min(S9.W, ox + R.w);
+        g.beginPath(); g.rect(lo, 0, hi - lo, 24); g.clip();
+        for (let r = 0; r < ROWS.length; r++) { g.fillStyle = ROWS[r]; g.fillRect(lo, r, hi - lo, 1); }
+        const i0 = Math.floor((lo - sh) / PER) - 1, i1 = Math.ceil((hi - sh) / PER) + 1;
+        for (let i = i0; i <= i1; i++) {
+          const bx = sh + i * PER + ((i * 37) % 13);
+          // kelepçe: boruyu saran koyu halka, sol kenarı ışıklı
+          g.fillStyle = '#0a1018'; g.fillRect(bx, 0, 7, 9);
+          g.fillStyle = '#2f4256'; g.fillRect(bx, 0, 1, 8); g.fillRect(bx, 8, 7, 1);
+          g.fillStyle = '#04070b'; g.fillRect(bx + 6, 1, 1, 8);
+          // sarkan kablo: iki kelepçe arası, 2 piksel kalın, üst kenarı ışıklı
+          const bx2 = sh + (i + 1) * PER + (((i + 1) * 37) % 13), sag = 6 + (i & 1) * 4;
+          for (let x = bx + 7; x < bx2; x++) {
+            if (x < lo || x >= hi) continue;
+            const f = (x - bx - 7) / (bx2 - bx - 7), y = 8 + Math.round(Math.sin(f * Math.PI) * sag);
+            g.fillStyle = '#05080c'; g.fillRect(x, y + 1, 1, 2);
+            g.fillStyle = '#334a60'; g.fillRect(x, y, 1, 1);
+          }
+        }
+      }
+      g.restore();
+    },
+
     // karakterlerin önüne çizilen oda parçaları (R.over). Şu an hiçbir oda tanımlamıyor; altyapı hazır.
     drawRoomsOver: function (g) {
       const camX = Math.round(this.camX);
