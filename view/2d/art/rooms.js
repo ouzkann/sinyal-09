@@ -532,6 +532,7 @@
     dyn(g, t, ox, st) {
       S9.Life.blinkDim(g, ox, 512, S9.Mood.k('lamp') > 0.3 ? S9.Life.blink(t, 3, 13, st) : 1, 0.22);
       S9.Life.dust(g, t, ox + 359, 92, st, 2);
+      S9.Life.damla(g, t, ox + 156 - 36, 132, st, 2.3); // borunun kelepçesinden damlayan su, zeminde birikinti
       // sağ kapı açılırken: ardında vardiyanın kesiti, kanatlar iki yana kayar
       const open = (S9.View && S9.View.doorOpen && S9.View.doorOpen['koridor.R']) || 0;
       if (open > 0.001 && this._slab) {

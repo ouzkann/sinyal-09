@@ -212,3 +212,6 @@ Durağan üretilmiş arka planı yaşayan bir yere çevirir:
 ## Su/sıvı için 6 ucuz katman (SpriteCook videosu, yalnız 12 kareye dayanarak; ses/anlatım yok)
 Sıkıcı su karosu yerine katmanlı: (1) derinlik: kıyıdan uzaklaştıkça koyu; (2) gökyüzü ışığı: yakında açık, gökyüzünü yansıtır; (3) ağaç/nesne yansıması: çevir, ez, satırları tam piksel kaydır; (4) kıyı: sığ kenar, nemli zemin, yalayan kısa çizgiler; (5) arka kıyı koyu kalır, su çizgisi hafifçe kayar; (6) damlalar ve yapraklar: halkalar, parıltılar, sallanan nilüferler.
 SİNYAL 09'da uyum: ıslak zemin yansımaları (3), hücre tüplerindeki sıvı (1, 2, 6), tüp dibinde nemli leke ve kar erimesi (4). Uygulanmadı, öneri.
+
+## Boru damlası (fx_damla)
+`assets/gorseller/fx_damla.webp`: pixelfx (patch-gg/pixelfx, MIT, Copyright (c) 2026 Patch) `water/drip` efektinden pişirilmiş 48 karelik şerit (8×6 ızgara, 72×88). Pişirme: `node tools/render.mjs water/drip --sheet --no-actor --bg none --opts '{"source":false,"height":59,"seed":3,"palette":[...]}'`, ardından lossless webp. Efektteki damla başlangıcı Sprite Fusion'ın açık kaynak kanından uyarlanmıştır (MIT, Hugo Duprez). Koridorda `S9.Life.damla` ile çizilir (view/2d/world/life.js); hücre odasında zemin ızgara olduğu için kullanılmadı.

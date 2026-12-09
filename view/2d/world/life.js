@@ -101,6 +101,24 @@
 
   // lamba konisi içinde (tepe: cx,cy; aşağı doğru genişler).
   // phase: aynı odada birden çok koni varsa zerreler aynı anda hareket etmesin; rgb: ışığın rengi
+  // boru damlası (fx_damla: pixelfx water/drip, 48 kare 8×6 ızgara, 72×88): bir damla 1,6 sn, sonra rastgele boşluk.
+  // x,y0: karenin sol-üst köşesi; damla borunun ucunda (kare içinde y≈19) belirir, birikinti y≈78'de.
+  // Azaltılmış harekette tek durağan kare. Günlüğe yazılmaz, yalnız görüntü.
+  L.damla = function (g, t, x, y0, st, tohum) {
+    const im = S9.IMG && S9.IMG.fx_damla;
+    if (!im) return;
+    let kare = 0;
+    if (!(st && st.reduced)) {
+      const bos = 1.5 + 1.4 * (0.5 + 0.5 * Math.sin((tohum || 1) * 12.9898)), tur = 1.6 + bos;
+      const ph = (t + (tohum || 1) * 1.7) % tur;
+      kare = ph < 1.6 ? Math.min(47, Math.floor(ph * 30)) : 0;
+    }
+    g.save();
+    g.globalAlpha = 0.72;
+    g.drawImage(im, (kare % 8) * 72, ((kare / 8) | 0) * 88, 72, 88, Math.round(x), Math.round(y0), 72, 88);
+    g.restore();
+  };
+
   L.dust = function (g, t, cx, cy, st, phase, rgb) {
     if (st && st.reduced) return;
     t += (phase || 0) * 37.1;
