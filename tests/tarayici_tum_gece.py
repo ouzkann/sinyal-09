@@ -107,7 +107,7 @@ with sync_playwright() as p:
     place(pg, 'yemek', 200)
     wait_until(pg, "S9.State.s.sceneId === 'ARA' && !!S9.State.s.ui.dialog", 30000); pg.wait_for_timeout(300); shot(pg, 'ara')
     until_choice(pg); yenile(pg, '1_secim_acik'); drain(pg)
-    wait_until(pg, "S9.State.s.sceneId === 'S2' && (!!S9.State.s.ui.dialog || !!S9.State.s.ui.choice)", 30000); pg.wait_for_timeout(300); shot(pg, 's2_elif')
+    wait_until(pg, "S9.State.s.sceneId === 'S2' && (!!S9.State.s.ui.dialog || !!S9.State.s.ui.choice || S9.EventLog.events.some(e => e.eventId === 'S2_JN'))", 30000); pg.wait_for_timeout(300); shot(pg, 's2_elif')
     yenile(pg, '2_sahne_basi'); drain(pg)
     wait_until(pg, "S9.State.s.flags.genOpen", 30000); shot(pg, 's2_serbest')
     act(pg, 'burak'); drain(pg); act(pg, 'elif'); drain(pg)
