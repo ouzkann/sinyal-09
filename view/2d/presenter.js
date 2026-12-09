@@ -482,6 +482,7 @@
       let done = overY == null;
       for (const e of actors) { if (!done && e.y >= overY) { W.drawRoomsOver(f); done = true; } e.draw(f, camX); }
       if (!done) W.drawRoomsOver(f);
+      W.drawForeground(f, camX);
       if (S9.Canli) S9.Canli.parcacik(f, camX);   // adım zerreleri, nefes buharı (oda ışığıyla çarpılır)
     });
     // ışık durumu: renk notu (çarpım) + duruma özgü eklemeli ışıklar (şafak, kırmızı nabız, ekranlar)
@@ -493,6 +494,7 @@
     g.restore();
     S9.Life.rims(g, W, actors, camX);
     if (V.focus) drawMarker(g, Math.round(V.focus.x - camX), V.focus.my, W.t);
+    etiket(V.focus, camX);
     g.imageSmoothingEnabled = true; g.drawImage(V.vignette.c, 0, 0); g.imageSmoothingEnabled = false;
   };
 
@@ -528,6 +530,17 @@
     gv.addColorStop(0, 'rgba(0,0,0,0)'); gv.addColorStop(0.3, 'rgba(3,5,9,0.35)'); gv.addColorStop(0.62, 'rgba(3,5,9,0.35)'); gv.addColorStop(0.75, 'rgba(0,0,0,0)');
     g.fillStyle = gv; g.fillRect(r.x0, 0, w, S9.H);
     g.restore();
+  }
+
+  // nesne adı: baklavanın üstünde, yazı tipi arayüzle aynı (3×5 piksel yazı okunaksızdı)
+  let etiketEl = null, etiketMetin = '';
+  function etiket(f, camX) {
+    if (!etiketEl) { etiketEl = document.createElement('div'); etiketEl.id = 'etiket'; document.getElementById('wrap').appendChild(etiketEl); }
+    const ad = f && (LAY().names[f.id] || (/^gauge_S(\d+)$/.exec(f.id) ? 'Sayaç ' + RegExp.$1 : ''));
+    if (!ad || (V.settings && V.settings.hideLabels)) { etiketEl.style.display = 'none'; return; }
+    if (ad !== etiketMetin) { etiketEl.textContent = ad; etiketMetin = ad; }
+    etiketEl.style.display = 'block';
+    etiketEl.style.left = ((f.x - camX) / S9.W * 100) + '%'; etiketEl.style.top = ((f.my - 17) / S9.H * 100) + '%';
   }
 
   function drawMarker(g, x, y, t) {
