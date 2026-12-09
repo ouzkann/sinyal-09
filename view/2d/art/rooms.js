@@ -498,7 +498,7 @@
 
   // ===================== KORİDOR =====================
   // Vardiya ile hücre odası arasında. Sağda vardiyaya açılan çift kanatlı sürgü kapı, ortada hücre
-  // odasına inen merdiven boşluğu (merdiven modellenmez: GORSEL_TEKNIKLER §13), solda soğuk kapı.
+  // odasına inen merdiven boşluğu (girintinin arkasında basamaklı merdiven ağzı), solda soğuk kapı.
   R.koridor = {
     name: 'Koridor',
     zemin: 'kar', // soğuk kapıdan taşınan kar
@@ -513,7 +513,7 @@
     actorBase: 1.9,
     doorR: { x: 418, y: 73, w: 94, h: 116, seam: 57 }, // sağ kapı: seam kanatların birleştiği x (kapı içi)
     // merdiven boşluğu: x0..x1 yatay aralık, top/lip/rim: basamak, ön kenar ve zemin çizgisi y'leri; entry: iniş noktası
-    stairs: { x0: 208, x1: 331, top: 190, lip: 208, rim: 207, entry: [270, 211] },
+    stairs: { x0: 208, x1: 331, top: 190, lip: 208, rim: 207, entry: [270, 211], back: 187 }, // back: girintinin arkasındaki merdiven ağzı (ayak çizgisi)
     props(g) {
       const D = this.doorR,
         c = S9.canvas(D.w, D.h);
@@ -523,7 +523,7 @@
     lights: [
       { x: 359, y: 88, r: 150, color: '#ffbd68', int: 1.0, role: 'lamp', dim: 0.7 }, // tavan lambası
       { x: 76, y: 64, r: 70, color: '#9dc4e8', int: 0.6, role: 'alcove' }, // soğuk kapının penceresi
-      { x: 262, y: 200, r: 70, color: '#ffa84e', int: 0.4 }, // merdiven boşluğundan yükselen sıcak ışık
+      { x: 272, y: 184, r: 60, color: '#ffa84e', int: 0.35 }, // merdiven ağzından yükselen sıcak ışık
     ],
     emergency: [
       { x: 150, y: 28, r: 260, int: 0.4 },
@@ -580,9 +580,9 @@
         },
         // merdiven boşluğu
         {
-          x: 270,
-          y: 202,
-          r: 52,
+          x: 272,
+          y: 184,
+          r: 40,
           color: '#ffa84e',
           int: 0.38,
           k: (fl ? Lf.flicker(t * 0.6, 8.8, 0.3) : 0.9) * M.k('alcove'),

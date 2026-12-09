@@ -173,29 +173,36 @@
   // çıkan önden görünerek yükselir. sink kadar aşağı kayar, clipY (merdiven ağzı) altı kesilir.
   const stairTop = (a) => {
     const S = room('koridor').stairs;
-    a.view = 'front'; a.face = 1; a.clipY = S.lip; a.fade = 0; a.sink = 58; a.zoom = 0.84; a.y = S.rim - 3; a.x = room('koridor').x0 + S.entry[0];
+    a.view = 'front'; a.face = 1; a.clipY = S.back; a.fade = 0.35; a.sink = 62; a.zoom = 0.8; a.y = S.back; a.x = room('koridor').x0 + S.entry[0];
   };
   // basamak basamak ilerleme: 7 basamak, her birinde yumuşak adım (kayma yerine adım adım iniş)
   const basamak = (k) => { const u = Math.max(0, Math.min(1, k)) * 7, i = Math.floor(u); return Math.min(1, (i + ease(u - i)) / 7); };
+  // Merdiven girintinin arkasında: inen karakter girintiye yürür (sırtı dönük, küçülür, kararır), arkadaki
+  // merdiven ağzında basamak basamak aşağı batar; çıkan önce yükselir, sonra öne yürür.
   const stairWalk = async (a, down) => {
-    const S = room('koridor').stairs, x = room('koridor').x0 + S.entry[0];
-    a.clipY = S.lip;
+    const S = room('koridor').stairs, x = room('koridor').x0 + S.entry[0], y0 = S.entry[1], yb = S.back;
+    a.clipY = yb;
     if (down) {
-      a.view = 'back'; a.face = 1;   // arka/ön kareler karakterin 360° dönüş sayfasından (donus_ekle.py): ana şeritle aynı çizim hattı
-      await a.script(2800, (k) => {
-        const k1 = Math.min(1, k / 0.2), k2 = Math.max(0, (k - 0.2) / 0.8);
+      a.view = 'back'; a.face = 1;   // arka/ön kareler karakterin 360° dönüş sayfasından (donus_ekle.py)
+      await a.script(4200, (k) => {
+        const kw = Math.min(1, k / 0.55), ks = Math.max(0, (k - 0.55) / 0.45);
         a.anim = 'walk'; a.x = x;
-        a.y = S.entry[1] - (S.entry[1] - S.rim) * k1 - 3 * ease(k2);
-        const e2 = basamak(k2); a.sink = k2 > 0 ? 58 * e2 : 0; a.zoom = 1 - 0.16 * e2; a.fade = Math.max(0, (k2 - 0.25) / 0.75);
+        a.y = y0 - (y0 - yb) * ease(kw);
+        a.zoom = 1 - 0.2 * ease(kw);
+        a.fade = 0.35 * ease(kw) + 0.65 * ks;
+        a.sink = ks > 0 ? 62 * basamak(ks) : 0;
       });
       a.anim = 'idle';
     } else {
       stairTop(a);
-      await a.script(2600, (k) => {
-        const k1 = Math.min(1, k / 0.7), k2 = Math.max(0, (k - 0.7) / 0.3);
-        a.anim = 'walk';
-        const e1 = basamak(k1); a.sink = 58 * (1 - e1); a.zoom = 0.84 + 0.16 * e1; a.fade = Math.max(0, 1 - k1 / 0.75);
-        a.y = S.rim - 3 + 3 * ease(k1) + (S.entry[1] - S.rim + 3) * k2;
+      await a.script(3800, (k) => {
+        const ks = Math.min(1, k / 0.45), kw = Math.max(0, (k - 0.45) / 0.55);
+        a.anim = 'walk'; a.x = x;
+        a.sink = 62 * (1 - basamak(ks));
+        a.y = yb + (y0 - yb) * ease(kw);
+        a.zoom = 0.8 + 0.2 * ease(kw);
+        a.fade = ks < 1 ? 0.35 + 0.65 * (1 - ks) : 0.35 * (1 - ease(kw));
+        if (ks > 0.4) a.view = 'front';
       });
       a.resetView(); a.anim = 'idle';
     }

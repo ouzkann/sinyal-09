@@ -215,3 +215,6 @@ SİNYAL 09'da uyum: ıslak zemin yansımaları (3), hücre tüplerindeki sıvı 
 
 ## Boru damlası (fx_damla)
 `assets/gorseller/fx_damla.webp`: pixelfx (patch-gg/pixelfx, MIT, Copyright (c) 2026 Patch) `water/drip` efektinden pişirilmiş 48 karelik şerit (8×6 ızgara, 72×88). Pişirme: `node tools/render.mjs water/drip --sheet --no-actor --bg none --opts '{"source":false,"height":59,"seed":3,"palette":[...]}'`, ardından lossless webp. Efektteki damla başlangıcı Sprite Fusion'ın açık kaynak kanından uyarlanmıştır (MIT, Hugo Duprez). Koridorda `S9.Life.damla` ile çizilir (view/2d/world/life.js); hücre odasında zemin ızgara olduğu için kullanılmadı.
+
+## Merdiven ağzı (koridor)
+Önceki oyuk (çukur) kalktı: koridorun kemerli girintisinin arkasında küçük bir merdiven ağzı var. İnen karakter girintiye yürür (sırtı dönük, küçülür, kararır) ve arkadaki ağızda `clipY` çizgisinin altına basamak basamak batar; çıkan önce yükselir, sonra öne yürür. Sabitler `rooms.js` koridor `stairs` (`entry`, `back`), hareket `presenter.js` `stairWalk/stairTop`. Karartma `ctx.filter` ile (saydamlık değil, ışığın önünde delik görünmesin diye).
