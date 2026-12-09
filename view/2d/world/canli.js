@@ -59,8 +59,8 @@
   };
   // zemin türüne göre zerre rengi: oda verisinde `zemin`
   const ZERRE = {
-    islak: { c: '170,190,214', a: 0.42, n: 2, iz: 'rgba(14,20,30,', izA: 0.28, ust: 2 },
-    kar: { c: '232,240,250', a: 0.55, n: 3, iz: 'rgba(210,222,236,', izA: 0.22, ust: 3 },
+    islak: { c: '170,190,214', a: 0.42, n: 2, iz: 'rgba(14,20,30,', izA: 0.28, izT: 7, ust: 2 },
+    kar: { c: '232,240,250', a: 0.55, n: 3, iz: 'rgba(210,222,236,', izA: 0.3, izT: 16, ust: 3 },
     toz: { c: '150,150,146', a: 0.32, n: 2, iz: null, ust: 2 },
     ahsap: { c: '176,140,96', a: 0.3, n: 2, iz: null, ust: 2 },
   };
@@ -82,8 +82,8 @@
         tur: 'zerre',
       });
     if (Z.iz) {
-      IZ.push({ x: Math.round(fx), y: Math.round(fy), t: 0, max: 3.5, c: Z.iz, a: Z.izA, strip: a.strip });
-      if (IZ.length > 40) IZ.shift();
+      IZ.push({ x: Math.round(fx), y: Math.round(fy), t: 0, max: Z.izT || 3.5, c: Z.iz, a: Z.izA, strip: a.strip });
+      if (IZ.length > 90) IZ.shift();
     }
   }
   function buhar(a, P) {

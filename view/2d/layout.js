@@ -102,6 +102,15 @@
       yemek: { vardiya: 'yemek.doorL' },
     },
     // rutin adı (mantık verir) → görev kuyruğu
+    // etkileşim etiketi (odaktaki nesnenin adı): hepsi aynı biçimde, ipucu vermez; kısa, 3×5 piksel yazı tipi
+    names: {
+      terminal: 'Arşiv', coffee: 'Çay', pano_ilan: 'Pano', pano_cizelge: 'Çizelge', selin: 'Selin', burak: 'Burak',
+      elif: 'Elif', hasan: 'Hasan', generator: 'Jeneratör', telsiz: 'Telsiz', window: 'Pencere', devir: 'Devir',
+      exit: 'Çıkış', kapi_yemek: 'Yemek odası', kapi_koridor: 'Koridor', kapi_vardiya_k: 'Vardiya', merdiven: 'Merdiven',
+      kapi_soguk: 'Soğuk kapı', kapi_vardiya_y: 'Vardiya', yemek_caydanlik: 'Çaydanlık', yemek_lombar: 'Lombar',
+      yemek_pano: 'Pano', kapi_merdiven: 'Merdiven', kapi_kazan: 'Kazan kapısı', sevgi_note: 'Not', console: 'Konsol',
+      tablet: 'Tablet', valve: 'Vana', recorder: 'Kayıt cihazı', label: 'Etiket',
+    },
     routines: {
       'vardiya.board': () => [
         { type: 'walk', at: 'vardiya.board' },

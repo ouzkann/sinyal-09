@@ -542,6 +542,12 @@
     g.fillStyle = '#e3a64c';
     for (let i = 1; i <= 4; i++) { const w = 4 - i; g.fillRect(x - w, y + i, w * 2 + 1, 1); }
     g.fillStyle = '#fff3cf'; g.fillRect(x - 1, y - 2, 1, 1); g.fillRect(x, y - 3, 1, 1);
+    // nesne adı: baklavanın üstünde küçük etiket (odak hangi nesnede, açıkça görünsün)
+    const ad = V.focus && (LAY().names[V.focus.id] || (/^gauge_S(\d+)$/.exec(V.focus.id) ? 'Sayaç ' + RegExp.$1 : ''));
+    if (ad) {
+      const w = S9.paint.textWidth(ad) + 6, lx = Math.max(1, Math.min(S9.W - w - 1, x - (w >> 1)));
+      g.globalAlpha = 0.92; S9.paint.sign(g, lx, y - 19, ad, { bg: '#18202c', fg: '#ffe9b0', edge: '#7a6a45' }); g.globalAlpha = 1;
+    }
   }
 
   // Ekran noktası → dünya (tıklayıp yürüme için)
