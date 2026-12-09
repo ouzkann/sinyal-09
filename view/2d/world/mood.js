@@ -34,7 +34,8 @@
     o.dawnK = 0;
     if (S.dawn && st) {   // 05.45 → 06.00: pencere soğuk maviden (#6b7fa8) şafağa geçer
       const m = (st.clock % 1440) - (5 * 60 + 45);
-      o.dawnK = S9.clamp(m / 15, 0, 1);
+      // pencere şafağı sahne başında başlar: saatten bağımsız, ilk 45 sn'de de yükselir (gece 06.00'ya varmadan bitebiliyor)
+      o.dawnK = Math.max(S9.clamp(m / 15, 0, 1), S9.clamp((M.since || 0) / 45, 0, 1));
       o.win = S9.hex('#6b7fa8').map((c, i) => S9.lerp(c, o.win[i], o.dawnK));
     }
     // hücre 03 dalı: düzeldiyse normal, kesildiyse sönük
@@ -123,6 +124,16 @@
       const wx = R.x0 + W.x - camX;
       radial(g, wx, W.y, W.r * 1.1, c.win, 0.22 * c.dawnK + 0.05, 0.8);
       radial(g, wx + 30, 222, 120, c.win, 0.10 * c.dawnK, 0.25);   // zemine düşen sabah ışığı
+      // cam: ufuk turuncuya, üst pembe-mora döner (camın bulunduğu odada); yumuşak, kar manzarası aydınlanır
+      const G = R.glass && !Array.isArray(R.glass) ? R.glass : null;
+      if (G && c.dawnK > 0.01) {
+        const k = c.dawnK, gx = R.x0 + G.x - camX;
+        const lg = g.createLinearGradient(0, G.y, 0, G.y + G.h);
+        lg.addColorStop(0, 'rgba(150,120,170,' + (0.12 * k).toFixed(3) + ')');
+        lg.addColorStop(0.7, 'rgba(240,150,90,' + (0.30 * k).toFixed(3) + ')');
+        lg.addColorStop(1, 'rgba(255,190,120,' + (0.10 * k).toFixed(3) + ')');
+        g.fillStyle = lg; g.fillRect(gx, G.y, G.w + 12, G.h);
+      }
     }
     // kırmızı acil ışık: yalnızca odaya vurur (arayüz DOM'da, etkilenmez)
     if (c.red > 0.004) {

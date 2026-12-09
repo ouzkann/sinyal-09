@@ -147,7 +147,8 @@ body { display: flex; align-items: center; justify-content: center; }
 .opt i { font-style: normal; color: var(--muted); } .opt.on i { color: var(--warm); }
 /* kapanış */
 #whiteout { position: absolute; inset: 0; background: #f4efe6; opacity: 0; pointer-events: none; }
-#endcard { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #f4efe6; }
+#endcard { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #2c3350 0%, #4a4a6a 28%, #8d6f7c 52%, #d9966a 74%, #f1c58e 100%); }
+#endcard .t-card { background: rgba(14,18,26,.86); color: #eef3f8; }
 #endcard .t-card { text-align: left; max-width: 34em; font-size: .9em; line-height: 1.55; }
 #endcard .t-card h2 { font-family: 'Pixelify Sans', 'Segoe UI', system-ui, sans-serif; }
 #endcard .t-card p { max-width: 60ch; }

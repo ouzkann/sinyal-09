@@ -885,7 +885,6 @@
         title: 'SİNYAL 09 · İlk gece bitti',
         paras: [
           'Teşekkür ederiz.',
-          'Bu oyun bir değerlendirme aracıydı. Karşılaştığın bazı durumlar (bir kayıttaki hatalı değer, aynı kaynağı isteyen iki kişi, alarmlar) bilerek kurgulanmıştı. Bunların doğru ya da yanlış tek bir cevabı yoktu; seni tanımak için farklı durumlarda ne yaptığına baktık.',
           'Oyundaki seçimlerin tek başına bir kararın dayanağı olmaz. Sonuçlar yalnızca işe alım ekibinin görüşmede sana soracağı soruları hazırlamasına yardım eder.',
           'Verilerinin nasıl işlendiğini ve haklarını [aydınlatma metninde] bulabilirsin. Soruların için: [İK iletişim].',
           'Lütfen oyunun içeriğini diğer adaylarla paylaşma; herkesin aynı koşulda oynaması için.',
