@@ -115,7 +115,10 @@
     }
     g.save();
     g.globalAlpha = 0.72;
-    g.drawImage(im, (kare % 8) * 72, ((kare / 8) | 0) * 88, 72, 88, Math.round(x), Math.round(y0), 72, 88);
+    // üst kısım (damla) 1:1; birikinti ve sıçrama (satır 62'den aşağı) yatayda küçültülür: küçük bir su lekesi
+    const sx = (kare % 8) * 72, sy = ((kare / 8) | 0) * 88, X = Math.round(x), Y = Math.round(y0), K = 0.6;
+    g.drawImage(im, sx, sy, 72, 62, X, Y, 72, 62);
+    g.drawImage(im, sx, sy + 62, 72, 26, X + Math.round(36 * (1 - K)), Y + 62, Math.round(72 * K), 26);
     g.restore();
   };
 
