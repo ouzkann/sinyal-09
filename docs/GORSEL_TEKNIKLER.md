@@ -224,3 +224,4 @@ SİNYAL 09'da uyum: ıslak zemin yansımaları (3), hücre tüplerindeki sıvı 
 - **Tablet**: `.panel.dev` gövde, cam ekran, kamera ve ana çubuk (`index.html`); tarama çizgisi yok. Yan not (`.side-paper`) panelin dışında kaydırma istemeden görünür (`:has(.side-paper) { overflow: visible }`).
 - **NPC rengi**: `sprite_meta.json` `gorunum.ton` artık okunuyor (`S9.lookOf` `ton` geçiriyordu; önceden yoktu). Burak doy 0,8, Selin 0,93, Hasan 0,95.
 - **Birikinti** (`life.js` `damla`): sprite'taki düz elips yerine yassı, soğuk/sıcak lambayı yansıtan leke ve halka.
+- **Pencere manzarası** (`life.js` `manzara`, `assets/gorseller/manzara_1..4.webp`): gök, uzak, orta ve yakın katman kamera kaydıkça 0,04/0,1/0,22/0,4 hızla kayar; yalnız camın pano piksellerine (parlaklık 92–184, mavi ağırlıklı) basılır, çerçeve ve buz saçağı boyadaki gibi kalır. Katmanlar Magnific'ten, perdesi ayıklanmış, ayna ile döşenmiş.

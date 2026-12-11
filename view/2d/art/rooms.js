@@ -102,6 +102,7 @@
       p.rect(g, ox + 105 + 4 + (Math.floor(t * 0.8) % 15), 155, 2, 1, '#bff5d6');
       g.restore();
       S9.Life.ekran(g, t, ox + 101, 141, 27, 19, '118,210,171', st, 0.4); // terminal ekranı parıltısı
+      S9.Life.manzara(g, this, t, ox, st);
       S9.Life.snow(g, this, t, ox, st);
       S9.Life.dust(g, t, ox + 228, 106, st);
       S9.Life.huzme(g, t, ox, { x0: 24, x1: 186, y0: 132, y1: 206, kay: 34, n: 22, rgb: '196,212,240' }, st); // pencere hüzmesi

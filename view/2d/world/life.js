@@ -60,6 +60,41 @@
     return (R._glass[i] = m);
   }
 
+  // Pencere manzarası: dört katman (gök, uzak dağ, orta dağ, yakın kar) kamera kayınca farklı hızda kayar (paralaks).
+  // Katmanlar camın panolarına (glassMask) sığdırılır; çerçeve, buz saçağı ve parlak kar boyadaki gibi kalır.
+  // Yalnız görüntü: oyun mantığına ve günlüğe girmez. Kaynak: assets/gorseller/manzara_N.webp (Magnific, perdeden ayıklanmış).
+  const MZ_F = [0.04, 0.1, 0.22, 0.4], MZ_DRIFT = [0.5, 0.2, 0, 0];
+  L.manzara = function (g, R, t, ox, st) {
+    const G = R.glass, im = [1, 2, 3, 4].map((i) => S9.IMG && S9.IMG['manzara_' + i]);
+    if (!G || !im[0] || !im[3]) return;
+    if (!R._mz) {
+      R._mz = { c: S9.canvas(G.w, G.h) };
+      const d = R.layer.ctx.getImageData(G.x, G.y, G.w, G.h).data, m = new Uint8Array(G.w * G.h);
+      for (let k = 0; k < m.length; k++) {
+        const lum = d[k * 4] * 0.3 + d[k * 4 + 1] * 0.59 + d[k * 4 + 2] * 0.11;
+        m[k] = lum > 92 && lum < 184 && d[k * 4 + 2] >= d[k * 4] ? 1 : 0;
+      }
+      R._mz.m = m;
+    }
+    const Z = R._mz, c = Z.c.ctx, W = im[0].width, Hh = im[0].height;
+    c.clearRect(0, 0, G.w, G.h);
+    c.imageSmoothingEnabled = false;
+    for (let i = 0; i < 4; i++) {
+      if (!im[i]) continue;
+      const sx = (((ox * MZ_F[i] + (st && st.reduced ? 0 : t * MZ_DRIFT[i])) % W) + W) % W;
+      for (let k = -1; k <= Math.ceil(G.w / W); k++) c.drawImage(im[i], Math.round(k * W - sx), G.h - Hh);
+    }
+    // camın loş ışığına çek: manzara odanın kar ışığından parlak durmasın
+    c.globalCompositeOperation = 'source-atop';
+    c.fillStyle = 'rgba(52,66,92,0.46)';
+    c.fillRect(0, 0, G.w, G.h);
+    c.globalCompositeOperation = 'source-over';
+    const id = c.getImageData(0, 0, G.w, G.h), q = id.data;
+    for (let k = 0; k < Z.m.length; k++) if (!Z.m[k]) q[k * 4 + 3] = 0;
+    c.putImageData(id, 0, 0);
+    g.drawImage(Z.c.c, ox + G.x, G.y);
+  };
+
   const flakes = [];
   for (let i = 0; i < 150; i++)
     flakes.push({
