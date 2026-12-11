@@ -225,3 +225,11 @@ SİNYAL 09'da uyum: ıslak zemin yansımaları (3), hücre tüplerindeki sıvı 
 - **NPC rengi**: `sprite_meta.json` `gorunum.ton` artık okunuyor (`S9.lookOf` `ton` geçiriyordu; önceden yoktu). Burak doy 0,8, Selin 0,93, Hasan 0,95.
 - **Birikinti** (`life.js` `damla`): sprite'taki düz elips yerine yassı, soğuk/sıcak lambayı yansıtan leke ve halka.
 - **Pencere manzarası** (`life.js` `manzara`, `assets/gorseller/manzara_1..4.webp`): gök, uzak, orta ve yakın katman kamera kaydıkça 0,04/0,1/0,22/0,4 hızla kayar; yalnız camın pano piksellerine (parlaklık 92–184, mavi ağırlıklı) basılır, çerçeve ve buz saçağı boyadaki gibi kalır. Katmanlar Magnific'ten, perdesi ayıklanmış, ayna ile döşenmiş.
+
+## GIF'ten karakter şeridi (2026-12-11)
+Oğuzkan'ın hazır animasyonları (mor/pembe perdeli GIF: yürüme + konuşma) `python3 tools/gif_karakter.py <ad> <yurume.gif> <konusma.gif>` ile şeride çevrilir.
+- Perde rengi GIF'e göre değişir: kenar ortancasına uzaklık ya da aynı renk yönündeki koyu ton (mor ayak gölgesi de gider; gölgeyi oyun çizer). `tools/gorsel/gif_sayfa.py`.
+- Yürüme GIF'i videodan kesildiği için döngüsü kapalı değil: başlangıç + uzunluk (12–20) siluet farkına bakarak bulunur (15–17 kare). Konuşma: her 2. kare (15), çift yönlü oynar; boşta karesi en az değişen ardışık çift.
+- Şeritte GIF'te olmayan kareler (dönme, sırt, ön, uyku) eski şeritten ayak noktasına hizalı alınır. İş/tutma/gösterme duruşları GIF'te yok: boşta karesi kullanılır.
+- Eski şerit `<ad>_eski.webp` + `karakterler.<ad>_eski` olarak saklanır; oyunda `?eski=1` ya da F8 ile eski set (`S9.karakterSetiSec`, view/2d/art/base.js).
+- Yürüme hızı: `npm run test:ayak -- <ad>` "döngüye uyan hız" 44'e eşitlenene kadar animFps.walk ayarlanır.

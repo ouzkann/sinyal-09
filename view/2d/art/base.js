@@ -19,8 +19,26 @@ window.S9 = window.S9 || {};
       im.onload = () => { S9.IMG[k] = im; res(); };
       im.onerror = () => { console.warn('görsel yüklenemedi: ' + k); res(); };
       im.src = src[k];
-    })));
+    }))).then(S9.karakterSetiSec);
   };
+
+  // Karakter seti: yeni animasyonlar (Oğuzkan'ın GIF'leri) varsayılan; ?eski=1, S9_ESKI ya da F8 ile eski set.
+  // Eski şeritler assets/gorseller/<ad>_eski.webp + sprite_meta karakterler.<ad>_eski (tools/gif_karakter.py yedekler).
+  S9.KARAKTER_ESKI = !!window.S9_ESKI || new URLSearchParams(location.search).get('eski') === '1' ||
+    (function () { try { return localStorage.getItem('s9_eski') === '1'; } catch (e) { return false; } })();
+  S9.karakterSetiSec = function () {
+    if (!S9.KARAKTER_ESKI) return;
+    ['player', 'selin', 'burak', 'elif', 'hasan'].forEach(function (id) {
+      if (S9.IMG[id + '_eski'] && S9.SPRITE_META[id + '_eski']) { S9.IMG[id] = S9.IMG[id + '_eski']; S9.SPRITE_META[id] = S9.SPRITE_META[id + '_eski']; }
+    });
+  };
+  window.addEventListener('keydown', function (e) {
+    if (e.key !== 'F8') return;
+    e.preventDefault();
+    try { localStorage.setItem('s9_eski', S9.KARAKTER_ESKI ? '0' : '1'); } catch (x) { /* depolama kapalı */ }
+    const u = new URL(location.href); u.searchParams.delete('eski'); if (!S9.KARAKTER_ESKI) u.searchParams.set('eski', '1');
+    location.href = u.href;
+  });
 
   // Tohumlu rastgele sayı üreteci: aynı tohum = aynı doku, her açılışta aynı dünya.
   S9.rng = function (seed) {
