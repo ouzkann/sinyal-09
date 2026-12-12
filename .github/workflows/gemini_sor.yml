@@ -6,11 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       mod:
-        description: 'sor = soru/denetim, modeller = model listesi, gorsel = görsel üret/düzenle'
+        description: 'sor, modeller, gorsel, ses (ses dosyası çöz), tts (seslendir), kullanim (rapor), gemini_kod (Gemini kodu yazar)'
         required: true
         default: 'sor'
         type: choice
-        options: [sor, modeller, gorsel]
+        options: [sor, modeller, gorsel, ses, tts, kullanim, gemini_kod]
       prompt:
         description: 'Gemini''ye gönderilecek istem (mod=sor için zorunlu)'
         required: false
@@ -53,6 +53,21 @@ on:
         required: false
         default: 'gorsel'
         type: string
+      ses:
+        description: 'mod=tts: tek konuşmacı sesi (varsayılan Kore)'
+        required: false
+        default: ''
+        type: string
+      konusmacilar:
+        description: 'mod=tts, iki konuşmacı: "Ad1=Ses1,Ad2=Ses2"'
+        required: false
+        default: ''
+        type: string
+      dal:
+        description: 'mod=gemini_kod: üzerine kod yazılacak taban dal (boş = varsayılan dal)'
+        required: false
+        default: ''
+        type: string
       max_output_tokens:
         description: 'En çok çıktı tokenı (boş = 4096)'
         required: false
@@ -60,8 +75,8 @@ on:
         type: string
 
 permissions:
-  contents: write   # yalnız mod=gorsel çıktısını gemini-gorsel/ dalına yazmak için
-  actions: read
+  contents: write   # gorsel/tts çıktısı ve gemini_kod dalı için
+  actions: write    # gemini_kod: gemini_denetim ve linux_dogrulama'yı tetiklemek için
 
 jobs:
   sor:
@@ -70,6 +85,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ (inputs.mod == 'gemini_kod' && inputs.dal) || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -86,11 +103,13 @@ jobs:
           SOR_THINKING: ${{ inputs.thinking_level }}
           SOR_GOOGLE_SEARCH: ${{ inputs.google_search }}
           SOR_URLS: ${{ inputs.urls }}
+          SOR_SES: ${{ inputs.ses }}
+          SOR_KONUSMACILAR: ${{ inputs.konusmacilar }}
           SOR_GORSEL_ADI: ${{ inputs.gorsel_adi }}
           SOR_MAX_TOKENS: ${{ inputs.max_output_tokens }}
         run: node tools/gemini_sor.mjs
       - name: Görseli gemini-gorsel dalına yaz
-        if: inputs.mod == 'gorsel' && success()
+        if: (inputs.mod == 'gorsel' || inputs.mod == 'tts') && success()
         run: |
           set -e
           dal="gemini-gorsel/$(date -u +%F)-${{ github.run_id }}"
@@ -104,6 +123,24 @@ jobs:
           git commit -q -m "Gemini görsel çıktısı (koşu ${{ github.run_id }})"
           git push origin "$dal"
           echo "### Görsel dalı: \`$dal\` (klasör gorsel_cikti/)" >> "$GITHUB_STEP_SUMMARY"
+      - name: gemini_kod → claude/gemini-* dalına yaz ve testleri tetikle
+        if: inputs.mod == 'gemini_kod' && success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          if [ "$(cat cikti/gemini_sor/kod_basarili)" != "1" ]; then exit 0; fi
+          dal="claude/gemini-${{ github.run_id }}"
+          git config user.name "gemini-sor[bot]"
+          git config user.email "gemini-sor@users.noreply.github.com"
+          git checkout -b "$dal"
+          git add -A
+          git commit -q -m "Gemini kodu (koşu ${{ github.run_id }})"
+          git push origin "$dal"
+          gh workflow run gemini_denetim.yml --ref "$dal"
+          gh workflow run linux_dogrulama.yml --ref "$dal"
+          echo "### Kod dalı: \`$dal\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "gemini_denetim ve linux_dogrulama bu dalda tetiklendi (Actions sekmesi)." >> "$GITHUB_STEP_SUMMARY"
       - name: Çıktıyı yükle
         if: always()
         uses: actions/upload-artifact@v4
