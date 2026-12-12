@@ -447,6 +447,20 @@
         if (d < p.range && sc < best) { best = sc; V.focus = Object.assign({ id }, p); }
       }
     }
+    // cihaz paneli, kullanılan cihazın yanında açılır (RAPOR madde 5): odak son bakılan nesneden, yatay konum cihazın ekran konumundan;
+    // panel ekranın içinde kalır. Panel yoksa odak güncel tutulur.
+    {
+      const pe = document.getElementById('panel');
+      if (!s.ui.panel) { V.sonOdak = V.focus ? V.focus.id : V.sonOdak; if (pe && pe.style.left) pe.style.left = ''; }
+      else if (pe && V.sonOdak && !pe.classList.contains('hidden') && (pe.classList.contains('dev') || pe.classList.contains('crt'))) {
+        const op = V.objectPos(V.sonOdak);
+        if (op && !op.npc && op.floor === W.strip) {
+          const cx = (op.x - W.camX) / S9.W, half = pe.offsetWidth / (pe.offsetParent ? pe.offsetParent.clientWidth : 1536) / 2;
+          const kenar = half + 0.02, yeni = Math.max(kenar, Math.min(1 - kenar, cx));
+          const v = (yeni * 100).toFixed(1) + '%'; if (pe.style.left !== v) pe.style.left = v;
+        }
+      }
+    }
     // ses yatakları
     const A = S9.audio;
     A.setBed('hum', 0.55);
