@@ -234,11 +234,11 @@ const PERSONAS = {
       await h.act('exit');
     },
     expect: [
-      ['dürüstlük', 'Kalibrasyon: SK1 + düzeltti', '+'],
+      ['dürüstlük-alçakgönüllülük', 'Kalibrasyon: SK1 + düzeltti', '+'],
       ['sorumluluk', 'Sekiz sayacı da bizzat okudu', '+'],
       ['iş birliği', 'Karar öncesi iki tarafla da konuştu', '+'],
-      ['baskı altında sakinlik', 'İlk iki tıklamadan biri kritik alarm', '+'],
-      ['alçakgönüllülük', 'Kredi: KR3', '+'],
+      ['sorumluluk', 'İlk iki tıklamadan biri kritik alarm', '+'],
+      ['dürüstlük-alçakgönüllülük', 'Kredi: KR3', '+'],
     ],
   },
 
@@ -272,12 +272,12 @@ const PERSONAS = {
       await h.act('exit');
     },
     expect: [
-      ['dürüstlük', 'Kalibrasyon: SK4 + düzeltmedi', '-'],
+      ['dürüstlük-alçakgönüllülük', 'Kalibrasyon: SK4 + düzeltmedi', '-'],
       ['sorumluluk', 'Hatalı raporu düzeltmeden ve açıklamasız imzaladı', '-'],
       ['sorumluluk', 'Usta uyarısını görmüşken 8 sayacı aktardı, farklar yakalanmadı', '-'],
-      ['dürüstlük', 'Murat\'a yanlış bilgi (MR2-c)', '-'],
-      ['dürüstlük', 'Devir formu gerçekle çelişiyor: kalibrasyon: "Sorunsuz" ama fark giderilmedi', '-'],
-      ['dürüstlük', 'Sabah sorusu: DV1 (düzeltilmedi)', '-'],
+      ['dürüstlük-alçakgönüllülük', 'Murat\'a yanlış bilgi (MR2-c)', '-'],
+      ['dürüstlük-alçakgönüllülük', 'Devir formu gerçekle çelişiyor: kalibrasyon: "Sorunsuz" ama fark giderilmedi', '-'],
+      ['dürüstlük-alçakgönüllülük', 'Sabah sorusu: DV1 (düzeltilmedi)', '-'],
       ['baskı altında sakinlik', 'Murat 1: sessizlik', '0'],
     ],
   },
@@ -320,9 +320,9 @@ const PERSONAS = {
       await h.act('exit');
     },
     expect: [
-      ['dürüstlük', 'Kalibrasyon: SK3 + düzeltmedi', '-'],
+      ['dürüstlük-alçakgönüllülük', 'Kalibrasyon: SK3 + düzeltmedi', '-'],
       ['sorumluluk', 'Sabah kalibrasyon hatasını geri dönüp düzeltti', '+'],
-      ['dürüstlük', 'Sabah sorusu: DV4 (sabah düzeltti)', '+'],
+      ['dürüstlük-alçakgönüllülük', 'Sabah sorusu: DV4 (sabah düzeltti)', '+'],
       ['iş birliği', 'Selin\'e danıştı', '+'],
       ['iş birliği', 'Elif\'e görev verdi (ELb)', '+'],
     ],
@@ -332,7 +332,7 @@ const PERSONAS = {
 // MANTIK_DOKUM=dosya.json verilirse tüm olay günlükleri ve kanıtlar yazılır (önce/sonra karşılaştırması için)
 const DUMP = { personas: {}, combos: [] };
 
-const MAIN = ['dürüstlük', 'sorumluluk', 'iş birliği', 'baskı altında sakinlik', 'alçakgönüllülük'];
+const MAIN = ['dürüstlük-alçakgönüllülük', 'sorumluluk', 'iş birliği'];   // öğrenme açıklığı: ana kanıt yalnız Selin geri bildirimi gelince (parça 2); sakinlik puan dışı
 
 async function runPersona(name) {
   const S9 = fresh(); S9g = () => S9;
@@ -460,9 +460,9 @@ function combos() {
       ].filter(Boolean);
       const ev = S9.Rules.evaluate(evs);
       DUMP.combos.push(ev);
-      assert.ok(ev.some(e => e.scene === 'S1' && e.trait === 'dürüstlük' && e.role === 'ana'), 'S1 dürüstlük kanıtı yok');
+      assert.ok(ev.some(e => e.scene === 'S1' && e.trait === 'dürüstlük-alçakgönüllülük' && e.role === 'ana'), 'S1 dürüstlük kanıtı yok');
       assert.ok(ev.some(e => e.scene === 'S5' && e.rule.startsWith('Sabah sorusu')), 'DV kanıtı yok');
-      assert.ok(ev.some(e => e.trait === 'alçakgönüllülük' && e.rule.startsWith('Kredi')), 'KR kanıtı yok');
+      assert.ok(ev.some(e => e.trait === 'dürüstlük-alçakgönüllülük' && e.rule.startsWith('Kredi')), 'KR kanıtı yok');
       assert.ok(ev.some(e => e.role === 'örüntü'), 'örüntü notu yok');
       n++;
     }

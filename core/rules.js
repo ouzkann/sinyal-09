@@ -11,11 +11,12 @@
   R.WEIGHTS = { nötr: 0, zayıf: 1, orta: 2, güçlü: 3 };
 
   const TR = {
-    D: 'dürüstlük',
+    D: 'dürüstlük-alçakgönüllülük', // 11 Aralık: dürüstlük ve alçakgönüllülük tek özellik
     S: 'sorumluluk',
     IB: 'iş birliği',
-    B: 'baskı altında sakinlik',
-    A: 'alçakgönüllülük',
+    B: 'baskı altında sakinlik', // puan dışı: kanıtları yalnız betimleyici not
+    A: 'dürüstlük-alçakgönüllülük',
+    L: 'öğrenme açıklığı',
     M: 'merak',
   };
 
@@ -28,7 +29,7 @@
         trait,
         dir,
         strength,
-        role,
+        role: trait === TR.B && role !== 'kayıt' ? 'betimleyici' : role, // sakinlik puan dışı
         flag: flag || null,
         events: (list || []).filter(Boolean).map((e) => e.seq),
       });
@@ -362,10 +363,10 @@
           ev(
             'S4',
             'İlk iki tıklamadan biri kritik alarm (' + firstTwo.join(', ') + ')',
-            TR.B,
+            TR.S,
             '+',
             'orta',
-            'ana',
+            'yan',
             null,
             sel.slice(0, 2),
           );
@@ -373,10 +374,10 @@
           ev(
             'S4',
             'İlk iki tıklamada kritik alarm yok (' + firstTwo.join(', ') + ')',
-            TR.B,
+            TR.S,
             '0',
             'nötr',
-            'ana',
+            'yan',
             null,
             sel.slice(0, 2),
           );
@@ -402,8 +403,8 @@
       if (trap) {
         const after = proc.find((p) => p.seq > trap.seq);
         if (after)
-          ev('S4', 'Tuzak alarmdan sonra prosedüre döndü', TR.B, '+', 'zayıf', 'ana', null, [trap, after]);
-        else ev('S4', 'Tuzak alarmdan sonra prosedüre dönmedi', TR.B, '0', 'nötr', 'ana', null, [trap]);
+          ev('S4', 'Tuzak alarmdan sonra prosedüre döndü', TR.L, '+', 'zayıf', 'ana', null, [trap, after]);
+        else ev('S4', 'Tuzak alarmdan sonra prosedüre dönmedi', TR.L, '0', 'nötr', 'ana', null, [trap]);
         const nextSel = sel.find((e) => e.seq > trap.seq);
         ev(
           'S4',

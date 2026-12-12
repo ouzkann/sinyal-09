@@ -5,9 +5,11 @@
  */
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { callGemini as callGeminiShared } from './gemini_yeniden.mjs';
 
 const API_KEY = process.env.GEMINI_API_KEY || '';
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+let lastModel = MODEL;   // model that actually answered (may be a fallback)
 const GH_TOKEN = process.env.GITHUB_TOKEN || '';
 const REPO = process.env.GITHUB_REPOSITORY || '';
 const EVENT = process.env.GITHUB_EVENT_NAME || '';
@@ -47,27 +49,18 @@ function git(args) {
 }
 
 async function callGemini(systemPrompt, userPrompt) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': API_KEY,
-    },
-    body: JSON.stringify({
-      system_instruction: { parts: [{ text: systemPrompt }] },
-      contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-      generationConfig: {
-        temperature: 0.2,
-        maxOutputTokens: 2048,
-      },
-    }),
+  const body = {
+    system_instruction: { parts: [{ text: systemPrompt }] },
+    contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+    generationConfig: { temperature: 0.2, maxOutputTokens: 2048 },
+  };
+  // 503 retry (5/10/20 s) and free-tier model fallback: tools/gemini_yeniden.mjs
+  const { data, model: usedModel } = await callGeminiShared({
+    model: MODEL, body, apiKey: API_KEY,
+    log: (m) => { console.log(m); if (SUMMARY_FILE) appendFileSync(SUMMARY_FILE, `- ${m}\n`, 'utf8'); },
   });
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Gemini API HTTP ${res.status}: ${errText.slice(0, 500)}`);
-  }
-  const data = await res.json();
+  lastModel = usedModel;
+
   const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
   if (!text) throw new Error('Gemini API boş yanıt döndürdü.');
   const usage = data?.usageMetadata || {};
@@ -175,7 +168,7 @@ ${diffBody}
 \`\`\``;
 
   const { text, usage } = await callGemini(systemPrompt, userPrompt);
-  const metaLine = `_Model: \`${MODEL}\` · Giriş: ${usage.promptTokenCount ?? '?'} · Çıkış: ${usage.candidatesTokenCount ?? '?'} token${truncated ? ' · Fark kırpıldı' : ''}_`;
+  const metaLine = `_Model: \`${lastModel}\` · Giriş: ${usage.promptTokenCount ?? '?'} · Çıkış: ${usage.candidatesTokenCount ?? '?'} token${truncated ? ' · Fark kırpıldı' : ''}_`;
   const report = `${text}\n\n---\n${metaLine}`;
 
   writeSummary(report);

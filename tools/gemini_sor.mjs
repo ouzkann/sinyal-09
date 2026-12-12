@@ -17,6 +17,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
+import { callGemini } from './gemini_yeniden.mjs';
 
 const env = (k, d = '') => (process.env[k] ?? d).toString();
 const API_KEY = env('GEMINI_API_KEY');
@@ -174,21 +175,17 @@ function thinkingConfig(model, level) {
 }
 
 async function gemini(model, govde) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': API_KEY },
-    body: JSON.stringify(govde),
-  });
-  if (!res.ok) {
-    const t = await res.text();
+  // 503 retry (5/10/20 s) and free-tier model fallback live in tools/gemini_yeniden.mjs; 402/429 still stop without retry.
+  try {
+    const { data, model: kullanilan } = await callGemini({ model, body: govde, apiKey: API_KEY, log: (m) => { console.log(m); if (SUMMARY_FILE) appendFileSync(SUMMARY_FILE, `- ${m}\n`, 'utf8'); } });
+    if (kullanilan !== model) { const m = `Answered by fallback model: ${kullanilan} (requested ${model})`; console.log(m); if (SUMMARY_FILE) appendFileSync(SUMMARY_FILE, `- ${m}\n`, 'utf8'); }
+    return data;
+  } catch (e) {
     let ek = '';
-    if (res.status === 429 || res.status === 402) ek = '\n\n**DURDU:** ücretsiz kota doldu ya da bu model ücretli (kart bağlı değil, ücretli kullanım yok). Çağrı tekrarlanmaz; başka (ücretsiz) bir modeli `mod=modeller` listesinden seçip yeni koşu açın ya da işi Gemini olmadan sürdürün.';
-    const e = new Error(`Gemini API HTTP ${res.status}: ${t.slice(0, 600)}${ek}`);
-    e.status = res.status;
+    if (e.status === 429 || e.status === 402) ek = '\n\n**DURDU:** ücretsiz kota doldu ya da bu model ücretli (kart bağlı değil, ücretli kullanım yok). Çağrı tekrarlanmaz; başka (ücretsiz) bir modeli `mod=modeller` listesinden seçip yeni koşu açın ya da işi Gemini olmadan sürdürün.';
+    e.message += ek;
     throw e;
   }
-  return res.json();
 }
 
 function kaydet(md, json) {

@@ -41,7 +41,7 @@ def kucult_html(out):
 
 
 # Site paketinde geçmemesi gereken sözcükler (puanlama/ölçüm sızıntısı). Büyük/küçük harf duyarsız.
-YASAK = ['dürüstlük', 'alçakgönüllülük', 'tuzak', 'trap', 'honesty', 'humility', 'measures', 'Rules', 'evidence']
+YASAK = ['dürüstlük', 'alçakgönüllülük', 'öğrenme açıklığı', 'sakinlik', 'tuzak', 'trap', 'honesty', 'humility', 'measures', 'Rules', 'evidence']
 PAKET_DISI = {'core/rules.js', 'view/2d/gelistirici.js', 'kurgu/secim.js'}
 
 
