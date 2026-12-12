@@ -1,0 +1,54 @@
+# Gemini Sor: bulut thread'lerinden Gemini'ye soru ve denetim
+
+Yerel `gemini` MCP sunucusu (gemini-bridge) bulut thread'lerine bağlanamaz. Onun işe yarayan kısmı
+`.github/workflows/gemini_sor.yml` + `tools/gemini_sor.mjs` ile Actions'a taşındı. Bağımlılık yok (yalnız Node yerleşikleri), `package.json` değişmedi. Anahtar: `GEMINI_API_KEY` (repo secret, `gemini_denetim.yml` ile ortak).
+
+Her PR/push'ta otomatik koşan diff denetimi ayrı: `gemini_denetim.yml`. Bu akış **elle**, ihtiyaç olunca tetiklenir.
+
+## Neler taşındı, neler kapsam dışı
+| Yerel araç | Burada |
+| --- | --- |
+| `ask_gemini` (model, thinking, search, URL) | Var: `prompt`, `model`, `thinking_level`, `google_search`, `urls`, `max_output_tokens` |
+| `analyze_documents` | Kısmen: repo içi metin/kod/csv/json/html, PDF ve görsel (png/jpg/webp/gif), en çok 10 dosya, 20 MB. **Office (.docx/.xlsx/.pptx) kapsam dışı**: PDF'e ya da .md/.csv'ye çevirip ekle |
+| `list_gemini_models` | Var: `mod=modeller` |
+| `get_gemini_usage` | Basit karşılığı: günlük koşu sayacı (aşağıda) |
+| `generate_or_edit_image`, `process_audio`, `generate_speech` | Kapsam dışı (görsel Magnific, ses ElevenLabs) |
+
+Maker-checker sistem talimatı ve `RUBRIC_CODE` / `RUBRIC_PLAN` / `RUBRIC_DOC` şablonları kural dosyasındaki metinle birebir; rubric seçilince sıcaklık 0.1, çıktı `[PASS|FAIL] ...` + `GENEL KARAR`.
+
+Model: boş bırakılırsa `gemini-3.5-flash-lite` (2.5 modelleri yeni kullanıcılara kapalı). Kural dosyasındaki `gemini-2.5-pro/flash` adları burada yerine geçmez; erişilebilir adlar için önce `mod=modeller`. 404 gelirse aynı şekilde listele.
+
+## Thread'den tetikleme
+```bash
+# soru / denetim (dosyalar repoda, çalışılan dalda olmalı; --ref dal adı)
+gh workflow run gemini_sor.yml --ref claude/benim-dalim \
+  -f mod=sor -f rubric=RUBRIC_CODE -f thinking_level=medium \
+  -f dosyalar="tools/gemini_sor.mjs,docs/GEMINI_SOR.md" \
+  -f prompt="Bu değişikliği denetle; kapsam: ..."
+
+# erişilebilir modelleri listele
+gh workflow run gemini_sor.yml -f mod=modeller
+
+# koşuyu bul, izle, çıktıyı indir
+gh run list --workflow=gemini_sor.yml --limit 1
+gh run watch <run_id>
+gh run download <run_id> -n gemini-sor-sonuc -D cikti/gemini_sor
+cat cikti/gemini_sor/sonuc.md      # sonuc.json: karar, token kullanımı
+```
+Sonuç ayrıca koşunun **Summary** sayfasında ve `gemini-sor-sonuc` artifact'ında (14 gün). Bulut oturumlarında proxy `gh` ile Actions yolunu engelleyebilir; o durumda Oğuzkan'dan GitHub arayüzünden *Actions → Gemini Sor → Run workflow* ile tetiklemesi istenir.
+
+Not: GitHub, `workflow_dispatch` akışını varsayılan dalda (main) bulunana dek arayüzde listelemez. Birleşmeden önce deneme için dosyanın o dalda bulunması ve `--ref` verilmesi gerekir.
+
+## Maliyet ve kota kuralları (kural dosyasından)
+1. **Bağlam hijyeni:** tüm projeyi değil yalnız ilgili diff, özet, dosya yolu gönder.
+2. **Aynı görev için en çok 2 çağrı**, döngü en çok **2 tur**. Maker-checker: tümü PASS → sun; 2. turda FAIL kalırsa dur, uyuşmazlığı özetleyip Oğuzkan'a sor. FAIL'de çıktının tamamını yeniden yazma, yalnız başarısız kısmı yamala (patch-only).
+3. **Günlük sınır:** akış, o gün yapılan koşuları sayar (varsayılan **30**, `GEMINI_GUNLUK_SINIR` ile değişir). Aşılınca çağrı yapılmaz ve koşu kırmızı biter: **tekrarlama**, işi Gemini olmadan sürdür ya da Oğuzkan'a bildir. Sayaç yalnız koşu sayısıdır, USD/token bütçesi değil; token kullanımı her sonucun altında yazar.
+4. **Hata durumunda aynı parametrelerle tekrar deneme.** 404 → `mod=modeller`; 429/402 → kota, tekrarlama; boyut/format hatası → dosyayı düzelt.
+5. Yüksek maliyetli ayarları (`thinking_level=high`, büyük PDF) yalnız kritik riskte kullan; belirsizse `low` ile başla. Birden fazla koşuyu aynı anda başlatma, sırayla yürüt.
+6. `google_search` yalnız güncel bilgi/fiyat/sürüm doğrulamasında; `urls` yalnız herkese açık https adresleri.
+
+## Yerel deneme (anahtarsız)
+```bash
+SOR_KURU=true SOR_PROMPT="selam" SOR_RUBRIC=RUBRIC_CODE SOR_DOSYALAR="package.json" node tools/gemini_sor.mjs
+```
+İstek gövdesini yazar, API'ye gitmez.

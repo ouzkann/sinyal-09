@@ -1,0 +1,93 @@
+name: Gemini Sor
+
+# Elle tetiklenen Gemini sorgusu (ask_gemini + belge analizi + model listesi).
+# Kullanım ve kurallar: docs/GEMINI_SOR.md
+on:
+  workflow_dispatch:
+    inputs:
+      mod:
+        description: 'sor = soru/denetim, modeller = erişilebilir modelleri listele'
+        required: true
+        default: 'sor'
+        type: choice
+        options: [sor, modeller]
+      prompt:
+        description: 'Gemini''ye gönderilecek istem (mod=sor için zorunlu)'
+        required: false
+        default: ''
+        type: string
+      rubric:
+        description: 'Maker-checker kriter şablonu (yok = serbest soru)'
+        required: false
+        default: 'yok'
+        type: choice
+        options: [yok, RUBRIC_CODE, RUBRIC_PLAN, RUBRIC_DOC]
+      dosyalar:
+        description: 'Repo içi dosya yolları, virgül ya da satır ayraçlı (en çok 10; metin, PDF, görsel)'
+        required: false
+        default: ''
+        type: string
+      model:
+        description: 'Model adı (boş = gemini-3.5-flash-lite)'
+        required: false
+        default: ''
+        type: string
+      thinking_level:
+        description: 'Düşünme düzeyi'
+        required: false
+        default: 'low'
+        type: choice
+        options: [off, low, medium, high]
+      google_search:
+        description: 'Google Search ile güncel bilgi doğrulaması'
+        required: false
+        default: false
+        type: boolean
+      urls:
+        description: 'Okunacak https adresleri, virgül ya da satır ayraçlı (en çok 20)'
+        required: false
+        default: ''
+        type: string
+      max_output_tokens:
+        description: 'En çok çıktı tokenı (boş = 4096)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  sor:
+    name: Gemini sorgusu
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Gemini'ye sor
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          SOR_MOD: ${{ inputs.mod }}
+          SOR_PROMPT: ${{ inputs.prompt }}
+          SOR_RUBRIC: ${{ inputs.rubric }}
+          SOR_DOSYALAR: ${{ inputs.dosyalar }}
+          SOR_MODEL: ${{ inputs.model }}
+          SOR_THINKING: ${{ inputs.thinking_level }}
+          SOR_GOOGLE_SEARCH: ${{ inputs.google_search }}
+          SOR_URLS: ${{ inputs.urls }}
+          SOR_MAX_TOKENS: ${{ inputs.max_output_tokens }}
+        run: node tools/gemini_sor.mjs
+      - name: Çıktıyı yükle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gemini-sor-sonuc
+          path: cikti/gemini_sor/
+          if-no-files-found: ignore
+          retention-days: 14
