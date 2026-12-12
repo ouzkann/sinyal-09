@@ -406,11 +406,11 @@ async function kodUret() {
     sonDiff = diffCikar(yanit);
     writeFileSync(path.join(os.tmpdir(), 'gemini_kod.diff'), sonDiff);
     let hata = '';
-    const kontrol = sh('git', ['apply', '--check', '--whitespace=nowarn', path.join(os.tmpdir(), 'gemini_kod.diff')]);
+    const kontrol = sh('git', ['apply', '--check', '--recount', '--ignore-whitespace', '--whitespace=nowarn', path.join(os.tmpdir(), 'gemini_kod.diff')]);
     if (kontrol.status !== 0) {
-      hata = `git apply başarısız:\n${(kontrol.stderr || '').slice(0, 1500)}`;
+      hata = `git apply başarısız:\n${(kontrol.stderr || '').slice(0, 800)}\n--- Gemini'nin diff'inin başı ---\n${sonDiff.slice(0, 700)}`;
     } else {
-      sh('git', ['apply', '--whitespace=nowarn', path.join(os.tmpdir(), 'gemini_kod.diff')]);
+      sh('git', ['apply', '--recount', '--ignore-whitespace', '--whitespace=nowarn', path.join(os.tmpdir(), 'gemini_kod.diff')]);
       const t = sh('npm', ['test'], { timeout: 300000 });
       if (t.status !== 0) {
         hata = `npm test kırmızı:\n${((t.stdout || '') + (t.stderr || '')).split('\n').slice(-40).join('\n').slice(0, 2500)}`;
@@ -418,7 +418,7 @@ async function kodUret() {
         sh('git', ['clean', '-fdq']);
       }
     }
-    gunluk.push({ tur, durum: hata ? 'basarisiz' : 'gecti', hata: hata.slice(0, 600) });
+    gunluk.push({ tur, durum: hata ? 'basarisiz' : 'gecti', hata: hata.slice(0, 1600) });
     if (!hata) { basarili = true; break; }
     if (tur < MAX_TUR) mesajlar.push({ role: 'user', parts: [{ text: `Diff uygulanamadı ya da testler kırmızı. Yalnızca düzeltilmiş TAM diff'i (özgün dosya durumuna göre, önceki diff uygulanmamış kabul et) tek \`\`\`diff bloğunda ver.\n\n${hata}` }] });
   }
