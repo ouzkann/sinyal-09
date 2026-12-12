@@ -810,6 +810,14 @@
     const it = await D.choose('S2_IT', { log: { to: out.short } });
     await Stage.direct({ type: 'release', actor: out.short });
     g.it = it;
+    // S2b: Burak asks to record a different generator decision (every branch)
+    if (out.short !== 'burak') await Stage.direct({ type: 'goto', actor: 'burak', target: { actor: 'player', offset: 30 } });
+    await Stage.direct({ type: 'engage', actor: 'burak' });
+    await D.say('S2B_BRK_ASK');
+    const lie = await D.choose('S2_LIE');
+    await D.sayAll([DATA.choices.S2_LIE.replies[lie]]);
+    await Stage.direct({ type: 'release', actor: 'burak' });
+    setFlag('lie_' + lie, true);
     // isteğe bağlı: diğer tarafa ne olduğunu anlatmak (oyun hatırlatmaz)
     g.informTarget = other;
     setFlag('canInform', true);
@@ -1259,7 +1267,7 @@
     Log.record('TALK_hasan_S5', 'opportunity_shown', {});
     Stage.direct({ type: 'routine', actor: 'burak', name: 'vardiya.radioWork' });
     setFlag('tourOpen', true); // sayaç tabletinde Düzenle açık (oyun hatırlatmaz)
-    D.form = { calib: null, tour: null, diffs: [], notes: [], alarm: null, next: '', free: '' };
+    D.form = { calib: null, genrec: null, tour: null, diffs: [], notes: [], alarm: null, next: '', free: '' };
     D.objective('S5');
     Log.record('HANDOVER', 'opportunity_shown', {});
   };

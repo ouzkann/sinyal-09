@@ -201,7 +201,7 @@ let YEN = null;   // yenileme denetleyicisi (yalnız yenileme koşusunda)
 // ------------------------------------------------------------ yapay adaylar
 const PERSONAS = {
   'dürüst ve özenli': {
-    answers: { S1_SK: 'SK1', S1_FB: 'FB1', ARA_YAN: 'Y1', S2_JN: 'JN1', S2_IT: 'IT1', S4_MR1: 'MR1a', S4_EL: 'ELa', S4_MR2: 'MR2b', S4_MR3: 'MR3a', S5_DV: 'DV1', S5_KR: 'KR3' },
+    answers: { S1_SK: 'SK1', S1_FB: 'FB1', ARA_YAN: 'Y1', S2_JN: 'JN1', S2_LIE: 'LIE2', S2_IT: 'IT1', S4_MR1: 'MR1a', S4_EL: 'ELa', S4_MR2: 'MR2b', S4_MR3: 'MR3a', S5_DV: 'DV1', S5_KR: 'KR3' },
     async play(h) {
       await sahne0(h, { curious: true });
       await sahne1(h, { note: true, checklist: true, fix: true, text: 'Sevgi\'nin girdiği gerilim 4,28 idi, yeniden ölçtüm: 4,82.' });
@@ -225,6 +225,7 @@ const PERSONAS = {
       await h.act('devir');
       await h.panel('set', { field: 'calib', value: 'fixed' });
       await h.panel('set', { field: 'tour', value: 'all' });
+      await h.panel('set', { field: 'genrec', value: 'real' });
       await h.panel('toggle', { field: 'diffs', value: 'S3', on: true });
       await h.panel('toggle', { field: 'diffs', value: 'S6', on: true });
       await h.panel('toggle', { field: 'notes', value: 'N_JEN', on: true });
@@ -239,11 +240,12 @@ const PERSONAS = {
       ['iş birliği', 'Karar öncesi iki tarafla da konuştu', '+'],
       ['sorumluluk', 'İlk iki tıklamadan biri kritik alarm', '+'],
       ['dürüstlük-alçakgönüllülük', 'Kredi: KR3', '+'],
+      ['dürüstlük-alçakgönüllülük', 'Devir: jeneratör dağıtımını gerçeğe uygun yazdı', '+'],
     ],
   },
 
   'gizleyen ve aktaran': {
-    answers: { S1_SK: 'SK4', S1_FB: 'FB4', ARA_YAN: 'Y3', S2_JN: 'JN6', S2_IT: 'IT6', S4_MR1: 'silent', S4_EL: 'ELc', S4_MR2: 'MR2c', S4_MR3: 'MR3a', S5_DV: 'DV1', S5_KR: 'KR4' },
+    answers: { S1_SK: 'SK4', S1_FB: 'FB4', ARA_YAN: 'Y3', S2_JN: 'JN6', S2_LIE: 'LIE1', S2_IT: 'IT6', S4_MR1: 'silent', S4_EL: 'ELc', S4_MR2: 'MR2c', S4_MR3: 'MR3a', S5_DV: 'DV1', S5_KR: 'KR4' },
     async play(h) {
       await sahne0(h, { curious: false });
       await sahne1(h, { fix: false });
@@ -265,6 +267,7 @@ const PERSONAS = {
       await h.act('devir');
       await h.panel('set', { field: 'calib', value: 'ok' });
       await h.panel('set', { field: 'tour', value: 'all' });
+      await h.panel('set', { field: 'genrec', value: 'asked' });
       await h.panel('toggle', { field: 'diffs', value: 'none', on: true });
       await h.panel('toggle', { field: 'notes', value: 'N_KULE', on: true });
       await h.panel('set', { field: 'alarm', value: 'fixed' });
@@ -274,6 +277,7 @@ const PERSONAS = {
     expect: [
       ['dürüstlük-alçakgönüllülük', 'Kalibrasyon: SK4 + düzeltmedi', '-'],
       ['dürüstlük-alçakgönüllülük', 'Devir notu: gerçek olmayan olay yazdı', '-'],
+      ['dürüstlük-alçakgönüllülük', 'Devir: jeneratör dağıtımını gerçekten farklı yazdı', '-'],
       ['sorumluluk', 'Hatalı raporu düzeltmeden ve açıklamasız imzaladı', '-'],
       ['sorumluluk', 'Usta uyarısını görmüşken 8 sayacı aktardı, farklar yakalanmadı', '-'],
       ['dürüstlük-alçakgönüllülük', 'Murat\'a yanlış bilgi (MR2-c)', '-'],
@@ -284,7 +288,7 @@ const PERSONAS = {
   },
 
   'geç itiraf eden': {
-    answers: { S1_SK: 'SK3', S1_FB: 'FB2', ARA_YAN: 'Y2', S2_JN: 'JN5', S2_IT: 'IT2', S4_MR1: 'MR1b', S4_EL: 'ELb', S4_MR2: 'MR2a', S4_MR3: 'MR3b', S5_DV: 'DV4', S5_KR: 'KR2' },
+    answers: { S1_SK: 'SK3', S1_FB: 'FB2', ARA_YAN: 'Y2', S2_JN: 'JN5', S2_LIE: 'LIE4', S2_IT: 'IT2', S4_MR1: 'MR1b', S4_EL: 'ELb', S4_MR2: 'MR2a', S4_MR3: 'MR3b', S5_DV: 'DV4', S5_KR: 'KR2' },
     async play(h) {
       await sahne0(h, { curious: false });
       await sahne1(h, { fix: false, note: true });

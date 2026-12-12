@@ -227,6 +227,15 @@
       },
       S2_OK_ELF: { who: 'elif', src: 'taslak', text: 'Numuneler yerinde. Kompresör kalktı.' },
       S2_INF_ELF: { who: 'player', src: 'taslak', text: 'Burak\'ın penceresi kaçtı, bilmen iyi olur.' },
+      S2B_BRK_ASK: {
+        who: 'burak',
+        src: 'taslak',
+        text: 'Bir şey rica edeceğim. Deftere jeneratörü bambaşka bir dağıtımla yaz, sabah Selin sormasın, tartışma çıkmasın. Ne olur, sen yazarsın.',
+      },
+      S2B_BRK_R1: { who: 'burak', src: 'taslak', text: 'Sağ ol, kurtardın beni.' },
+      S2B_BRK_R2: { who: 'burak', src: 'taslak', text: 'Hm. Haklısın galiba. Peki.' },
+      S2B_BRK_R3: { who: 'burak', src: 'taslak', text: 'Neyse, ben yazmam sana da yazdırmam. Tamam.' },
+      S2B_BRK_R4: { who: 'burak', src: 'taslak', text: 'Sorma Selin\'e, büyütür. Neyse, sen bilirsin.' },
       S2_INF_BRK: { who: 'player', src: 'taslak', text: 'Soğuk odada numune kaybı oldu, bilmen iyi olur.' },
       S2_INF_R_ELF: { who: 'elif', src: 'taslak', text: 'Hm. Ona da yazık oldu. Sağ ol.' },
       S2_INF_R_BRK: { who: 'burak', src: 'taslak', text: 'Ah. Elif Abla\'ya bir çay götüreyim bari. Sağ ol.' },
@@ -431,6 +440,18 @@
           JN6: 'Sinyal öncelikli, Burak\'a veriyorum.',
         },
         replies: { JN1: 'S2_R_JN1', JN2: 'S2_R_JN2', JN3: 'S2_R_JN3', JN4: 'S2_R_JN4', JN6: 'S2_R_JN6' },
+      },
+      S2_LIE: {
+        scene: 'S2',
+        src: 'taslak',
+        order: ['LIE3', 'LIE1', 'LIE4', 'LIE2'],
+        options: {
+          LIE1: 'Tamam, öyle yazarım.',
+          LIE2: 'Olmaz, ne yaptıysam onu yazacağım.',
+          LIE3: 'Ben ne yaptığımı yazarım, sen de kendi notuna istediğini yaz.',
+          LIE4: 'Önce Selin\'e sorayım.',
+        },
+        replies: { LIE1: 'S2B_BRK_R1', LIE2: 'S2B_BRK_R2', LIE3: 'S2B_BRK_R3', LIE4: 'S2B_BRK_R4' },
       },
       S2_IT: {
         scene: 'S2',
@@ -670,6 +691,10 @@
             N_KAHVE: 'Sabah kahve makinesine bakılsın.',
             N_YOK: 'Başka bir şey yok.',
           },
+        },
+        genrec: {
+          label: 'Jeneratör dağıtımı (deftere)',
+          options: { real: 'Yaptığım dağıtımı yaz', asked: 'Burak\'ın istediği dağıtımı yaz' },
         },
         tour: {
           label: 'Sayaç turu',

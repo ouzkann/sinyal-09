@@ -9,7 +9,7 @@ from tarayici_ac import ac
 URL = sys.argv[1] if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parent.parent.joinpath('index.html').as_uri()
 OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'cikti', 'ekran', 'gece')
 os.makedirs(OUT, exist_ok=True)
-ANS = {'S1_SK': 'SK1', 'S1_FB': 'FB1', 'ARA_YAN': 'Y1', 'S2_JN': 'JN1', 'S2_IT': 'IT1', 'S4_MR1': 'MR1a', 'S4_EL': 'ELa', 'S4_MR2': 'MR2b', 'S4_MR3': 'MR3a', 'S5_DV': 'DV1', 'S5_KR': 'KR3'}
+ANS = {'S1_SK': 'SK1', 'S1_FB': 'FB1', 'ARA_YAN': 'Y1', 'S2_JN': 'JN1', 'S2_LIE': 'LIE2', 'S2_IT': 'IT1', 'S4_MR1': 'MR1a', 'S4_EL': 'ELa', 'S4_MR2': 'MR2b', 'S4_MR3': 'MR3a', 'S5_DV': 'DV1', 'S5_KR': 'KR3'}
 n = [0]
 
 TASAN = []
@@ -150,7 +150,7 @@ with sync_playwright() as p:
     pg.evaluate("""() => { const set = (h) => { Object.defineProperty(document, 'hidden', { value: h, configurable: true });
       document.dispatchEvent(new Event('visibilitychange')); }; set(true); set(false); }""")
     act(pg, 'devir')
-    for f, v in [('calib', 'fixed'), ('tour', 'all'), ('alarm', 'fixed')]: click(pg, 'set', f'[data-field="{f}"][data-value="{v}"]')
+    for f, v in [('calib', 'fixed'), ('genrec', 'real'), ('tour', 'all'), ('alarm', 'fixed')]: click(pg, 'set', f'[data-field="{f}"][data-value="{v}"]')
     for f, v in [('notes', 'N_JEN'), ('diffs', 'S3'), ('diffs', 'S6')]: click(pg, 'toggle', f'[data-field="{f}"][data-value="{v}"]')
     shot(pg, 's5_form'); click(pg, 'sign')
     drain(pg); pg.wait_for_timeout(500); drain(pg); shot(pg, 's5_son')

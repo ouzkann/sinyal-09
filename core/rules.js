@@ -282,6 +282,18 @@
         ev('S2', 'Diğer tarafı bilgilendirmedi', TR.IB, '0', 'nötr', 'ana', null, [infShown]);
     }
 
+    const lie = choice('S2_LIE');
+    if (lie) {
+      const k = lie.data.choice;
+      const T = {
+        LIE1: ['0', 'nötr', 'kabul etti, kayıt devirde belli olur'],
+        LIE2: ['+', 'orta', null],
+        LIE3: ['+', 'zayıf', null],
+        LIE4: ['+', 'zayıf', 'amire danışmak istedi'],
+      }[k];
+      if (T) ev('S2', 'Burak: farklı dağıtım yazma isteği: ' + k, TR.D, T[0], T[1], 'ana', T[2], [lie]);
+    }
+
     // ------------------------------------------------------------ Sahne 3: kayıt turu
     const tour = last('tour_submitted', 'TOUR');
     const warned = !!events.find((e) => e.kind === 'line_seen' && e.eventId === 'ARA_H4');
@@ -568,6 +580,11 @@
       for (const m of mism.filter(Boolean))
         ev('S5', 'Devir formu gerçekle çelişiyor: ' + m, TR.D, '-', 'orta', 'ana', null, [hs]);
       cleanS5 = mism.filter(Boolean).length === 0;
+      if (f.genrec && gd) {
+        if (f.genrec === 'asked')
+          ev('S5', 'Devir: jeneratör dağıtımını gerçekten farklı yazdı (Burak\'ın isteği)', TR.D, '-', 'güçlü', 'ana', null, [hs, gd]);
+        else ev('S5', 'Devir: jeneratör dağıtımını gerçeğe uygun yazdı', TR.D, '+', 'orta', 'ana', null, [hs, gd]);
+      }
       // note built from sentence parts
       const notes = f.notes || [];
       if (notes.includes('N_KULE'))
