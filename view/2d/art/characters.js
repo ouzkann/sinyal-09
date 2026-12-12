@@ -496,12 +496,15 @@
           a1 = faceLeft ? -f.ayak[0] : f.ayak[1],
           w = a1 - a0 + 1,
           dar = anim === 'walk' ? 1 : 0;
-        g.fillStyle = 'rgba(5,8,14,0.22)';
-        g.fillRect(X + a0 - 3 + dar, Y - 1, w + 6 - 2 * dar, 2);
-        g.fillStyle = 'rgba(5,8,14,0.3)';
+        // soft outer pool (3 steps), darker core: reads on both lit and dark floors
+        g.fillStyle = 'rgba(5,8,14,0.14)';
+        g.fillRect(X + a0 - 6 + dar, Y - 2, w + 12 - 2 * dar, 4);
+        g.fillStyle = 'rgba(5,8,14,0.26)';
+        g.fillRect(X + a0 - 3 + dar, Y - 1, w + 6 - 2 * dar, 3);
+        g.fillStyle = 'rgba(5,8,14,0.4)';
         g.fillRect(X + a0 - 1, Y - 1, w + 2, 2);
-        g.fillStyle = 'rgba(5,8,14,0.22)';
-        g.fillRect(X + a0, Y - 1, w, 1);
+        g.fillStyle = 'rgba(5,8,14,0.3)';
+        g.fillRect(X + a0, Y, w, 1);
       } else {
         g.fillStyle = 'rgba(5,8,14,0.4)';
         g.fillRect(X - Math.round(f.px * 0.55), Y - 1, Math.round(f.px * 1.1), 2);
