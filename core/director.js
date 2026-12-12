@@ -96,9 +96,13 @@
   };
 
   // ================================================================ sorgular (görüntü katmanı da kullanır)
+  const DIYALOG_ILK = { lines: 1, locked: 1, selin: 1, burak: 1, elif: 1, smalltalk: 1, note: 1, wait: 1, radio: 1, gauge: 1, label: 1 };
   D.isAvailable = function (objectId) {
     const o = DATA.objects[objectId];
     if (!o || !cond(o.when)) return false;
+    // Üst katman (telsiz, Elif) sürerken ilk işi diyalog olan etkileşimler kapalı: ikinci bir diyalog akışı açılmaz.
+    // Panel açanlar (konsol, tablet) ve yürüyüşler açık kalır; panel ayrı komut kuyruğunu bekler, diyalogla çakışmaz.
+    if (D.ovBusy && DIYALOG_ILK[o.action]) return false;
     return !D.busy || (o.live && !State.s.ui.panel);
   };
   D.canPass = function (from, to) {
@@ -141,8 +145,14 @@
     }
   }
 
+  // Üst katman, ana akışın açık bir diyalog/seçimi varken başlamaz: iki akış aynı diyalog yuvasını paylaşır,
+  // biri `ui('dialog', null)` yazınca ötekinin ilerleme beklediği satır ekrandan kalkar ve zincir sonsuza dek takılırdı
+  // (2026-12-11 ALARM kilidi). Ana akış panel açıkken (alarm konsolu) ya da boştayken üst katman girebilir.
+  const diyalogAcik = () => !!(State.s.ui.dialog || State.s.ui.choice);
+  const anaAkisMusait = () => !diyalogAcik() && (!D.busy || !!State.s.ui.panel);
   D.overlay = function (name, fn) {
     D.ov = D.ov.then(async () => {
+      while (!anaAkisMusait()) await Core.wait(100);
       D.ovBusy = true;
       try {
         await fn();

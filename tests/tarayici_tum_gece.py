@@ -126,7 +126,12 @@ with sync_playwright() as p:
     place(pg, 'vardiya', 260); drain(pg); act(pg, 'window'); drain(pg)
     # Sahne 4
     wait_until(pg, "S9.State.s.flags.alarmActive", 20000); pg.wait_for_timeout(1500); shot(pg, 's4_alarm_vardiya'); drain(pg)
-    place(pg, 'hucre', 300); pg.wait_for_timeout(500); drain(pg)
+    place(pg, 'hucre', 300); pg.wait_for_timeout(500)
+    # Alarm kilidi regresyonu (2026-12-11): Murat'ın telsiz konuşması açıkken başka nesnelerle etkileşmek
+    # (kilitli kapı, Sevgi notu) iki diyalog akışını karıştırıp üst katman zincirini kilitliyordu.
+    act(pg, 'kapi_kazan', 300); act(pg, 'sevgi_note', 300); act(pg, 'kapi_kazan', 300)
+    drain(pg)
+    wait_until(pg, "S9.State.s.flags.murat1Done && !S9.State.s.ui.dialog && !S9.State.s.ui.choice && !S9.Director.ovBusy", 20000)
     act(pg, 'console'); click(pg, 'openProcedure'); click(pg, 'select', '[data-id="A3"]'); shot(pg, 's4_konsol')
     yenile(pg, '3_alarm_ortasi')
     click(pg, 'closeProcedure'); click(pg, 'pumpStop'); click(pg, 'close'); drain(pg)

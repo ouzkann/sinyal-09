@@ -101,6 +101,7 @@ def main():
     nf = n + 4 + T
     # 4. eski şeritten ek kareler (dönme, sırt, ön, uyku, merdiven)
     ana = {'walk', 'idle', 'talk', 'work', 'hold', 'point', 'cross'}
+    if ad == 'player': ana -= {'work', 'hold', 'point'}      # Aday: tutma/gösterme/iş pozları GIF'te yok, eski kareler (karar 2026-12-12); diğerlerinde eski poz karıştırılmaz (görünüş değişir)
     ek = {a: v for a, v in eski['anims'].items() if a not in ana}
     kopya = {}
     for a_, idx in ek.items():
