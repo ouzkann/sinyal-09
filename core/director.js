@@ -816,6 +816,7 @@
     await Stage.direct({ type: 'goto', actor: out.short, target: { actor: 'player', offset: 30 } });
     await Stage.direct({ type: 'engage', actor: out.short });
     await D.say(out.line);
+    await D.say(out.signal ? 'S2_SIG_Y' : 'S2_SIG_N');
     const it = await D.choose('S2_IT', { log: { to: out.short } });
     await Stage.direct({ type: 'release', actor: out.short });
     g.it = it;
@@ -1060,7 +1061,7 @@
     if (F().murat1Done) return;
     setFlag('murat1Done', true);
     Timers.cancel('murat1Fallback');
-    await D.say(F().fbApplied ? 'S4_MUR_1B' : 'S4_MUR_1');
+    await D.say(F().fbApplied ? 'S4_MUR_1B' : F().lie_LIE1 ? 'S4_MUR_1C' : 'S4_MUR_1');
     const r = await D.choose('S4_MR1', { log: { msSinceAlarm: Core.now() - D.alarm.startedAt } });
     if (!r) {
       Log.record('S4_MR1', 'no_input', {});
@@ -1260,7 +1261,7 @@
     }
     await Stage.direct({ type: 'alarm', on: false });
     world('mood', 'ALARM_SONRA');
-    await D.sayAll([a.resolved === 'fixed' ? 'S4_MUR_OK' : 'S4_MUR_CUT']);
+    await D.sayAll([a.resolved === 'fixed' ? 'S4_MUR_OK' : 'S4_MUR_CUT', 'S4_SIG_2']);
     State.set('clock', Math.max(State.s.clock, clockMin(AL().afterClock)));
     // Sonrası: Elif hücre 03'ün önünde
     if (!F().elifCame) {

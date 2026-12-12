@@ -272,6 +272,10 @@
         src: 'taslak',
         text: 'Tur bitti mi? Ben ilk gecemde aktarıp geçmiştim. Selin sabah fark etti, bir hafta sözünü etti. Neyse.',
       },
+      S2_SIG_Y: { who: 'burak', radio: true, src: 'taslak', text: 'İlk parça düştü. Üç sayı, bir ses. Eksik ama bir şey.' },
+      S2_SIG_N: { who: 'burak', radio: true, src: 'taslak', text: 'Bu pencereden bir şey çıkmadı. Sıradakini bekleyeceğiz.' },
+      S4_SIG_2: { who: 'burak', radio: true, src: 'taslak', text: 'Hat toparlanınca ikinci parça geldi. Hâlâ eksik, ama düzgün akıyor.' },
+      S4_MUR_1C: { who: 'murat', radio: true, src: 'belge', text: 'Panelde misin? Jeneratör kaydında bir tuhaflık vardı galiba, sonra bakarız. Şimdi birkaç alarm çalıyor, hangisi?' },
       S3_BRK_2: { who: 'burak', src: 'taslak', text: 'Saat üç gibi bir şey gelebilir, kaçırma.' },
       S3_LABEL: { who: 'player', inner: true, src: 'taslak', text: 'Etiketi yerine taktım.' },
       S4_BRK_1: {
