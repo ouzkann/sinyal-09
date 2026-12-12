@@ -233,3 +233,8 @@ Oğuzkan'ın hazır animasyonları (mor/pembe perdeli GIF: yürüme + konuşma) 
 - Şeritte GIF'te olmayan kareler (dönme, sırt, ön, uyku) eski şeritten ayak noktasına hizalı alınır. İş/tutma/gösterme duruşları GIF'te yok: boşta karesi kullanılır.
 - Eski şerit `<ad>_eski.webp` + `karakterler.<ad>_eski` olarak saklanır; oyunda `?eski=1` ya da F8 ile eski set (`S9.karakterSetiSec`, view/2d/art/base.js).
 - Yürüme hızı: `npm run test:ayak -- <ad>` "döngüye uyan hız" 44'e eşitlenene kadar animFps.walk ayarlanır.
+
+### Arkadan yürüme / merdiven inme (2026-12-12)
+`python3 tools/gif_karakter.py player <yurume.gif> <konusma.gif> --merdiven <merdiven_inme.gif> --konusma-adim 3`: GIF'in döngüsü `anims.arka_yuru` olur; sırt görünümünde yürüyen karakter (`Actor.poz`, view 'back') bu kareleri oynatır. Merdiven boşluğu kodla çizilmez, koridor.webp'teki özgün oyuk kalır; karakter oyuğa batar (presenter `stairWalk`). Şerit WebP sınırı 16383 px: Aday'da konuşma her 3. kare (10) alındı.
+### Tek cihaz dili (2026-12-12)
+Bütün görev panelleri (`.panel.dev`) ve arşiv/kayıt terminali (`.panel.crt`) aynı tablet kabuğunu kullanır (index.html); yazı tabanı `max(14px, 1em)`, panel içindeki küçük yazı kuralları tabana iner.

@@ -121,26 +121,37 @@ body { display: flex; align-items: center; justify-content: center; }
 /* cihaz ekranı dili: görev panelleri oyunun terminalleriyle aynı aileden (bezel, hafif tarama çizgisi, kenar kararması).
    Çok hafif ve durağan: okunabilirliği ve hareketsizlik ayarını bozmaz. Yazı boyutuna ve renklere dokunmaz. */
 .panel.dev { position: absolute; background: linear-gradient(180deg, #0c141a 0%, #0a1118 100%); border: .3em solid #5b6270; border-radius: .25em; outline: 1px solid #000; box-shadow: inset 0 0 2.4em rgba(0,0,0,.55), inset 0 0 0 1px rgba(160,200,220,.08), 0 1em 2.5em rgba(0,0,0,.6); }
-.panel.dev { top: 63%; max-height: 84%; overflow: auto; } /* ekranın alt yarısına iner: üzerinde çalışılan nesne (hücre camı, cihaz) görünür kalır */
+.panel.dev, .panel.crt { top: 63%; max-height: 84%; overflow: auto; } /* ekranın alt yarısına iner: üzerinde çalışılan nesne (hücre camı, cihaz) görünür kalır */
 .panel.dev::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: .15em;
   background: repeating-linear-gradient(180deg, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,.10) 3px), radial-gradient(ellipse at center, rgba(0,0,0,0) 62%, rgba(0,0,0,.28) 100%); }
 
 /* Tablet: görev panelleri gelecekten gelmiş bir el tableti gibi (gövde, cam ekran, kamera, ana çubuk).
    Tarama çizgisi yok; cam yansıması sabit ve çok hafif (hareketsizlik ayarını bozmaz). Yalnız görünüm. */
-.panel.dev { --cam: #7fe9ff; border: 1.05em solid transparent; border-radius: 1.7em; outline: none;
+.panel.dev, .panel.crt { --cam: #7fe9ff; border: 1.05em solid transparent; border-radius: 1.7em; outline: none;
   background: linear-gradient(165deg, #0f1c26 0%, #0a1219 55%, #0b1620 100%) padding-box,
               linear-gradient(160deg, #3b4756 0%, #181e27 28%, #10151c 62%, #2a3442 100%) border-box;
   box-shadow: 0 0 0 1px #5d6c80, 0 0 0 .22em #0a0d12, 0 1.2em 3em rgba(0,0,0,.65), 0 0 2.4em rgba(80,200,230,.10),
               inset 0 0 0 1px #000, inset 0 0 1.6em rgba(0,0,0,.55), inset 0 .1em 0 rgba(150,220,240,.10); }
-.panel.dev::before { content: ''; position: absolute; inset: -1.05em; border-radius: 1.7em; pointer-events: none; z-index: 2;
+.panel.dev::before, .panel.crt::before { content: ''; position: absolute; inset: -1.05em; border-radius: 1.7em; pointer-events: none; z-index: 2;
   background:
     radial-gradient(circle at 50% .52em, #052a36 0 .1em, #1d3a48 .11em .17em, #0c1218 .18em .26em, transparent .27em),
     linear-gradient(#52637a, #52637a) 50% calc(100% - .45em) / 3.6em .14em no-repeat,
     radial-gradient(circle at calc(50% + 1.1em) .52em, var(--cam) 0 .06em, transparent .1em); }
-.panel.dev::after { inset: 0; border-radius: .6em; z-index: 1;
+.panel.dev::after, .panel.crt::after { content: ''; position: absolute; pointer-events: none; inset: 0; border-radius: .6em; z-index: 1;
   background: linear-gradient(118deg, rgba(190,235,250,.07) 0%, rgba(190,235,250,.02) 34%, rgba(0,0,0,0) 35%),
               radial-gradient(ellipse at center, rgba(0,0,0,0) 70%, rgba(0,0,0,.22) 100%); }
 .panel.dev:has(.side-paper) { overflow: visible; }
+
+/* Tek cihaz dili (2026-12-12): arşiv/kayıt terminali de aynı tabletin ekranı; renk ailesi cam mavisi, yazı tek ölçek.
+   Yazı tabanı en az 14 px (RAPOR madde 5); küçük yazı kuralları panel içinde tabana iner. */
+.panel.crt { width: 62%; background: linear-gradient(165deg, #0f1c26 0%, #0a1219 55%, #0b1620 100%) padding-box, linear-gradient(160deg, #3b4756 0%, #181e27 28%, #10151c 62%, #2a3442 100%) border-box; color: #cfeef7; text-shadow: none; font-family: inherit; }
+.panel.crt .crt-head { border-bottom: 1px solid rgba(127,233,255,.28); color: #bfeaf5; letter-spacing: .08em; }
+.panel.crt .crt-item { color: #cfeef7; font-family: inherit; }
+.panel.crt .crt-item:hover, .panel.crt .crt-item:focus { color: #fff; text-decoration: underline; }
+.panel.crt .crt-foot { color: #8fb6c4; }
+.panel.dev, .panel.crt, .panel.paper { font-size: max(14px, 1em); }
+.panel.dev.gen, .panel.dev.wide { font-size: max(14px, 1em); }
+.panel .tbl th, .panel .sbtn.small, .panel .fld, .panel .qmark, .panel .help, .panel .crt-foot, .panel .card legend, .panel .h-head .x, .side-paper { font-size: 1em; }
 .panel.dev .side-paper { right: -2em; }
 .panel.dev .dev-head { border-bottom: 1px solid rgba(127,233,255,.28); color: #bfeaf5; }
 .panel.dev .dev-head::before { content: ''; display: inline-block; width: .5em; height: .5em; border-radius: 50%; background: var(--cam); box-shadow: 0 0 .6em var(--cam); margin-right: .6em; }

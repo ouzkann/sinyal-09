@@ -52,7 +52,7 @@
   Actor.prototype.poz = function () {
     const A = this.sprite.anims, bob = this.anim === 'walk';
     if (!(A && A.on)) return { anim: this.anim, left: this.face < 0, bob: false };
-    if (this.view === 'back') return { anim: 'arka', left: false, bob };
+    if (this.view === 'back') return { anim: bob && A.arka_yuru ? 'arka_yuru' : 'arka', left: false, bob: bob && !A.arka_yuru };   // arkadan yürüme GIF'i (Aday merdiven inme) varsa gerçek kareler
     if (this.view === 'front') return { anim: 'on', left: false, bob };
     const f = this.face < 0 ? -1 : 1;
     if (this._fy !== undefined && this._fy !== f && !bob && !this._don) this._don = { t0: this.t, from: this._fy, to: f };

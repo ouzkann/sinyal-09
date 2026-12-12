@@ -42,7 +42,7 @@ def main():
     def opt(ad, v=None):
         if ad not in a: return v
         i = a.index(ad); x = a[i + 1]; del a[i:i + 2]; return x
-    adim = int(opt('--konusma-adim', 2)); esik = opt('--esik', '80')
+    adim = int(opt('--konusma-adim', 2)); esik = opt('--esik', '80'); merdiven = opt('--merdiven')   # arkadan yürüme/merdiven inme GIF'i (anims.arka_yuru)
     if len(a) != 3: sys.exit(__doc__)
     ad, wg, kg = a[0], os.path.abspath(a[1]), os.path.abspath(a[2])
     gec = os.path.join(KOK, 'cikti', 'karakter', ad + '_gif'); os.makedirs(gec, exist_ok=True)
@@ -67,11 +67,18 @@ def main():
     tk = list(range(0, len(kf), adim))
     sec = [i0, i0 + 1] + tk + [i0, i0]            # boşta2 | konuşma N | tutma | gösterme
     calistir('gif_sayfa.py', kg, ps, '--kare', ','.join(map(str, sec)))
+    SL = 0
+    if merdiven:
+        ss = os.path.join(gec, 'merdiven_sayfa.png')
+        out = calistir('gif_sayfa.py', os.path.abspath(merdiven), ss, '--dongu')
+        SL = int([l for l in out.splitlines() if 'kare,' in l][0].split()[0]); print('arkadan yürüme:', out.strip().splitlines()[0], '->', SL, 'kare')
+        a1, a2 = Image.open(ps).convert('RGB'), Image.open(ss).convert('RGB'); Hh = max(a1.height, a2.height)
+        c = Image.new('RGB', (a1.width + a2.width, Hh), (255, 0, 255)); c.paste(a1, (0, Hh - a1.height)); c.paste(a2, (a1.width, Hh - a2.height)); c.save(ps)
     print(f'konuşma: sakin çift {i0},{i0 + 1}; konuşma kareleri {tk}')
 
     # 2. kareler + dolgu
     pre = {}
-    for sayfa, on, n in ((ws, 'y', wn), (ps, 'p', len(sec))):
+    for sayfa, on, n in ((ws, 'y', wn), (ps, 'p', len(sec) + SL)):
         o = os.path.join(gec, on)
         c = calistir('kareler.py', sayfa, o, str(n), '--anahtar', '#FF00FF', '--yontem', 'uzaklik', '--esik', esik)
         sat = [x for x in c.splitlines() if x.startswith('bulunan kare')][0]; print(on, sat)
@@ -99,6 +106,8 @@ def main():
              'talk': pp + pp[-2:0:-1], 'work': [n, n + 1], 'hold': [n + 2 + T], 'point': [n + 3 + T], 'cross': [n]}
     fps = {'walk': round(n * 1.3, 1), 'idle': 2.2, 'talk': 5, 'work': 2.2, 'hold': 2.2, 'point': 2.2, 'cross': 2.2}
     nf = n + 4 + T
+    if SL:
+        anims['arka_yuru'] = list(range(nf, nf + SL)); fps['arka_yuru'] = round(SL * 1.3, 1); nf += SL
     # 4. eski şeritten ek kareler (dönme, sırt, ön, uyku, merdiven)
     ana = {'walk', 'idle', 'talk', 'work', 'hold', 'point', 'cross'}
     if ad == 'player': ana -= {'work', 'hold', 'point'}      # Aday: tutma/gösterme/iş pozları GIF'te yok, eski kareler (karar 2026-12-12); diğerlerinde eski poz karıştırılmaz (görünüş değişir)
