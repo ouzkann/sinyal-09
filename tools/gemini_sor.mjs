@@ -373,12 +373,47 @@ async function kullanimRaporu() {
 }
 
 const KOD_SISTEM = `Sen bir yazılım geliştiricisisin. Verilen görevi, verilen dosyalarda yapılacak değişiklik olarak üret.
-ÇIKTI: yalnızca tek bir \`\`\`diff ... \`\`\` bloğu: git apply ile uygulanabilir birleşik diff (diff --git a/yol b/yol, ---/+++ başlıkları, @@ satır aralıkları doğru, bağlam satırları dosyadakiyle birebir). Yeni dosya için --- /dev/null. Bloğun dışında en çok iki cümlelik açıklama yaz. Görev dışı değişiklik yapma, bağımlılık ekleme, yalnızca verilen ya da yeni oluşturulan dosyalara dokun.`;
+ÇIKTI BİÇİMİ (satır numarası ya da diff kullanma; yalnız şu bloklar, her değişiklik için bir blok):
+=== DOSYA: repo/içi/yol.js ===
+<<<<<<< ARA
+(dosyada BİREBİR geçen, tek bir yerde eşleşecek kadar uzun mevcut metin; yeni dosya için boş bırak)
+=======
+(yerine yazılacak yeni metin)
+>>>>>>> DEĞİŞTİR
+Kurallar: ARA metni dosyadakiyle boşluk ve girinti dahil birebir aynı olmalı ve dosyada tam bir kez geçmeli. Bir dosyada birden çok blok olabilir. Blokların dışında en çok iki cümle açıklama yaz. Görev dışı değişiklik yapma, bağımlılık ekleme, yalnız verilen ya da yeni oluşturulan dosyalara dokun.`;
 
-function diffCikar(metin) {
-  const m = /```(?:diff|patch)?\n([\s\S]*?)```/.exec(metin);
-  const d = (m ? m[1] : metin).replace(/\r\n/g, '\n');
-  return d.endsWith('\n') ? d : d + '\n';
+/** Blokları ayrıştırıp çalışma ağacına uygular. Hata varsa açıklayıcı bir metin döner (ve hiçbir şey yazmaz). */
+function bloklariUygula(metin) {
+  const kok = realpathSync(process.cwd());
+  const blok = /=== DOSYA:\s*(.+?)\s*===\s*\n<<<<<<< ARA\n([\s\S]*?)\n?=======\n([\s\S]*?)\n?>>>>>>> DEĞİŞTİR/g;
+  const degisim = new Map(); // yol -> içerik
+  let n = 0;
+  for (const m of metin.matchAll(blok)) {
+    n++;
+    const rel = m[1].replace(/^`|`$/g, '');
+    const tam = path.resolve(kok, rel);
+    if (tam !== kok && !tam.startsWith(kok + path.sep)) return `Repo dışı yol: ${rel}`;
+    if (rel.split('/').includes('.git') || rel.startsWith('.github/')) return `Bu yola yazılamaz: ${rel}`;
+    let icerik = degisim.has(rel) ? degisim.get(rel) : existsSync(tam) ? readFileSync(tam, 'utf8') : null;
+    const ara = m[2];
+    if (!ara.trim()) {
+      if (icerik !== null && existsSync(tam) && !degisim.has(rel)) return `${rel}: dosya var, ARA boş olamaz.`;
+      icerik = (icerik || '') + m[3] + '\n';
+    } else {
+      if (icerik === null) return `${rel}: dosya yok.`;
+      const say = icerik.split(ara).length - 1;
+      if (say !== 1) return `${rel}: ARA metni ${say} yerde eşleşti (tam 1 olmalı). ARA metni:\n${ara.slice(0, 300)}`;
+      icerik = icerik.replace(ara, () => m[3]);
+    }
+    degisim.set(rel, icerik);
+  }
+  if (!n) return 'Yanıtta hiç "=== DOSYA: ... ===" bloğu bulunamadı.';
+  for (const [rel, icerik] of degisim) {
+    const tam = path.resolve(kok, rel);
+    mkdirSync(path.dirname(tam), { recursive: true });
+    writeFileSync(tam, icerik, 'utf8');
+  }
+  return '';
 }
 
 function sh(cmd, args, opt = {}) {
@@ -397,20 +432,15 @@ async function kodUret() {
   const gunluk = [];
   const MAX_TUR = 3; // ilk deneme + en çok 2 düzeltme turu
   let basarili = false;
-  let sonDiff = '';
   for (let tur = 1; tur <= MAX_TUR; tur++) {
     const veri = await gemini(model, { system_instruction: sistem, contents: mesajlar, generationConfig: { temperature: 0.2, maxOutputTokens: 16384 } });
     const yanit = (veri?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
     if (!yanit) throw new Error('Boş yanıt.');
     mesajlar.push({ role: 'model', parts: [{ text: yanit }] });
-    sonDiff = diffCikar(yanit);
-    writeFileSync(path.join(os.tmpdir(), 'gemini_kod.diff'), sonDiff);
-    let hata = '';
-    const kontrol = sh('git', ['apply', '--check', '--recount', '--ignore-whitespace', '--whitespace=nowarn', path.join(os.tmpdir(), 'gemini_kod.diff')]);
-    if (kontrol.status !== 0) {
-      hata = `git apply başarısız:\n${(kontrol.stderr || '').slice(0, 800)}\n--- Gemini'nin diff'inin başı ---\n${sonDiff.slice(0, 700)}`;
+    let hata = bloklariUygula(yanit);
+    if (hata) {
+      hata = `Değişiklik uygulanamadı: ${hata}`;
     } else {
-      sh('git', ['apply', '--recount', '--ignore-whitespace', '--whitespace=nowarn', path.join(os.tmpdir(), 'gemini_kod.diff')]);
       const t = sh('npm', ['test'], { timeout: 300000 });
       if (t.status !== 0) {
         hata = `npm test kırmızı:\n${((t.stdout || '') + (t.stderr || '')).split('\n').slice(-40).join('\n').slice(0, 2500)}`;
@@ -420,11 +450,12 @@ async function kodUret() {
     }
     gunluk.push({ tur, durum: hata ? 'basarisiz' : 'gecti', hata: hata.slice(0, 1600) });
     if (!hata) { basarili = true; break; }
-    if (tur < MAX_TUR) mesajlar.push({ role: 'user', parts: [{ text: `Diff uygulanamadı ya da testler kırmızı. Yalnızca düzeltilmiş TAM diff'i (özgün dosya durumuna göre, önceki diff uygulanmamış kabul et) tek \`\`\`diff bloğunda ver.\n\n${hata}` }] });
+    if (tur < MAX_TUR) mesajlar.push({ role: 'user', parts: [{ text: `Önceki değişiklik geri alındı (dosyalar özgün durumda). Düzeltilmiş TÜM blokları yeniden ver.\n\n${hata}` }] });
   }
   mkdirSync(OUT_DIR, { recursive: true });
-  writeFileSync(path.join(OUT_DIR, 'kod.diff'), sonDiff);
-  const md = `### Gemini kod: ${basarili ? 'diff uygulandı, `npm test` yeşil' : `BAŞARISIZ (${MAX_TUR} turda düzelmedi)`}\n\nTurlar:\n${gunluk.map((g) => `- Tur ${g.tur}: ${g.durum}${g.hata ? `\n\n\`\`\`\n${g.hata}\n\`\`\`` : ''}`).join('\n')}\n\n_Model: \`${model}\`_`;
+  const fark = sh('git', ['diff', '--no-color']).stdout || '';
+  writeFileSync(path.join(OUT_DIR, 'kod.diff'), fark);
+  const md = `### Gemini kod: ${basarili ? 'değişiklik uygulandı, `npm test` yeşil' : `BAŞARISIZ (${MAX_TUR} turda düzelmedi)`}\n\nTurlar:\n${gunluk.map((g) => `- Tur ${g.tur}: ${g.durum}${g.hata ? `\n\n\`\`\`\n${g.hata}\n\`\`\`` : ''}`).join('\n')}\n\n${basarili ? `Fark:\n\n\`\`\`diff\n${fark.slice(0, 6000)}\n\`\`\`\n\n` : ''}_Model: \`${model}\`_`;
   kaydet(md, { mod: 'gemini_kod', basarili, gunluk });
   writeFileSync(path.join(OUT_DIR, 'kod_basarili'), basarili ? '1' : '0');
   ozet(md);
