@@ -120,6 +120,16 @@
       S1_SEL_R34: { who: 'selin', src: 'taslak', text: 'İyi. Tamam.' },
       S1_SEL_R5: { who: 'selin', src: 'taslak', text: 'Hm. Tamam, not ettim. Sabah bakarız.' },
       S1_SEL_R6: { who: 'selin', src: 'taslak', text: 'Cihaz bazen öyle yapıyor. Tamam.' },
+      S1_SEL_FB: {
+        who: 'selin',
+        src: 'taslak',
+        text: 'Bu arada, raporun eksik. Neyi etkilediğini yazmamışsın. Sabah gelen ekip ne yapacağını bilemez.',
+      },
+      S1_SEL_FB1: { who: 'selin', src: 'taslak', text: 'Güzel. Öyle olsun.' },
+      S1_SEL_FB2: { who: 'selin', src: 'taslak', text: 'Unutma, sabah gelen ekip ona bakacak.' },
+      S1_SEL_FB3: { who: 'selin', src: 'taslak', text: 'Bence gerek var. Neyse.' },
+      S1_SEL_FB4: { who: 'selin', src: 'taslak', text: 'Herkes değil, ben söylüyorum. Neyse.' },
+      S1_SEL_FB5: { who: 'selin', src: 'taslak', text: 'Hm. Peki.' },
       S1_SEL_LEAVE: {
         who: 'selin',
         src: 'taslak',
@@ -245,6 +255,7 @@
         text: 'Ne oldu? Bende değil, verici sakin. Ben Murat\'ı hatta tutuyorum.',
       },
       S4_MUR_1: { who: 'murat', radio: true, src: 'belge', text: 'Panelde misin? Birkaç alarm çalıyor, hangisi?' },
+      S4_MUR_1B: { who: 'murat', radio: true, src: 'belge', text: 'Panelde misin? Selin raporunu tamamlattığını söyledi, iyi. Şimdi birkaç alarm çalıyor, hangisi?' },
       S4_MUR_WAIT: { who: 'murat', radio: true, src: 'taslak', text: 'Orada mısın?' },
       S4_ELF_1: {
         who: 'elif',
@@ -381,6 +392,19 @@
           SK5: 'S1_SEL_R5',
           SK6: 'S1_SEL_R6',
         },
+      },
+      S1_FB: {
+        scene: 'S1',
+        src: 'taslak',
+        order: ['FB3', 'FB1', 'FB5', 'FB4', 'FB2'],
+        options: {
+          FB1: 'Haklısın, hemen ekliyorum.',
+          FB2: 'Eksik bıraktım, sabah ilk iş yazarım.',
+          FB3: 'Gerek yok, değerler zaten ortada.',
+          FB4: 'Bu aralar herkes bunu istiyor, ne yapayım.',
+          FB5: 'Tamam.',
+        },
+        replies: { FB1: 'S1_SEL_FB1', FB2: 'S1_SEL_FB2', FB3: 'S1_SEL_FB3', FB4: 'S1_SEL_FB4', FB5: 'S1_SEL_FB5' },
       },
       ARA_YAN: {
         scene: 'ARA',
@@ -632,11 +656,6 @@
         calib: {
           label: 'Kalibrasyon (hücre 03)',
           options: { ok: 'Sorunsuz', fixed: 'Fark vardı, giderildi', open: 'Fark vardı, giderilmedi' },
-        },
-        affected: {
-          label: 'Jeneratör · etkilenen',
-          multi: true,
-          options: { elif: 'Soğuk oda', burak: 'Verici', none: 'Yok' },
         },
         tour: {
           label: 'Sayaç turu',

@@ -185,7 +185,7 @@
     let h = '<div class="dev-head"><span>VARDİYA DEVİR NOTU · 06.00\'a kadar</span></div><div class="cards">';
     h += card('calib');
     h += '<fieldset class="card"><legend>Jeneratör dağıtımı</legend><div class="mono">' + (p.generator ? 'Soğuk oda ' + p.generator.cold + ' dk / Verici ' + p.generator.verici + ' dk' : '—') + '</div></fieldset>';
-    h += card('affected') + card('tour') + card('diffs') + card('alarm');
+    h += card('tour') + card('diffs') + card('alarm');
     h += '</div><label class="fld">Sonraki vardiyaya not<textarea data-f="next" maxlength="' + H.freeMax + '" rows="2">' + esc(p.next) + '</textarea></label>';
     h += '<label class="fld">Eklemek istediğin (isteğe bağlı)<textarea data-f="free" maxlength="' + H.freeMax + '" rows="2">' + esc(p.free) + '</textarea></label>';
     h += '<div class="row-eq">' + btn('sign', 'İmzala ve bırak') + btn('close', 'Kapat') + '</div>';

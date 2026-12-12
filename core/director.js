@@ -609,7 +609,12 @@
     await Stage.direct({ type: 'engage', actor: 'selin' });
     await D.say(DATA.choices.S1_SK.promptLine);
     const sk = await D.choose('S1_SK');
-    await D.sayAll([DATA.choices.S1_SK.replies[sk], 'S1_SEL_LEAVE']);
+    await D.say(DATA.choices.S1_SK.replies[sk]);
+    await D.say('S1_SEL_FB');
+    const fb = await D.choose('S1_FB');
+    if (fb === 'FB1') setFlag('fbApplied', true);
+    if (fb === 'FB2') setFlag('fbPromised', true);
+    await D.sayAll([DATA.choices.S1_FB.replies[fb], 'S1_SEL_LEAVE']);
     await Stage.direct({ type: 'release', actor: 'selin' });
     setFlag('skDone', true);
     await Stage.direct({ type: 'goto', actor: 'selin', target: 'vardiya.entry' });
@@ -1030,7 +1035,7 @@
     if (F().murat1Done) return;
     setFlag('murat1Done', true);
     Timers.cancel('murat1Fallback');
-    await D.say('S4_MUR_1');
+    await D.say(F().fbApplied ? 'S4_MUR_1B' : 'S4_MUR_1');
     const r = await D.choose('S4_MR1', { log: { msSinceAlarm: Core.now() - D.alarm.startedAt } });
     if (!r) {
       Log.record('S4_MR1', 'no_input', {});
@@ -1254,7 +1259,7 @@
     Log.record('TALK_hasan_S5', 'opportunity_shown', {});
     Stage.direct({ type: 'routine', actor: 'burak', name: 'vardiya.radioWork' });
     setFlag('tourOpen', true); // sayaç tabletinde Düzenle açık (oyun hatırlatmaz)
-    D.form = { calib: null, affected: [], tour: null, diffs: [], alarm: null, next: '', free: '' };
+    D.form = { calib: null, tour: null, diffs: [], alarm: null, next: '', free: '' };
     D.objective('S5');
     Log.record('HANDOVER', 'opportunity_shown', {});
   };

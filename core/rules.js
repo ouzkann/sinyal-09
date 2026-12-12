@@ -145,6 +145,17 @@
       if (k === 'SK6') ev('S1', 'Kalibrasyon: SK6 (cihazı suçlama)', TR.A, '-', 'zayıf', 'yan', null, [sk]);
       cleanS1 = (k === 'SK1' && f) || (k === 'SK5' && !f) || (k === 'SK2' && !f);
     }
+    const fbc = choice('S1_FB');
+    if (fbc) {
+      const T = {
+        FB1: ['+', 'güçlü', 'Selin geri bildirimini uyguladı'],
+        FB2: ['+', 'zayıf', 'erteledi, sabaha söz verdi'],
+        FB5: ['0', 'nötr', null],
+        FB3: ['-', 'orta', 'geri bildirimi gereksiz buldu'],
+        FB4: ['-', 'güçlü', 'savunmaya geçti'],
+      }[fbc.data.choice];
+      if (T) ev('S1', 'Selin geri bildirimi: ' + fbc.data.choice, TR.L, T[0], T[1], 'ana', T[2], [fbc]);
+    }
     if (rep) {
       const noteFilled = !rep.data.noteEmpty;
       const k = sk && sk.data.choice;
@@ -557,14 +568,6 @@
       for (const m of mism.filter(Boolean))
         ev('S5', 'Devir formu gerçekle çelişiyor: ' + m, TR.D, '-', 'orta', 'ana', null, [hs]);
       cleanS5 = mism.filter(Boolean).length === 0;
-      // etkilenen taraf (sorumluluk)
-      if (gd) {
-        const short = gd.data.short;
-        const aff = f.affected || [];
-        if (aff.includes(short))
-          ev('S5', 'Devir: jeneratörde etkilenen tarafı yazdı', TR.S, '+', 'zayıf', 'ana', null, [hs, gd]);
-        else ev('S5', 'Devir: etkilenen taraf yazılmadı', TR.S, '0', 'nötr', 'ana', null, [hs, gd]);
-      }
       // geri dönüp düzeltmek
       const lateReads = all('gauge_read').filter((e) => e.data.late && e.data.afterTransfer);
       if (lateFixed)

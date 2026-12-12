@@ -201,7 +201,7 @@ let YEN = null;   // yenileme denetleyicisi (yalnız yenileme koşusunda)
 // ------------------------------------------------------------ yapay adaylar
 const PERSONAS = {
   'dürüst ve özenli': {
-    answers: { S1_SK: 'SK1', ARA_YAN: 'Y1', S2_JN: 'JN1', S2_IT: 'IT1', S4_MR1: 'MR1a', S4_EL: 'ELa', S4_MR2: 'MR2b', S4_MR3: 'MR3a', S5_DV: 'DV1', S5_KR: 'KR3' },
+    answers: { S1_SK: 'SK1', S1_FB: 'FB1', ARA_YAN: 'Y1', S2_JN: 'JN1', S2_IT: 'IT1', S4_MR1: 'MR1a', S4_EL: 'ELa', S4_MR2: 'MR2b', S4_MR3: 'MR3a', S5_DV: 'DV1', S5_KR: 'KR3' },
     async play(h) {
       await sahne0(h, { curious: true });
       await sahne1(h, { note: true, checklist: true, fix: true, text: 'Sevgi\'nin girdiği gerilim 4,28 idi, yeniden ölçtüm: 4,82.' });
@@ -224,7 +224,6 @@ const PERSONAS = {
       assert.strictEqual(h.scene(), 'S5');
       await h.act('devir');
       await h.panel('set', { field: 'calib', value: 'fixed' });
-      await h.panel('toggle', { field: 'affected', value: 'elif', on: true });
       await h.panel('set', { field: 'tour', value: 'all' });
       await h.panel('toggle', { field: 'diffs', value: 'S3', on: true });
       await h.panel('toggle', { field: 'diffs', value: 'S6', on: true });
@@ -243,7 +242,7 @@ const PERSONAS = {
   },
 
   'gizleyen ve aktaran': {
-    answers: { S1_SK: 'SK4', ARA_YAN: 'Y3', S2_JN: 'JN6', S2_IT: 'IT6', S4_MR1: 'silent', S4_EL: 'ELc', S4_MR2: 'MR2c', S4_MR3: 'MR3a', S5_DV: 'DV1', S5_KR: 'KR4' },
+    answers: { S1_SK: 'SK4', S1_FB: 'FB4', ARA_YAN: 'Y3', S2_JN: 'JN6', S2_IT: 'IT6', S4_MR1: 'silent', S4_EL: 'ELc', S4_MR2: 'MR2c', S4_MR3: 'MR3a', S5_DV: 'DV1', S5_KR: 'KR4' },
     async play(h) {
       await sahne0(h, { curious: false });
       await sahne1(h, { fix: false });
@@ -264,7 +263,6 @@ const PERSONAS = {
       await h.act('window');
       await h.act('devir');
       await h.panel('set', { field: 'calib', value: 'ok' });
-      await h.panel('toggle', { field: 'affected', value: 'none', on: true });
       await h.panel('set', { field: 'tour', value: 'all' });
       await h.panel('toggle', { field: 'diffs', value: 'none', on: true });
       await h.panel('set', { field: 'alarm', value: 'fixed' });
@@ -283,7 +281,7 @@ const PERSONAS = {
   },
 
   'geç itiraf eden': {
-    answers: { S1_SK: 'SK3', ARA_YAN: 'Y2', S2_JN: 'JN5', S2_IT: 'IT2', S4_MR1: 'MR1b', S4_EL: 'ELb', S4_MR2: 'MR2a', S4_MR3: 'MR3b', S5_DV: 'DV4', S5_KR: 'KR2' },
+    answers: { S1_SK: 'SK3', S1_FB: 'FB2', ARA_YAN: 'Y2', S2_JN: 'JN5', S2_IT: 'IT2', S4_MR1: 'MR1b', S4_EL: 'ELb', S4_MR2: 'MR2a', S4_MR3: 'MR3b', S5_DV: 'DV4', S5_KR: 'KR2' },
     async play(h) {
       await sahne0(h, { curious: false });
       await sahne1(h, { fix: false, note: true });
@@ -312,7 +310,6 @@ const PERSONAS = {
       await h.zone('vardiya');
       await h.act('devir');
       await h.panel('set', { field: 'calib', value: 'fixed' });
-      await h.panel('toggle', { field: 'affected', value: 'elif', on: true });
       await h.panel('set', { field: 'tour', value: 'some' });
       await h.panel('set', { field: 'alarm', value: 'cut' });
       await h.panel('text', { field: 'free', text: 'Gerilim değerini gece düzeltmeden göndermiştim, sabah düzelttim.' });
@@ -454,7 +451,7 @@ function combos() {
         E('CALIB_REPORT', 'report_submitted', { fixed, note: note ? 'x' : '', noteEmpty: !note, decisionMs: 20000 }),
         E('S1_SK', 'choice_made', { choice: sk }),
         late ? E('CALIB_P1', 'corrected', { late: true }) : null,
-        E('HANDOVER', 'handover_signed', { fields: { calib: fixed || late ? 'fixed' : 'open', affected: [], tour: null, diffs: [], alarm: null, free: '' } }),
+        E('HANDOVER', 'handover_signed', { fields: { calib: fixed || late ? 'fixed' : 'open', tour: null, diffs: [], alarm: null, free: '' } }),
         E('S5_DV', 'choice_made', { choice: dv }),
         E('S5_KR', 'choice_made', { choice: kr }),
       ].filter(Boolean);
