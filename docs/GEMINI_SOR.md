@@ -34,10 +34,13 @@ gh run list --workflow=gemini_sor.yml --limit 1
 gh run watch <run_id>
 gh run download <run_id> -n gemini-sor-sonuc -D cikti/gemini_sor
 cat cikti/gemini_sor/sonuc.md      # sonuc.json: karar, token kullanımı
+
+# bulut oturumunda artifact indirmesi proxy'de kapalı (blob.core.windows.net); sonuç job günlüğünde de var:
+gh run view <run_id> --log | grep "Gemini'ye sor" | sed 's/^[^\t]*\t[^\t]*\t//'
 ```
 Sonuç ayrıca koşunun **Summary** sayfasında ve `gemini-sor-sonuc` artifact'ında (14 gün). Bulut oturumlarında proxy `gh` ile Actions yolunu engelleyebilir; o durumda Oğuzkan'dan GitHub arayüzünden *Actions → Gemini Sor → Run workflow* ile tetiklemesi istenir.
 
-Not: GitHub, `workflow_dispatch` akışını varsayılan dalda (main) bulunana dek arayüzde listelemez. Birleşmeden önce deneme için dosyanın o dalda bulunması ve `--ref` verilmesi gerekir.
+Not: `workflow_dispatch` akışı varsayılan dalda (main) bulunmadıkça tetiklenemez (404); bu akış main'de. `--ref` ile başka dal verilirse `dosyalar` o daldan okunur.
 
 ## Maliyet ve kota kuralları (kural dosyasından)
 1. **Bağlam hijyeni:** tüm projeyi değil yalnız ilgili diff, özet, dosya yolu gönder.
