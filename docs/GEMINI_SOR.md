@@ -12,7 +12,8 @@ Her PR/push'ta otomatik koşan diff denetimi ayrı: `gemini_denetim.yml`. Bu ak�
 | `analyze_documents` | Kısmen: repo içi metin/kod/csv/json/html, PDF ve görsel (png/jpg/webp/gif), en çok 10 dosya, 20 MB. **Office (.docx/.xlsx/.pptx) kapsam dışı**: PDF'e ya da .md/.csv'ye çevirip ekle |
 | `list_gemini_models` | Var: `mod=modeller` |
 | `get_gemini_usage` | Basit karşılığı: günlük koşu sayacı (aşağıda) |
-| `generate_or_edit_image`, `process_audio`, `generate_speech` | Kapsam dışı (görsel Magnific, ses ElevenLabs) |
+| `generate_or_edit_image` | Var: `mod=gorsel` (aşağıda) |
+| `process_audio`, `generate_speech` | Kapsam dışı (ses ElevenLabs) |
 
 Maker-checker sistem talimatı ve `RUBRIC_CODE` / `RUBRIC_PLAN` / `RUBRIC_DOC` şablonları kural dosyasındaki metinle birebir; rubric seçilince sıcaklık 0.1, çıktı `[PASS|FAIL] ...` + `GENEL KARAR`.
 
@@ -41,6 +42,23 @@ gh run view <run_id> --log | grep "Gemini'ye sor" | sed 's/^[^\t]*\t[^\t]*\t//'
 Sonuç ayrıca koşunun **Summary** sayfasında ve `gemini-sor-sonuc` artifact'ında (14 gün). Bulut oturumlarında proxy `gh` ile Actions yolunu engelleyebilir; o durumda Oğuzkan'dan GitHub arayüzünden *Actions → Gemini Sor → Run workflow* ile tetiklemesi istenir.
 
 Not: `workflow_dispatch` akışı varsayılan dalda (main) bulunmadıkça tetiklenemez (404); bu akış main'de. `--ref` ile başka dal verilirse `dosyalar` o daldan okunur.
+
+## Görsel üretme ve düzenleme (`mod=gorsel`)
+```bash
+# metinden üret
+gh workflow run gemini_sor.yml -f mod=gorsel -f gorsel_adi=hasan_deneme \
+  -f prompt="Yandan bakışlı piksel sanat, kırmızı bereli usta, düz mavi arka plan"
+# repodaki referanslarla düzenle (en çok 4 görsel: png/jpg/webp)
+gh workflow run gemini_sor.yml -f mod=gorsel -f gorsel_adi=hasan_v2 \
+  -f dosyalar="assets/gorseller/hasan.webp" -f prompt="Aynı karakter, ayakta, arkadan"
+```
+- Çıktı repoya yeni bir **dal** olarak yazılır: `gemini-gorsel/<tarih>-<koşu no>` (klasör `gorsel_cikti/`, ana dalla ortak geçmişi yok). Almak için: `git fetch origin gemini-gorsel/<...> && git checkout FETCH_HEAD -- gorsel_cikti` ya da `gh api repos/ouzkann/sinyal-09/contents/gorsel_cikti/<ad>_1.png?ref=<dal>`. Dal adı koşunun Summary'sinde ve job günlüğünde yazar. Proje klasörüne kopyalamak istenirse `/mnt/project-files/gorsel/gemini/` altına.
+- Model boşsa `gemini-3.1-flash-image`. Akış önce modeli 0 kotayla doğrular; erişilemiyorsa hata mesajı erişilebilir görsel modellerini sayar (görsel modelleri de yeni kullanıcılara kapalı olabilir; önce `mod=modeller` bakılabilir).
+- **Günlük görsel sınırı 15** (o gün yazılan `gemini-gorsel/<bugün>-*` dalı sayısı, `GEMINI_GORSEL_GUNLUK_SINIR` ile değişir). Dolunca çağrı yapılmaz; tekrarlama.
+- **Aynı görsel için en çok 2 revizyon.** İstemi tek seferde eksiksiz yaz (stil, kadraj, renk, arka plan, hariç tutulacaklar). 2 revizyondan sonra olmuyorsa Oğuzkan'a sor ya da Magnific'e geç.
+- Ücretli üretim kuralı geçerli: Gemini görseli API faturasından düşer; toplu/yinelenen üretimden önce Oğuzkan'a sor.
+- Üretilen görsel `assets/kaynak/`'a ya da `assets/gorseller/`'a Oğuzkan onayıyla alınır; `assets/images.js` elle düzenlenmez (`npm run gom`).
+- Eski dalları temizlemek Oğuzkan kararıdır.
 
 ## Maliyet ve kota kuralları (kural dosyasından)
 1. **Bağlam hijyeni:** tüm projeyi değil yalnız ilgili diff, özet, dosya yolu gönder.

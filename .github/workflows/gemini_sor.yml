@@ -6,11 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       mod:
-        description: 'sor = soru/denetim, modeller = erişilebilir modelleri listele'
+        description: 'sor = soru/denetim, modeller = model listesi, gorsel = görsel üret/düzenle'
         required: true
         default: 'sor'
         type: choice
-        options: [sor, modeller]
+        options: [sor, modeller, gorsel]
       prompt:
         description: 'Gemini''ye gönderilecek istem (mod=sor için zorunlu)'
         required: false
@@ -48,6 +48,11 @@ on:
         required: false
         default: ''
         type: string
+      gorsel_adi:
+        description: 'mod=gorsel: çıktı dosya adı öneki (harf, rakam, _ -)'
+        required: false
+        default: 'gorsel'
+        type: string
       max_output_tokens:
         description: 'En çok çıktı tokenı (boş = 4096)'
         required: false
@@ -55,7 +60,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write   # yalnız mod=gorsel çıktısını gemini-gorsel/ dalına yazmak için
   actions: read
 
 jobs:
@@ -81,8 +86,24 @@ jobs:
           SOR_THINKING: ${{ inputs.thinking_level }}
           SOR_GOOGLE_SEARCH: ${{ inputs.google_search }}
           SOR_URLS: ${{ inputs.urls }}
+          SOR_GORSEL_ADI: ${{ inputs.gorsel_adi }}
           SOR_MAX_TOKENS: ${{ inputs.max_output_tokens }}
         run: node tools/gemini_sor.mjs
+      - name: Görseli gemini-gorsel dalına yaz
+        if: inputs.mod == 'gorsel' && success()
+        run: |
+          set -e
+          dal="gemini-gorsel/$(date -u +%F)-${{ github.run_id }}"
+          git config user.name "gemini-sor[bot]"
+          git config user.email "gemini-sor@users.noreply.github.com"
+          git checkout --orphan "$dal"
+          git rm -rf -q --cached . >/dev/null
+          cp -r cikti/gemini_sor/gorsel ./gorsel_cikti
+          cp cikti/gemini_sor/sonuc.md ./gorsel_cikti/SONUC.md
+          git add -f gorsel_cikti
+          git commit -q -m "Gemini görsel çıktısı (koşu ${{ github.run_id }})"
+          git push origin "$dal"
+          echo "### Görsel dalı: \`$dal\` (klasör gorsel_cikti/)" >> "$GITHUB_STEP_SUMMARY"
       - name: Çıktıyı yükle
         if: always()
         uses: actions/upload-artifact@v4

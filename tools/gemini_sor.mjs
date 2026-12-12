@@ -6,10 +6,11 @@
  * ve maker-checker kurallarını burada taşır. Bağımlılık yok: yalnız Node 20+ yerleşikleri.
  *
  * Girdiler ortam değişkeniyle gelir (komut satırı enjeksiyonu olmasın diye):
- *   SOR_MOD (sor|modeller), SOR_PROMPT, SOR_RUBRIC (RUBRIC_CODE|RUBRIC_PLAN|RUBRIC_DOC|""),
+ *   SOR_MOD (sor|modeller|gorsel), SOR_PROMPT, SOR_RUBRIC (RUBRIC_CODE|RUBRIC_PLAN|RUBRIC_DOC|""),
  *   SOR_DOSYALAR (virgül/satır ayraçlı repo yolları, en çok 10), SOR_MODEL, SOR_THINKING,
  *   SOR_GOOGLE_SEARCH (true|false), SOR_URLS, SOR_MAX_TOKENS, SOR_KURU (true: API'ye gitme)
- * Çıktı: cikti/gemini_sor/sonuc.md + sonuc.json, step summary.
+ *   gorsel modu: SOR_PROMPT, SOR_DOSYALAR (en çok 4 referans görsel), SOR_MODEL, SOR_GORSEL_ADI
+ * Çıktı: cikti/gemini_sor/sonuc.md + sonuc.json, step summary; gorsel modunda cikti/gemini_sor/gorsel/*.
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -27,6 +28,9 @@ const GUNLUK_SINIR = Number(env('GEMINI_GUNLUK_SINIR', '30')) || 30;
 const MAX_DOSYA = 10;
 const MAX_DOSYA_MB = Number(env('GEMINI_MAX_DOSYA_MB', '20')) || 20;
 const MAX_URL = 20;
+const MAX_GORSEL_GIRDI = 4;
+const GORSEL_GUNLUK_SINIR = Number(env('GEMINI_GORSEL_GUNLUK_SINIR', '15')) || 15;
+const VARSAYILAN_GORSEL_MODEL = 'gemini-3.1-flash-image';
 const VARSAYILAN_MAX_TOKEN = 4096;
 
 // 2.5 ailesi thinkingBudget, 3.x ailesi thinkingLevel kullanır.
@@ -169,6 +173,80 @@ async function modelleriListele() {
     .join('\n\n');
 }
 
+/** Bugün üretilmiş görsel dalı sayısı (dal adı: gemini-gorsel/YYYY-MM-DD-<koşu>). */
+async function gorselGunlukKontrol() {
+  if (!GH_TOKEN || !REPO) return { n: 0, not: 'GitHub bilgisi yok, görsel sınırı denetlenmedi.' };
+  const bugun = new Date().toISOString().slice(0, 10);
+  try {
+    const res = await fetch(`https://api.github.com/repos/${REPO}/git/matching-refs/heads/gemini-gorsel/${bugun}`, {
+      headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${GH_TOKEN}`, 'X-GitHub-Api-Version': '2022-11-28' },
+    });
+    if (!res.ok) return { n: 0, not: `Görsel sınırı denetlenemedi (HTTP ${res.status}); devam edildi.` };
+    const n = (await res.json()).length;
+    return { n, asildi: n >= GORSEL_GUNLUK_SINIR };
+  } catch (e) {
+    return { n: 0, not: `Görsel sınırı denetlenemedi (${e.message}); devam edildi.` };
+  }
+}
+
+/** Modelin bu anahtarla erişilebilir olduğunu (0 kota) doğrular; yoksa görsel modeli adaylarını sayar. */
+async function modelVarMi(model) {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}`, {
+    headers: { 'x-goog-api-key': API_KEY },
+  });
+  if (r.ok) return;
+  const l = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': API_KEY } });
+  const adaylar = l.ok ? ((await l.json()).models || []).map((m) => m.name.replace(/^models\//, '')).filter((n) => /image|imagen/i.test(n)) : [];
+  throw new Error(`Görsel modeli erişilemiyor: ${model} (HTTP ${r.status}). Erişilebilir görsel modelleri: ${adaylar.join(', ') || '(liste alınamadı; mod=modeller deneyin)'}`);
+}
+
+async function gorselUret() {
+  const prompt = env('SOR_PROMPT').trim();
+  if (!prompt) throw new Error('prompt boş.');
+  const model = env('SOR_MODEL').trim() || VARSAYILAN_GORSEL_MODEL;
+  const girdiler = listeyeCevir(env('SOR_DOSYALAR'));
+  if (girdiler.length > MAX_GORSEL_GIRDI) throw new Error(`En fazla ${MAX_GORSEL_GIRDI} girdi görseli verilebilir (${girdiler.length}).`);
+  const okunan = girdiler.map(dosyaOku);
+  for (const o of okunan) {
+    if (!/^image\/(png|jpeg|webp)$/.test(o.part.inlineData?.mimeType || '')) throw new Error(`${o.rel}: girdi png/jpg/webp olmalı.`);
+  }
+  const ad = (env('SOR_GORSEL_ADI').trim() || 'gorsel').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40);
+
+  if (!KURU) {
+    const g = await gorselGunlukKontrol();
+    if (g.asildi) throw new Error(`Günlük görsel sınırı doldu (${g.n}/${GORSEL_GUNLUK_SINIR}). Tekrarlama; yarın dene ya da başka yolla (Magnific) üret.`);
+    await modelVarMi(model);
+  }
+
+  const govde = {
+    contents: [{ role: 'user', parts: [{ text: prompt }, ...okunan.map((o) => o.part)] }],
+    generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
+  };
+  if (KURU) { console.log(JSON.stringify({ model, ad, girdi: girdiler }, null, 2)); return; }
+
+  const veri = await gemini(model, govde);
+  const parcalar = veri?.candidates?.[0]?.content?.parts || [];
+  const kayitlar = [];
+  const notlar = [];
+  mkdirSync(path.join(OUT_DIR, 'gorsel'), { recursive: true });
+  for (const p of parcalar) {
+    if (p.text) notlar.push(p.text);
+    const d = p.inlineData || p.inline_data;
+    if (d?.data) {
+      const mime = d.mimeType || d.mime_type || 'image/png';
+      const ext = mime.includes('jpeg') ? '.jpg' : mime.includes('webp') ? '.webp' : '.png';
+      const dosya = `${ad}_${kayitlar.length + 1}${ext}`;
+      writeFileSync(path.join(OUT_DIR, 'gorsel', dosya), Buffer.from(d.data, 'base64'));
+      kayitlar.push(dosya);
+    }
+  }
+  if (!kayitlar.length) throw new Error(`Model görsel döndürmedi. ${notlar.join(' ').slice(0, 400)}`);
+  const u = veri.usageMetadata || {};
+  const md = `### Gemini görsel: ${kayitlar.length} dosya\n\n${kayitlar.map((k) => `- \`${k}\``).join('\n')}\n\n${notlar.join('\n')}\n\n_Model: \`${model}\` · Girdi görseli: ${okunan.length} · Giriş: ${u.promptTokenCount ?? '?'} · Çıkış: ${u.candidatesTokenCount ?? '?'}_`;
+  kaydet(md, { mod: 'gorsel', model, dosyalar: kayitlar, girdiler, prompt, usage: u });
+  ozet(md);
+}
+
 async function main() {
   const mod = env('SOR_MOD', 'sor');
   if (!API_KEY && !KURU) {
@@ -180,6 +258,11 @@ async function main() {
   if (sinir.asildi) {
     ozet(`### Gemini Sor Durdu: günlük sınır\nBugün ${sinir.n} koşu yapıldı (sınır ${GUNLUK_SINIR}). Çağrı yapılmadı; işi Gemini olmadan sürdürün ya da yarın deneyin. Sınır \`GEMINI_GUNLUK_SINIR\` ile değişir.`);
     process.exit(1);
+  }
+
+  if (mod === 'gorsel') {
+    await gorselUret();
+    return;
   }
 
   if (mod === 'modeller') {
