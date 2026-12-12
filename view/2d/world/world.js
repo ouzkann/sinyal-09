@@ -173,8 +173,9 @@
         first = L[0],
         last = L[L.length - 1];
       // şerit uçlarının ötesi: yan duvarın altında ve üstünde zemin/tavan devam etsin diye odanın kopyası
-      g.drawImage(first.layer.c, first.x0 - first.w - camX, 0, first.w, S9.H);
-      g.drawImage(last.layer.c, last.x0 + last.w - camX, 0, last.w, S9.H);
+      // Kamera oyuncuyu izlerken oda kenarını aşar: taşan yer odanın kenarının aynası (dikiş görünmez). Sol ve sağ uç ayrı aynalanır.
+      g.save(); g.translate(first.x0 - camX, 0); g.scale(-1, 1); g.drawImage(first.layer.c, 0, 0, first.w, S9.H); g.restore();
+      g.save(); g.translate(last.x0 + last.w - camX, 0); g.scale(-1, 1); g.drawImage(last.layer.c, -last.w, 0, last.w, S9.H); g.restore();
       for (const R of L) {
         const ox = R.x0 - camX;
         if (ox > S9.W || ox + R.w < 0) continue;
@@ -187,14 +188,14 @@
 
     // Ön plan: kameraya en yakın tavan boruları ve sarkan kablolar. Kamera kayınca arka plandan 1,35 kat hızlı kayar
     // (paralaks); karakterlerin önünde, tavan bandında (y<24) kalır, oynanış alanına girmez. Yalnız görüntü.
-    drawForeground: function (g, camX) {
+    drawForeground: function (g, camX, actors) {
       const PER = 118, K = 0.35;
       const ROWS = ['#101822', '#2a3a4b', '#1a2634', '#121b27', '#0c131c', '#070b11', '#04070b']; // boru: üstte ışık, altta gölge
       g.save();
       for (const R of this.list[this.strip]) {
         const ox = R.x0 - camX;
         if (ox > S9.W || ox + R.w < 0) continue;
-        const sh = Math.round(ox * (1 + K)), lo = Math.max(0, ox), hi = Math.min(S9.W, ox + R.w);
+        const sh = Math.round(ox * (1 + K)), lo = this.list[this.strip].length === 1 ? 0 : Math.max(0, ox), hi = this.list[this.strip].length === 1 ? S9.W : Math.min(S9.W, ox + R.w);
         g.beginPath(); g.rect(lo, 0, hi - lo, 24); g.clip();
         for (let r = 0; r < ROWS.length; r++) { g.fillStyle = ROWS[r]; g.fillRect(lo, r, hi - lo, 1); }
         const i0 = Math.floor((lo - sh) / PER) - 1, i1 = Math.ceil((hi - sh) / PER) + 1;
@@ -215,6 +216,42 @@
         }
       }
       g.restore();
+      this.drawFgPipes(g, camX, actors || []);
+    },
+
+    // Ön plan dikey borular: kameraya çok yakın, odanın iki kenarında; kamera kayınca arka plandan 1,35 kat hızlı kayar.
+    // Önünden bir karakter geçerken (karakter borunun arkasında kalır) yumuşakça solar, geçince geri gelir. Yalnız görüntü.
+    PIPES: [{ x: 11, w: 13, clamp: [60, 188, 244] }, { x: 489, w: 11, clamp: [30, 150, 222] }],
+    drawFgPipes: function (g, camX, actors) {
+      const K = 0.35, now = this.t, R = this.list[this.strip][0];
+      if (!R || !actors) return;
+      const ox = R.x0 - camX, sh = ox * K;
+      const SHADE = ['#04070b', '#0d1520', '#1d2c3b', '#33475c', '#24364a', '#142030', '#0a111a', '#04070b'];
+      R._fg = R._fg || this.PIPES.map(() => ({ a: 1, t: now }));
+      this.PIPES.forEach((P, i) => {
+        const st = R._fg[i];
+        const hw = P.w / 2, cx = P.x + ox + sh + hw;
+        let hedef = 1;
+        for (const a of actors) {
+          if (!a.visible || a.strip !== this.strip) continue;
+          const d = Math.abs(a.x - camX - cx);
+          // karakter boru genişliği + 10 birim içinde: tamamen solar; 22 birime kadar yumuşak geçiş
+          const k = Math.min(1, Math.max(0, (d - (hw + 10)) / 12));
+          hedef = Math.min(hedef, 0.16 + 0.84 * k * k * (3 - 2 * k));
+        }
+        const dt = Math.min(0.1, Math.max(0, now - st.t)); st.t = now;
+        st.a += (hedef - st.a) * Math.min(1, dt * 7);
+        const x0 = Math.round(P.x + ox + sh);
+        if (x0 > S9.W || x0 + P.w < 0) return;
+        g.save(); g.globalAlpha = 0.97 * st.a;
+        for (let c = 0; c < P.w; c++) { g.fillStyle = SHADE[Math.min(SHADE.length - 1, Math.floor(c * SHADE.length / P.w))]; g.fillRect(x0 + c, 0, 1, S9.H); }
+        for (const y of P.clamp) {                                      // kelepçe halkaları
+          g.fillStyle = '#070c13'; g.fillRect(x0 - 2, y, P.w + 4, 9);
+          g.fillStyle = '#3b5068'; g.fillRect(x0 - 2, y, 1, 8); g.fillRect(x0 - 2, y, P.w + 4, 1);
+          g.fillStyle = '#04070b'; g.fillRect(x0 - 2, y + 8, P.w + 4, 1);
+        }
+        g.restore();
+      });
     },
 
     // karakterlerin önüne çizilen oda parçaları (R.over). Şu an hiçbir oda tanımlamıyor; altyapı hazır.

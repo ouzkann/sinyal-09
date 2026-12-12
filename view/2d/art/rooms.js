@@ -20,8 +20,8 @@
     outside: true,
     image: 'vardiya',
     depth: { FLOOR: 207, CEIL: 40, KF: 1.34 }, // görselin zemin çizgisi ve ön kenarı
-    camExtraL: 0, // oda kendi şeridinde: kamera oda kenarını aşmaz
-    camExtraR: 0,
+    camExtraL: 24, // kamera oyuncuyu izler; oda kenarını en çok 24 birim aşar (taşan kısım kenar aynalanarak dolar, world.js drawRoomsBack)
+    camExtraR: 24,
     actorBase: 1.9, // görseldeki kapı ve masaya göre insan boyu
     spots: { window: 100, radio: 300, alcove: 470, terminal: 117, coffee: 156, doorR: 500 },
     // arşiv terminali ve kahve makinesi: oyun ızgarasında elle çizildi (assets/kaynak/vardiya_esyalar.png)
@@ -236,8 +236,8 @@
     ambient: '#7c88a2',
     image: 'hucre',
     depth: { FLOOR: 207, CEIL: 40, KF: 1.34 },
-    camExtraL: 0,
-    camExtraR: 0,
+    camExtraL: 24,
+    camExtraR: 24,
     walk: [42, 468], // iki kapının önünde durulur
     actorBase: 1.9,
     doorL: { x: 36, y: 78, w: 18, h: 129 }, // sol kapı kanadı (koridora çıkış; açılınca sola kayar)
@@ -508,8 +508,8 @@
     ambient: '#7c88a2',
     image: 'koridor',
     depth: { FLOOR: 207, CEIL: 40, KF: 1.34 },
-    camExtraL: 0,
-    camExtraR: 0,
+    camExtraL: 24,
+    camExtraR: 24,
     walk: [24, 492],
     actorBase: 1.9,
     doorR: { x: 418, y: 73, w: 94, h: 116, seam: 57 }, // sağ kapı: seam kanatların birleştiği x (kapı içi)
@@ -604,8 +604,8 @@
     ambient: '#7c88a2',
     image: 'yemek',
     depth: { FLOOR: 207, CEIL: 40, KF: 1.34 },
-    camExtraL: 0,
-    camExtraR: 0,
+    camExtraL: 24,
+    camExtraR: 24,
     walk: [24, 496],
     actorBase: 1.9,
     // iç derinlik: vpY odanın kendi kaçış noktası (ölçek), flatY'nin önünde ölçek sabit;

@@ -121,7 +121,7 @@ body { display: flex; align-items: center; justify-content: center; }
 /* cihaz ekranı dili: görev panelleri oyunun terminalleriyle aynı aileden (bezel, hafif tarama çizgisi, kenar kararması).
    Çok hafif ve durağan: okunabilirliği ve hareketsizlik ayarını bozmaz. Yazı boyutuna ve renklere dokunmaz. */
 .panel.dev { position: absolute; background: linear-gradient(180deg, #0c141a 0%, #0a1118 100%); border: .3em solid #5b6270; border-radius: .25em; outline: 1px solid #000; box-shadow: inset 0 0 2.4em rgba(0,0,0,.55), inset 0 0 0 1px rgba(160,200,220,.08), 0 1em 2.5em rgba(0,0,0,.6); }
-.panel.dev, .panel.crt { top: 63%; max-height: 84%; overflow: auto; } /* ekranın alt yarısına iner: üzerinde çalışılan nesne (hücre camı, cihaz) görünür kalır */
+.panel.dev, .panel.crt { top: 63%; max-height: 90%; overflow: visible; } /* kaydırma çubuğu yok: tablet çerçevesi (::before, taşan) kaydırılabilir alan sayılıp çubuk çıkarıyordu */ /* ekranın alt yarısına iner: üzerinde çalışılan nesne (hücre camı, cihaz) görünür kalır */
 .panel.dev::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: .15em;
   background: repeating-linear-gradient(180deg, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,.10) 3px), radial-gradient(ellipse at center, rgba(0,0,0,0) 62%, rgba(0,0,0,.28) 100%); }
 

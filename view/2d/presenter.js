@@ -182,11 +182,11 @@
     a.clipY = S.lip;
     if (down) {
       a.view = 'back'; a.face = 1;   // arka/ön kareler karakterin 360° dönüş sayfasından (donus_ekle.py): ana şeritle aynı çizim hattı
-      await a.script(2800, (k) => {
+      await a.script(3600, (k) => {
         const k1 = Math.min(1, k / 0.2), k2 = Math.max(0, (k - 0.2) / 0.8);
         a.anim = 'walk'; a.x = x;
         a.y = S.entry[1] - (S.entry[1] - S.rim) * k1 - 3 * ease(k2);
-        const e2 = basamak(k2); a.sink = k2 > 0 ? 58 * e2 : 0; a.zoom = 1 - 0.16 * e2; a.fade = Math.max(0, (k2 - 0.25) / 0.75);
+        const e2 = basamak(k2); a.sink = k2 > 0 ? 58 * e2 : 0; a.zoom = 1 - 0.16 * e2; a.fade = Math.max(0, (k2 - 0.1) / 0.9);
       });
       a.anim = 'idle';
     } else {
@@ -461,6 +461,17 @@
         }
       }
     }
+    // panel ekrana sığar: dikey konum ekran içinde tutulur, hâlâ taşıyorsa ölçeklenir (kaydırma yok)
+    {
+      const pe = document.getElementById('panel');
+      if (pe && s.ui.panel && !pe.classList.contains('hidden') && (pe.classList.contains('dev') || pe.classList.contains('crt'))) {
+        const wr = pe.offsetParent, H = wr ? wr.clientHeight : 864, ph = pe.offsetHeight, m = H * 0.025;
+        const k = Math.min(1, (H - 2 * m) / Math.max(1, ph)), h2 = ph * k / 2;
+        const top = Math.max(h2 + m, Math.min(H - h2 - m, H * 0.63));
+        const t = top.toFixed(0) + 'px', tr = 'translate(-50%, -50%)' + (k < 1 ? ' scale(' + k.toFixed(3) + ')' : '');
+        if (pe.style.top !== t) pe.style.top = t; if (pe.style.transform !== tr) pe.style.transform = tr;
+      } else if (pe && (pe.style.top || pe.style.transform)) { pe.style.top = ''; pe.style.transform = ''; }
+    }
     // ses yatakları
     const A = S9.audio;
     A.setBed('hum', 0.55);
@@ -498,7 +509,7 @@
       let done = overY == null;
       for (const e of actors) { if (!done && e.y >= overY) { W.drawRoomsOver(f); done = true; } e.draw(f, camX); }
       if (!done) W.drawRoomsOver(f);
-      W.drawForeground(f, camX);
+      W.drawForeground(f, camX, actors);
       if (S9.Canli) S9.Canli.parcacik(f, camX);   // adım zerreleri, nefes buharı (oda ışığıyla çarpılır)
     });
     // ışık durumu: renk notu (çarpım) + duruma özgü eklemeli ışıklar (şafak, kırmızı nabız, ekranlar)
@@ -509,6 +520,7 @@
     W.drawLighting(g, vs, 'glow');
     g.restore();
     S9.Life.rims(g, W, actors, camX);
+    if (V.focus && (V.player.sink || V.player.view === 'back')) V.focus = null;   // merdiven inerken etiket ve elmas karakterin üstünü kapatmasın
     if (V.focus) drawMarker(g, Math.round(V.focus.x - camX), V.focus.my, W.t);
     etiket(V.focus, camX);
     g.imageSmoothingEnabled = true; g.drawImage(V.vignette.c, 0, 0); g.imageSmoothingEnabled = false;

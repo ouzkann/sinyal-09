@@ -12,7 +12,11 @@ os.makedirs(OUT, exist_ok=True)
 ANS = {'S1_SK': 'SK1', 'ARA_YAN': 'Y1', 'S2_JN': 'JN1', 'S2_IT': 'IT1', 'S4_MR1': 'MR1a', 'S4_EL': 'ELa', 'S4_MR2': 'MR2b', 'S4_MR3': 'MR3a', 'S5_DV': 'DV1', 'S5_KR': 'KR3'}
 n = [0]
 
+TASAN = []
 def shot(pg, name):
+    # paneller kaydırma gerektirmemeli (Oğuzkan 2026-12-12): görünür panelin içeriği kutusuna sığmalı ve ekranın içinde kalmalı
+    t = pg.evaluate("() => { const p = document.getElementById('panel'); if (!p || p.classList.contains('hidden')) return null; const r = p.getBoundingClientRect(), w = document.getElementById('wrap').getBoundingClientRect(); const o = getComputedStyle(p).overflowY; let alt = 0; p.querySelectorAll('*').forEach(e => { if (e.closest('.side-paper')) return; alt = Math.max(alt, e.getBoundingClientRect().bottom); }); return { kaydirma: (o === 'auto' || o === 'scroll') ? 99 : Math.max(0, Math.round(alt - r.bottom)), ust: Math.round(r.top - w.top), alt: Math.round(w.bottom - r.bottom), sol: Math.round(r.left - w.left), sag: Math.round(w.right - r.right) } }")
+    if t and (t['kaydirma'] > 1 or min(t['ust'], t['alt'], t['sol'], t['sag']) < 0): TASAN.append((name, t))
     n[0] += 1; pg.locator('#wrap').screenshot(path=f'{OUT}/{n[0]:02d}_{name}.png')
 
 def S(pg, js): return pg.evaluate(js)
@@ -82,7 +86,7 @@ def yenile(pg, ad):
     if sorun: raise RuntimeError('yenileme ' + ad + ': ' + '; '.join(sorun))
 
 with sync_playwright() as p:
-    b = ac(p, os.environ.get('TARAYICI', 'chromium')); pg = b.new_page(viewport={'width': 1536, 'height': 864})
+    b = ac(p, os.environ.get('TARAYICI', 'chromium')); VP = [int(x) for x in os.environ.get('SINYAL_VP', '1536x864').split('x')]; pg = b.new_page(viewport={'width': VP[0], 'height': VP[1]})   # SINYAL_VP=1024x576 ile küçük ekranda da koşar
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: m.type == 'error' and 'fonts.g' not in m.text and errs.append(m.text))
@@ -156,6 +160,8 @@ with sync_playwright() as p:
     res = S(pg, "({ kareIst: S9.EventLog.events.filter(e => e.kind === 'frame_stats').map(e => e.data.sahne + ' p95 ' + e.data.p95 + ' iş p95 ' + e.data.isP95 + ' kayıp ' + e.data.kayipMs), sekme: S9.EventLog.events.filter(e => e.kind.startsWith('tab_')).map(e => e.kind), ended: S9.State.s.ui.ended, scene: S9.State.s.sceneId, clock: S9.State.clockStr(), errors: S9.EventLog.events.filter(e => e.kind === 'script_error').map(e => e.eventId + ': ' + e.data.message) })")
     print(json.dumps(res, ensure_ascii=False)); print(ev)
     print('sayfa hataları:', errs)
+    print('panel taşması:', TASAN)
+    assert not TASAN, 'paneller ekrana sığmıyor / kaydırma gerekiyor'
     print('yenilemeler:', YENILEMELER)
     b.close()
     # zaman adaleti ölçümü: her sahnenin kare istatistiği ve sekme olayları günlükte
