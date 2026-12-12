@@ -8,7 +8,7 @@ window.S9 = window.S9 || {};
   S9.H = 288;
   S9.FLOOR_BACK = 211;  // yürüme bandının arka sınırı (ayak y)
   S9.FLOOR_FRONT = 237; // yürüme bandının ön sınırı
-  S9.RES = 3;           // ekran tuvali = oyun birimi x RES (üretilmiş arka planlar bu çözünürlükte çizilir)
+  S9.RES = 2;           // ekran tuvali = oyun birimi x RES (üretilmiş arka planlar bu çözünürlükte çizilir)
 
   // Gömülü görselleri (S9.IMAGES, data: adresleri) yükler; oyun açılmadan önce beklenir.
   S9.IMG = {};
