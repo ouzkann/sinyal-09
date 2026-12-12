@@ -38,6 +38,21 @@ function fresh() {
   S9.Timers.manual = true; S9.Timers.t = 0; S9.Timers.list = {};
   S9.Cmd.listeners = []; S9.Cmd.waiters = []; S9.Cmd.pending = [];
   S9.Director._wired = false;
+  if (globalThis.S9DATA && globalThis.S9DATA.choices) {
+    let sayac = 0;
+    for (const [qid, c] of Object.entries(globalThis.S9DATA.choices)) {
+      assert.ok(Array.isArray(c.order), `ölçüm adaleti: ${qid} seçiminin order özelliği dizi olmalı`);
+      const set = new Set(c.order);
+      assert.strictEqual(set.size, c.order.length, `ölçüm adaleti: ${qid} seçiminin order listesinde tekrarlanan kimlik var`);
+      const optKeys = Object.keys(c.options || {});
+      assert.strictEqual(set.size, optKeys.length, `ölçüm adaleti: ${qid} seçiminin order boyutu options ile uyuşmuyor`);
+      for (const id of optKeys) {
+        assert.ok(set.has(id), `ölçüm adaleti: ${qid} seçiminde ${id} kimliği order içinde eksik`);
+      }
+      sayac++;
+    }
+    console.log(`✓ ölçüm adaleti: ${sayac} seçimde sıra sabit`);
+  }
   return S9;
 }
 
