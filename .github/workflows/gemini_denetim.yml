@@ -1,0 +1,53 @@
+name: Gemini Denetim
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main, 'claude/**']
+  workflow_dispatch:
+    inputs:
+      model:
+        description: 'Kullanılacak Gemini modeli'
+        required: false
+        default: 'gemini-3.5-flash-lite'
+        type: choice
+        options:
+          - gemini-3.5-flash-lite
+          - gemini-2.5-pro
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: gemini-denetim-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  denetim:
+    name: Kod ve Mimari Denetimi
+    runs-on: ubuntu-latest
+    # Yalnızca görsel/doküman değilse veya manuel tetiklendiyse çalışır
+    steps:
+      - name: Depoyu al (sığ klon)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Node.js kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Gemini ile farkı denetle
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ github.event.inputs.model || 'gemini-3.5-flash-lite' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_SHA: ${{ github.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number || '' }}
+        run: node tools/gemini_denetim.mjs
