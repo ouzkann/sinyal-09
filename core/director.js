@@ -656,6 +656,15 @@
     world('cups', 'placed');
     await Stage.direct({ type: 'goto', actor: 'hasan', target: 'koridor.stairs' });
     Stage.direct({ type: 'hide', actor: 'hasan' });
+    // Elif asks for help (cooperation)
+    Stage.direct({ type: 'place', actor: 'elif', target: 'yemek.counter' });
+    await Stage.direct({ type: 'goto', actor: 'elif', target: { actor: 'player', offset: 30 } });
+    await Stage.direct({ type: 'engage', actor: 'elif' });
+    await D.say('ARA_ELF_1');
+    const he = await D.choose('ARA_EL');
+    await D.sayAll([DATA.choices.ARA_EL.replies[he]]);
+    await Stage.direct({ type: 'release', actor: 'elif' });
+    Stage.direct({ type: 'hide', actor: 'elif' });
     await Core.wait(1500);
     await S.s2Start();
   };
@@ -818,6 +827,14 @@
     await D.sayAll([DATA.choices.S2_LIE.replies[lie]]);
     await Stage.direct({ type: 'release', actor: 'burak' });
     setFlag('lie_' + lie, true);
+    // corridor/cold-room question from Elif
+    Stage.direct({ type: 'place', actor: 'elif', target: 'koridor.cold' });
+    await Stage.direct({ type: 'goto', actor: 'elif', target: { actor: 'player', offset: 30 }, fast: true });
+    await Stage.direct({ type: 'engage', actor: 'elif' });
+    await D.say('S2_ELF_WHY');
+    await D.choose('S2_WHY');
+    await D.sayAll(['S2_WHY_R']);
+    await Stage.direct({ type: 'release', actor: 'elif' });
     // isteğe bağlı: diğer tarafa ne olduğunu anlatmak (oyun hatırlatmaz)
     g.informTarget = other;
     setFlag('canInform', true);

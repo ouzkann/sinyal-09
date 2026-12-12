@@ -227,6 +227,21 @@
       },
       S2_OK_ELF: { who: 'elif', src: 'taslak', text: 'Numuneler yerinde. Kompresör kalktı.' },
       S2_INF_ELF: { who: 'player', src: 'taslak', text: 'Burak\'ın penceresi kaçtı, bilmen iyi olur.' },
+      ARA_ELF_1: {
+        who: 'elif',
+        src: 'taslak',
+        text: 'Çay faslı bitmeden bir şey soracağım. Soğuk odada numune raflarını yeniden dizmem lazım, tek başıma uzun sürer. Yardım edebilir misin?',
+      },
+      ARA_ELF_R1: { who: 'elif', src: 'taslak', text: 'Sağ ol. Birlikte hızlı biter.' },
+      ARA_ELF_R2: { who: 'elif', src: 'taslak', text: 'Tamam, sonra.' },
+      ARA_ELF_R3: { who: 'elif', src: 'taslak', text: 'Peki, ben hallederim.' },
+      ARA_ELF_R4: { who: 'elif', src: 'taslak', text: 'Olur, bekliyorum.' },
+      S2_ELF_WHY: {
+        who: 'elif',
+        src: 'taslak',
+        text: 'Soğuk odadayım. Bir şey soracağım: jeneratör neden yetmedi?',
+      },
+      S2_WHY_R: { who: 'elif', src: 'taslak', text: 'Anladım.' },
       S2B_BRK_ASK: {
         who: 'burak',
         src: 'taslak',
@@ -441,6 +456,28 @@
           JN6: 'Sinyal öncelikli, Burak\'a veriyorum.',
         },
         replies: { JN1: 'S2_R_JN1', JN2: 'S2_R_JN2', JN3: 'S2_R_JN3', JN4: 'S2_R_JN4', JN6: 'S2_R_JN6' },
+      },
+      ARA_EL: {
+        scene: 'ARA',
+        src: 'taslak',
+        order: ['HE2', 'HE1', 'HE3', 'HE4'],
+        options: {
+          HE1: 'Tabii, hemen geliyorum.',
+          HE2: 'Şimdi yapmam gereken işler var, sonra bakarım.',
+          HE3: 'Burak\'a sorsan?',
+          HE4: 'Bitirince gelirim, bekle.',
+        },
+        replies: { HE1: 'ARA_ELF_R1', HE2: 'ARA_ELF_R2', HE3: 'ARA_ELF_R3', HE4: 'ARA_ELF_R4' },
+      },
+      S2_WHY: {
+        scene: 'S2',
+        src: 'taslak',
+        order: ['WY2', 'WY1', 'WY3'],
+        options: {
+          WY1: 'Süre ikinize de yetmiyordu, ben böyle böldüm.',
+          WY2: 'Burak\'ın isteği yüzünden böyle oldu.',
+          WY3: 'Bilmiyorum, öyle çıktı.',
+        },
       },
       S2_LIE: {
         scene: 'S2',

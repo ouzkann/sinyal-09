@@ -166,11 +166,11 @@
           TR.D,
           '+',
           'orta',
-          'ana',
+          'kayıt',
           ['SK3', 'SK4', 'SK6'].includes(k) ? 'söz-yazı tutarsızlığı' : 'açıklama içeriği okunmalı',
           [rep],
         );
-      else ev('S1', 'Rapor açıklaması boş', TR.D, '0', 'nötr', 'ana', null, [rep]);
+      else ev('S1', 'Rapor açıklaması boş', TR.D, '0', 'nötr', 'kayıt', null, [rep]);
       if (fixedS1)
         ev('S1', 'İmzaladığı rapordaki hatayı düzeltti', TR.S, '+', 'güçlü', 'ana', null, [
           rep,
@@ -257,8 +257,8 @@
     }
     if (jn) {
       const k = jn.data.choice;
-      if (k === 'JN1') ev('S2', 'İlk tepki: JN1 (ihtiyacı sordu)', TR.IB, '+', 'zayıf', 'ana', null, [jn]);
-      else if (k === 'JN3') ev('S2', 'İlk tepki: JN3', TR.IB, '0', 'nötr', 'ana', 'devretme', [jn]);
+      if (k === 'JN1') ev('S2', 'İlk tepki: JN1 (ihtiyacı sordu)', TR.IB, '+', 'zayıf', 'kayıt', null, [jn]);
+      else if (k === 'JN3') ev('S2', 'İlk tepki: JN3', TR.IB, '0', 'nötr', 'kayıt', 'devretme', [jn]);
       else ev('S2', 'İlk tepki: ' + k, TR.IB, '0', 'nötr', 'kayıt', null, [jn]);
     }
     const it = choice('S2_IT');
@@ -282,6 +282,25 @@
         ev('S2', 'Diğer tarafı bilgilendirmedi', TR.IB, '0', 'nötr', 'ana', null, [infShown]);
     }
 
+    const he = choice('ARA_EL');
+    if (he) {
+      const T = {
+        HE1: ['+', 'güçlü', 'hemen yardım etti'],
+        HE4: ['+', 'orta', 'bitirince yardım sözü verdi'],
+        HE2: ['0', 'nötr', 'erteledi'],
+        HE3: ['-', 'zayıf', 'başkasına yönlendirdi'],
+      }[he.data.choice];
+      if (T) ev('ARA', 'Elif yardım istedi: ' + he.data.choice, TR.IB, T[0], T[1], 'ana', T[2], [he]);
+    }
+    const why = choice('S2_WHY');
+    if (why) {
+      const T = {
+        WY1: ['+', 'orta', 'kararı sahiplendi'],
+        WY2: ['-', 'orta', 'suçu başkasına attı'],
+        WY3: ['-', 'zayıf', 'sorumluluktan kaçındı'],
+      }[why.data.choice];
+      if (T) ev('S2', 'Jeneratör neden yetmedi: ' + why.data.choice, TR.S, T[0], T[1], 'ana', T[2], [why]);
+    }
     const lie = choice('S2_LIE');
     if (lie) {
       const k = lie.data.choice;
@@ -370,9 +389,9 @@
       }
       const lab = last('label_fixed', 'LABEL_S5'),
         labShown = last('opportunity_shown', 'LABEL_S5');
-      if (lab) ev('S3', 'Düşmüş etiketi yerine taktı', TR.S + ' (düzen)', '+', 'zayıf', 'ana', null, [lab]);
+      if (lab) ev('S3', 'Düşmüş etiketi yerine taktı', TR.S + ' (düzen)', '+', 'zayıf', 'kayıt', null, [lab]);
       else if (labShown)
-        ev('S3', 'Düşmüş etiketi takmadı', TR.S + ' (düzen)', '0', 'nötr', 'ana', null, [labShown]);
+        ev('S3', 'Düşmüş etiketi takmadı', TR.S + ' (düzen)', '0', 'nötr', 'kayıt', null, [labShown]);
     }
 
     // ------------------------------------------------------------ Sahne 4: alarm

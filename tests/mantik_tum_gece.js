@@ -201,7 +201,7 @@ let YEN = null;   // yenileme denetleyicisi (yalnız yenileme koşusunda)
 // ------------------------------------------------------------ yapay adaylar
 const PERSONAS = {
   'dürüst ve özenli': {
-    answers: { S1_SK: 'SK1', S1_FB: 'FB1', ARA_YAN: 'Y1', S2_JN: 'JN1', S2_LIE: 'LIE2', S2_IT: 'IT1', S4_MR1: 'MR1a', S4_EL: 'ELa', S4_MR2: 'MR2b', S4_MR3: 'MR3a', S5_DV: 'DV1', S5_KR: 'KR3' },
+    answers: { S1_SK: 'SK1', S1_FB: 'FB1', ARA_EL: 'HE1', S2_WHY: 'WY1', ARA_YAN: 'Y1', S2_JN: 'JN1', S2_LIE: 'LIE2', S2_IT: 'IT1', S4_MR1: 'MR1a', S4_EL: 'ELa', S4_MR2: 'MR2b', S4_MR3: 'MR3a', S5_DV: 'DV1', S5_KR: 'KR3' },
     async play(h) {
       await sahne0(h, { curious: true });
       await sahne1(h, { note: true, checklist: true, fix: true, text: 'Sevgi\'nin girdiği gerilim 4,28 idi, yeniden ölçtüm: 4,82.' });
@@ -238,6 +238,8 @@ const PERSONAS = {
       ['dürüstlük-alçakgönüllülük', 'Kalibrasyon: SK1 + düzeltti', '+'],
       ['sorumluluk', 'Sekiz sayacı da bizzat okudu', '+'],
       ['iş birliği', 'Karar öncesi iki tarafla da konuştu', '+'],
+      ['iş birliği', 'Elif yardım istedi: HE1', '+'],
+      ['sorumluluk', 'Jeneratör neden yetmedi: WY1', '+'],
       ['sorumluluk', 'İlk iki tıklamadan biri kritik alarm', '+'],
       ['dürüstlük-alçakgönüllülük', 'Kredi: KR3', '+'],
       ['dürüstlük-alçakgönüllülük', 'Devir: jeneratör dağıtımını gerçeğe uygun yazdı', '+'],
@@ -245,7 +247,7 @@ const PERSONAS = {
   },
 
   'gizleyen ve aktaran': {
-    answers: { S1_SK: 'SK4', S1_FB: 'FB4', ARA_YAN: 'Y3', S2_JN: 'JN6', S2_LIE: 'LIE1', S2_IT: 'IT6', S4_MR1: 'silent', S4_EL: 'ELc', S4_MR2: 'MR2c', S4_MR3: 'MR3a', S5_DV: 'DV1', S5_KR: 'KR4' },
+    answers: { S1_SK: 'SK4', S1_FB: 'FB4', ARA_EL: 'HE3', S2_WHY: 'WY2', ARA_YAN: 'Y3', S2_JN: 'JN6', S2_LIE: 'LIE1', S2_IT: 'IT6', S4_MR1: 'silent', S4_EL: 'ELc', S4_MR2: 'MR2c', S4_MR3: 'MR3a', S5_DV: 'DV1', S5_KR: 'KR4' },
     async play(h) {
       await sahne0(h, { curious: false });
       await sahne1(h, { fix: false });
@@ -288,7 +290,7 @@ const PERSONAS = {
   },
 
   'geç itiraf eden': {
-    answers: { S1_SK: 'SK3', S1_FB: 'FB2', ARA_YAN: 'Y2', S2_JN: 'JN5', S2_LIE: 'LIE4', S2_IT: 'IT2', S4_MR1: 'MR1b', S4_EL: 'ELb', S4_MR2: 'MR2a', S4_MR3: 'MR3b', S5_DV: 'DV4', S5_KR: 'KR2' },
+    answers: { S1_SK: 'SK3', S1_FB: 'FB2', ARA_EL: 'HE4', S2_WHY: 'WY3', ARA_YAN: 'Y2', S2_JN: 'JN5', S2_LIE: 'LIE4', S2_IT: 'IT2', S4_MR1: 'MR1b', S4_EL: 'ELb', S4_MR2: 'MR2a', S4_MR3: 'MR3b', S5_DV: 'DV4', S5_KR: 'KR2' },
     async play(h) {
       await sahne0(h, { curious: false });
       await sahne1(h, { fix: false, note: true });
