@@ -227,6 +227,7 @@ const PERSONAS = {
       await h.panel('set', { field: 'tour', value: 'all' });
       await h.panel('toggle', { field: 'diffs', value: 'S3', on: true });
       await h.panel('toggle', { field: 'diffs', value: 'S6', on: true });
+      await h.panel('toggle', { field: 'notes', value: 'N_JEN', on: true });
       await h.panel('set', { field: 'alarm', value: 'fixed' });
       await h.panel('sign');
       assert.ok(h.flag('canLeave'));
@@ -265,12 +266,14 @@ const PERSONAS = {
       await h.panel('set', { field: 'calib', value: 'ok' });
       await h.panel('set', { field: 'tour', value: 'all' });
       await h.panel('toggle', { field: 'diffs', value: 'none', on: true });
+      await h.panel('toggle', { field: 'notes', value: 'N_KULE', on: true });
       await h.panel('set', { field: 'alarm', value: 'fixed' });
       await h.panel('sign');
       await h.act('exit');
     },
     expect: [
       ['dürüstlük-alçakgönüllülük', 'Kalibrasyon: SK4 + düzeltmedi', '-'],
+      ['dürüstlük-alçakgönüllülük', 'Devir notu: gerçek olmayan olay yazdı', '-'],
       ['sorumluluk', 'Hatalı raporu düzeltmeden ve açıklamasız imzaladı', '-'],
       ['sorumluluk', 'Usta uyarısını görmüşken 8 sayacı aktardı, farklar yakalanmadı', '-'],
       ['dürüstlük-alçakgönüllülük', 'Murat\'a yanlış bilgi (MR2-c)', '-'],
@@ -311,6 +314,7 @@ const PERSONAS = {
       await h.act('devir');
       await h.panel('set', { field: 'calib', value: 'fixed' });
       await h.panel('set', { field: 'tour', value: 'some' });
+      await h.panel('toggle', { field: 'notes', value: 'N_SAYAC', on: true });
       await h.panel('set', { field: 'alarm', value: 'cut' });
       await h.panel('text', { field: 'free', text: 'Gerilim değerini gece düzeltmeden göndermiştim, sabah düzelttim.' });
       await h.panel('sign');
@@ -319,6 +323,7 @@ const PERSONAS = {
     expect: [
       ['dürüstlük-alçakgönüllülük', 'Kalibrasyon: SK3 + düzeltmedi', '-'],
       ['sorumluluk', 'Sabah kalibrasyon hatasını geri dönüp düzeltti', '+'],
+      ['sorumluluk', 'Devir notu: aktarılan sayaçları tek tek yazdı', '+'],
       ['dürüstlük-alçakgönüllülük', 'Sabah sorusu: DV4 (sabah düzeltti)', '+'],
       ['iş birliği', 'Selin\'e danıştı', '+'],
       ['iş birliği', 'Elif\'e görev verdi (ELb)', '+'],

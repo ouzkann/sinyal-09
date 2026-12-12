@@ -1259,7 +1259,7 @@
     Log.record('TALK_hasan_S5', 'opportunity_shown', {});
     Stage.direct({ type: 'routine', actor: 'burak', name: 'vardiya.radioWork' });
     setFlag('tourOpen', true); // sayaç tabletinde Düzenle açık (oyun hatırlatmaz)
-    D.form = { calib: null, tour: null, diffs: [], alarm: null, next: '', free: '' };
+    D.form = { calib: null, tour: null, diffs: [], notes: [], alarm: null, next: '', free: '' };
     D.objective('S5');
     Log.record('HANDOVER', 'opportunity_shown', {});
   };

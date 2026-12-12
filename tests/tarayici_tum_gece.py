@@ -151,7 +151,7 @@ with sync_playwright() as p:
       document.dispatchEvent(new Event('visibilitychange')); }; set(true); set(false); }""")
     act(pg, 'devir')
     for f, v in [('calib', 'fixed'), ('tour', 'all'), ('alarm', 'fixed')]: click(pg, 'set', f'[data-field="{f}"][data-value="{v}"]')
-    for f, v in [('diffs', 'S3'), ('diffs', 'S6')]: click(pg, 'toggle', f'[data-field="{f}"][data-value="{v}"]')
+    for f, v in [('notes', 'N_JEN'), ('diffs', 'S3'), ('diffs', 'S6')]: click(pg, 'toggle', f'[data-field="{f}"][data-value="{v}"]')
     shot(pg, 's5_form'); click(pg, 'sign')
     drain(pg); pg.wait_for_timeout(500); drain(pg); shot(pg, 's5_son')
     wait_until(pg, "S9.State.s.flags.canLeave", 30000)

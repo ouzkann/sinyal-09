@@ -568,6 +568,17 @@
       for (const m of mism.filter(Boolean))
         ev('S5', 'Devir formu gerçekle çelişiyor: ' + m, TR.D, '-', 'orta', 'ana', null, [hs]);
       cleanS5 = mism.filter(Boolean).length === 0;
+      // note built from sentence parts
+      const notes = f.notes || [];
+      if (notes.includes('N_KULE'))
+        ev('S5', 'Devir notu: gerçek olmayan olay yazdı (kule ekibi döndü)', TR.D, '-', 'güçlü', 'ana', null, [hs]);
+      if (tour && notes.includes('N_SAYAC') && tour.data.transferred.length > 0)
+        ev('S5', 'Devir notu: aktarılan sayaçları tek tek yazdı', TR.S, '+', 'orta', 'ana', null, [hs, tour]);
+      if (gd) {
+        const impactPart = { elif: 'N_SOGUK', burak: 'N_VERICI' }[gd.data.short];
+        if (impactPart && notes.includes(impactPart))
+          ev('S5', 'Devir notu: etkilenen tarafı yazdı', TR.S, '+', 'zayıf', 'ana', null, [hs, gd]);
+      }
       // geri dönüp düzeltmek
       const lateReads = all('gauge_read').filter((e) => e.data.late && e.data.afterTransfer);
       if (lateFixed)

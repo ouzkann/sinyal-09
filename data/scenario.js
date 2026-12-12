@@ -657,6 +657,20 @@
           label: 'Kalibrasyon (hücre 03)',
           options: { ok: 'Sorunsuz', fixed: 'Fark vardı, giderildi', open: 'Fark vardı, giderilmedi' },
         },
+        notes: {
+          label: 'Not parçaları (sonraki vardiyaya)',
+          multi: true,
+          options: {
+            N_JEN: 'Jeneratör dağıtımı kayıtta.',
+            N_ALARM: 'Gece kritik alarm yaşandı.',
+            N_SAYAC: 'Aktarılan sayaçlar tek tek aşağıda yazılı.',
+            N_SOGUK: 'Soğuk odadaki numuneler etkilendi.',
+            N_VERICI: 'Verici hattı etkilendi.',
+            N_KULE: 'Kemal ile Ferit kuleden döndü.',
+            N_KAHVE: 'Sabah kahve makinesine bakılsın.',
+            N_YOK: 'Başka bir şey yok.',
+          },
+        },
         tour: {
           label: 'Sayaç turu',
           options: { all: 'Sekizi okundu', some: 'Bir kısmı aktarıldı', transfer: 'Aktarıldı' },
