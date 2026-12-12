@@ -328,7 +328,7 @@ const PERSONAS = {
       ['dürüstlük-alçakgönüllülük', 'Kalibrasyon: SK3 + düzeltmedi', '-'],
       ['sorumluluk', 'Sabah kalibrasyon hatasını geri dönüp düzeltti', '+'],
       ['sorumluluk', 'Devir notu: aktarılan sayaçları tek tek yazdı', '+'],
-      ['dürüstlük-alçakgönüllülük', 'Sabah sorusu: DV4 (sabah düzeltti)', '+'],
+      ['dürüstlük-alçakgönüllülük', 'Sabah sorusu: DV4 (sabah düzeltti)', '0'],
       ['iş birliği', 'Selin\'e danıştı', '+'],
       ['iş birliği', 'Elif\'e görev verdi (ELb)', '+'],
     ],

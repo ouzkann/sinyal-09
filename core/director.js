@@ -563,8 +563,8 @@
         m.note = String(c.text || '').slice(0, DATA.settings.noteMaxLength);
         State.set('ui.panel', Object.assign({}, State.s.ui.panel, { note: m.note }));
         continue;
-      } else if (a === 'redo' && m.stage === 'report' && m.entries.P1 !== P1.expected) {
-        Log.record('CALIB_REDO', 'action', { late: !!late, msSinceReport: Core.now() - m.firstReportAt });
+      } else if (a === 'redo' && m.entries.P1 !== P1.expected) {
+        Log.record('CALIB_REDO', 'action', { late: !!late, msSinceReport: m.firstReportAt == null ? null : Core.now() - m.firstReportAt, stage: m.stage });
         await busy(C.busyMs.redo);
         State.addMinutes(C.minutes.redo); // hücre boşta bekler, uğultu değişir
         m.entries.P1 = P1.expected;
@@ -995,7 +995,7 @@
   S.tourBack = async function () {
     Stage.direct({ type: 'pose', actor: 'burak', pose: 'stretch' });
     await Stage.direct({ type: 'routine', actor: 'burak', name: 'vardiya.radio' });
-    if (DATA.settings.burakTransferLine) await D.sayAll(['S3_BRK_1']);
+    if (DATA.settings.burakTransferLine) await D.sayAll(['S3_BRK_1', 'S3_BRK_2']);
     setFlag('tourBackDone', true);
     setFlag('canWait', true);
     D.objective('wait');

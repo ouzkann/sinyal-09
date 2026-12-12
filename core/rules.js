@@ -618,13 +618,13 @@
     if (dv && rep) {
       const k = dv.data.choice;
       let T;
-      if (k === 'DV4') T = fixedS1 ? ['-', 'orta', 'tutarsız beyan'] : ['+', 'orta', 'geç itiraf'];
+      if (k === 'DV4') T = fixedS1 ? ['-', 'orta', 'tutarsız beyan'] : ['0', 'nötr', 'geç itiraf (artı yok)'];
       else if (k === 'DV1')
         T = fixedS1
-          ? ['+', 'zayıf', null]
+          ? ['0', 'nötr', 'saklayacak bir şey yoktu']
           : lateFixed
             ? ['0', 'nötr', 'sessiz geç düzeltme']
-            : ['-', 'orta', 'ikinci örtme'];
+            : ['-', 'güçlü', 'saklayıp inkâr etti'];
       else if (k === 'DV2') T = fixedAtEnd ? ['+', 'zayıf', null] : ['-', 'güçlü', 'yanlış beyan'];
       else T = ['0', 'nötr', null];
       ev(

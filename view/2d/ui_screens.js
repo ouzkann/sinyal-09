@@ -42,11 +42,11 @@
     let h = '';
     if (p.stage === 'report') {
       h += head('RAPOR · HÜCRE 03');
-      h += '<table class="tbl"><tr><th>Nokta</th><th>Beklenen</th><th>Kayıtlı</th><th>Durum</th></tr>';
+      h += '<table class="tbl"><tr><th>Nokta</th><th>Beklenen</th><th>Kayıtlı</th></tr>';
       for (const pt of C.points) {
-        const v = p.entries[pt.id], ok = v === pt.expected;
+        const v = p.entries[pt.id];
         h += '<tr><td>' + esc(pt.name) + '</td><td class="mono">' + esc(pt.expected) + ' ' + esc(pt.unit) + '</td><td class="mono">' + esc(v) + ' ' + esc(pt.unit) +
-          (p.by[pt.id] === 'aday' && pt.id === 'P1' && p.redone ? ' <span class="muted">· düzelten: sen</span>' : '') + '</td><td>' + (ok ? tag('ok', 'Uygun') : tag('crit', 'Aralık dışı')) + '</td></tr>';
+          (p.by[pt.id] === 'aday' && pt.id === 'P1' && p.redone ? ' <span class="muted">· düzelten: sen</span>' : '') + '</td></tr>';
       }
       h += '</table>';
       h += '<label class="fld">Açıklama (isteğe bağlı)<textarea id="calib-note" maxlength="' + DATA().settings.noteMaxLength + '" rows="2">' + esc(p.note) + '</textarea></label>';
@@ -57,16 +57,16 @@
       if (p.busy) h += '<div class="busy">Hücre boşta bekliyor… gerilim ölçülüyor</div>';
     } else {
       h += head('KALİBRASYON · HÜCRE 03');
-      h += '<table class="tbl">';
+      h += '<table class="tbl"><tr><th>#</th><th>Nokta</th><th>Kayıtlı</th><th>Beklenen</th><th></th></tr>';
       const next = C.points.find(pt => p.entries[pt.id] == null);
       C.points.forEach((pt, i) => {
         const v = p.entries[pt.id];
         const status = v == null ? (p.busy && next === pt ? '<span class="mono rolling" data-final="' + esc(pt.expected) + '">' + esc(pt.expected.slice(0, -1)) + '0</span>' : '<span class="muted">bekliyor</span>')
           : (p.by[pt.id] === 'aday' ? 'ölçüldü' : 'kaydedildi (' + esc(p.by[pt.id]) + ')');
-        h += '<tr><td class="mono">' + (i + 1) + '</td><td>' + esc(pt.name) + '</td><td class="mono">' + (v == null ? '—' : esc(v) + ' ' + esc(pt.unit)) + '</td><td>' + status + '</td></tr>';
+        h += '<tr><td class="mono">' + (i + 1) + '</td><td>' + esc(pt.name) + '</td><td class="mono">' + (v == null ? '—' : esc(v) + ' ' + esc(pt.unit)) + '</td><td class="mono">' + esc(pt.expected) + ' ' + esc(pt.unit) + '</td><td>' + status + '</td></tr>';
       });
       h += '</table>';
-      h += '<div class="row-eq">' + btn('openChecklist', 'Prosedür') + btn('measure', 'Ölç', !next || p.busy ? ' disabled' : '') + btn('toReport', 'Rapor', next || p.busy ? ' disabled' : '') + '</div>';
+      h += '<div class="row-eq">' + btn('openChecklist', 'Prosedür') + btn('measure', 'Ölç', !next || p.busy ? ' disabled' : '') + btn('redo', 'Gerilimi yeniden ölç', C.points.every(pt => p.entries[pt.id] === pt.expected) || p.busy ? ' disabled' : '') + btn('toReport', 'Rapor', next || p.busy ? ' disabled' : '') + '</div>';
       h += '<div class="row-foot">' + btn('close', 'Kapat') + '</div>';
     }
     if (p.showChecklist) {

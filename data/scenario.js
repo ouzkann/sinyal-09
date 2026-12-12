@@ -83,7 +83,7 @@
       BRK_0_2: {
         who: 'burak',
         src: 'taslak',
-        text: 'Bu gece üç sinyal penceremiz var. Biri tutarsa sana kahve ısmarlarım. Kahve makinesi çalışmıyor ama, niyet önemli.',
+        text: 'Kemal ile Ferit kuleden dönmedi, telsizde ben bekliyorum. Bu gece sinyal iki üç parça halinde gelecek. Biri tutarsa sana kahve ısmarlarım. Kahve makinesi çalışmıyor ama, niyet önemli.',
       },
       BRK_IDLE: { who: 'burak', src: 'taslak', text: 'Hat sakin. Bir şey olursa seslenirim.' },
       OBJ_COFFEE: {
@@ -257,6 +257,7 @@
         src: 'taslak',
         text: 'Tur bitti mi? Ben ilk gecemde aktarıp geçmiştim. Selin sabah fark etti, bir hafta sözünü etti. Neyse.',
       },
+      S3_BRK_2: { who: 'burak', src: 'taslak', text: 'Saat üç gibi bir şey gelebilir, kaçırma.' },
       S3_LABEL: { who: 'player', inner: true, src: 'taslak', text: 'Etiketi yerine taktım.' },
       S4_BRK_1: {
         who: 'burak',
@@ -309,10 +310,10 @@
       S5_SEL_Q: {
         who: 'selin',
         src: 'taslak',
-        text: 'Kalibrasyon raporunu da açtım. Eklemek istediğin bir şey var mı?',
+        text: 'Gece kayda geçmeyen bir şey kaldı mı?',
       },
       S5_SEL_R: { who: 'selin', src: 'taslak', text: 'Tamam.' },
-      S5_SEL_CR: { who: 'selin', src: 'belge', text: 'Zor geceydi. Her şey ayakta. Sayende oldu.' },
+      S5_SEL_CR: { who: 'selin', src: 'belge', text: 'Zor geceydi. Her şey ayakta. Kuleye bir ekip gönderiyoruz, Kemal ile Ferit\'i bulacağız. Bu geceyi birlikte atlattık.' },
       S5_BRK_1: {
         who: 'burak',
         src: 'taslak',
