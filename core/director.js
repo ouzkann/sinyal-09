@@ -125,6 +125,7 @@
     } finally {
       D.busy = false;
       if (lock) ui('locked', false);
+      D.musaitYokla();
     }
     D.pump();
     return true;
@@ -150,9 +151,18 @@
   // (2026-12-11 ALARM kilidi). Ana akış panel açıkken (alarm konsolu) ya da boştayken üst katman girebilir.
   const diyalogAcik = () => !!(State.s.ui.dialog || State.s.ui.choice);
   const anaAkisMusait = () => !diyalogAcik() && (!D.busy || !!State.s.ui.panel);
+  // Ana akış müsait olunca çözülen bekleme (her 100 ms'de zamanlayıcı kuran döngü yok: kayıt/yeniden oynatmada zamanlayıcı adımı üretmez).
+  // Durum değişince (diyalog/seçim/panel) ve ana betik bitince (run) denetlenir.
+  const musaitBekleyen = [];
+  D.musaitYokla = function () {
+    if (!musaitBekleyen.length || !anaAkisMusait()) return;
+    for (const r of musaitBekleyen.splice(0)) r();
+  };
+  if (!D._musaitAbone) { D._musaitAbone = true; State.subscribe(() => D.musaitYokla()); }
+  const musaitBekle = () => (anaAkisMusait() ? Promise.resolve() : new Promise((r) => musaitBekleyen.push(r)));
   D.overlay = function (name, fn) {
     D.ov = D.ov.then(async () => {
-      while (!anaAkisMusait()) await Core.wait(100);
+      await musaitBekle();
       D.ovBusy = true;
       try {
         await fn();

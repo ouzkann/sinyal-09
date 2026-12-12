@@ -292,7 +292,8 @@
     requestAnimationFrame(V.loop);
     document.getElementById('btn-start').onclick = () => V.start();
     // yarım oturum varsa kaldığı yerden sürer (view/2d/devam.js); yoksa başlık ekranı
-    const acilis = S9.Devam ? await S9.Devam.acilis() : 'yeni';
+    const acilis = S9.MotorTest ? 'motor' : S9.Devam ? await S9.Devam.acilis() : 'yeni';   // ?kurgu=motor_test: başlık ve kayıt yok
+    if (acilis === 'motor') S9.MotorTest.kur(V);
     if (acilis === 'yeni') {
       ld.classList.add('hidden');
       if (V.kayitYok) document.querySelector('#title .t-keys').insertAdjacentHTML('afterend', '<p class="t-keys">Bu tarayıcıda kayıt kapalı: sayfayı yenilersen oyun baştan başlar.</p>');
@@ -520,6 +521,7 @@
     W.drawLighting(g, vs, 'glow');
     g.restore();
     S9.Life.rims(g, W, actors, camX);
+    if (S9.MotorTest) S9.MotorTest.ciz(g, camX, actors);
     if (V.focus && (V.player.sink || V.player.view === 'back')) V.focus = null;   // merdiven inerken etiket ve elmas karakterin üstünü kapatmasın
     if (V.focus) drawMarker(g, Math.round(V.focus.x - camX), V.focus.my, W.t);
     etiket(V.focus, camX);

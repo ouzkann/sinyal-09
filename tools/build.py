@@ -18,6 +18,8 @@ Site paketi adaya gider, puanlama bilgisi içermez (docs/PUANLAMA_SUNUCUDA.md):
 Tek dosya yedek (--kucult) bunları yapmaz: yalnız İK içi kullanım içindir, adaya verilmez.
 terser gerekir (npm i ya da TERSER=/yol/terser)."""
 import re, os, sys, json, shutil, hashlib, subprocess
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gorsel'))
+from serit_pisir import pisir   # karakter şeritleri yayında oyun çözünürlüğüne indirilir (assets/gorseller/ kaynakları aynen kalır)
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 site = '--site' in sys.argv
 kucult = '--kucult' in sys.argv or site
@@ -40,7 +42,7 @@ def kucult_html(out):
 
 # Site paketinde geçmemesi gereken sözcükler (puanlama/ölçüm sızıntısı). Büyük/küçük harf duyarsız.
 YASAK = ['dürüstlük', 'alçakgönüllülük', 'tuzak', 'trap', 'honesty', 'humility', 'measures', 'Rules', 'evidence']
-PAKET_DISI = {'core/rules.js', 'view/2d/gelistirici.js'}
+PAKET_DISI = {'core/rules.js', 'view/2d/gelistirici.js', 'kurgu/secim.js'}
 
 
 def olcum_ayikla(body):
@@ -70,11 +72,17 @@ def ozet(b):
     return hashlib.sha256(b).hexdigest()[:8]
 
 
+def eski_ayikla(body):
+    # assets/images.js'te <ad>_eski satırları (görsel ve meta) çıkarılır; yeni set dışında hiçbir şey değişmez
+    return '\n'.join(l for l in body.split('\n') if not re.match(r'\s+\w+_eski: ', l))
+
+
 def tek_dosya():
     def inline(m):
         path = m.group(1)
         body = open(os.path.join(root, path), encoding='utf-8').read()
-        if kucult and not path.endswith('images.js'): body = kucult_js(body)
+        if path.endswith('images.js'): body = eski_ayikla(body)   # yayında *_eski şeritleri yok (geliştirmede ?eski=1 / F8)
+        elif kucult: body = kucult_js(body)
         return f'<script>/* {path} */\n{body}</script>'
     out = re.sub(SCRIPT, inline, idx)
     if kucult: out = kucult_html(out)
@@ -91,10 +99,13 @@ def site_derle():
     g = os.path.join(root, 'assets', 'gorseller')
     meta = json.load(open(os.path.join(root, 'assets', 'sprite_meta.json'), encoding='utf-8'))
     files = {os.path.splitext(f)[0]: f for f in os.listdir(g)}
-    sira = meta['sira'] + sorted(k for k in files if k not in meta['sira'])
+    sira = [k for k in meta['sira'] + sorted(k for k in files if k not in meta['sira']) if not k.endswith('_eski')]
+    meta['karakterler'] = {k: v for k, v in meta['karakterler'].items() if not k.endswith('_eski')}
     adres, toplam = {}, 0
     for k in sira:
-        b = open(os.path.join(g, files[k]), 'rb').read(); toplam += len(b)
+        b = open(os.path.join(g, files[k]), 'rb').read()
+        if k in meta['karakterler']: b, meta['karakterler'][k] = pisir(b, meta['karakterler'][k])
+        toplam += len(b)
         ad, uz = os.path.splitext(files[k])
         yeni = f'{ad}.{ozet(b)}{uz}'
         open(os.path.join(hedef, 'gorseller', yeni), 'wb').write(b)

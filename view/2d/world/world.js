@@ -217,6 +217,22 @@
       }
       g.restore();
       this.drawFgPipes(g, camX, actors || []);
+      this.drawStairBeam(g, camX, actors || []);
+    },
+
+    // Merdiven ağzının ön kirişi: inen/çıkan karakterin kesim çizgisi bu kirişin arkasında kalır (iniş sırasında belirir)
+    drawStairBeam: function (g, camX, actors) {
+      const K = this.rooms.koridor, S = K && K.stairs;
+      if (!S) return;
+      let sink = 0;
+      for (const a of actors) if (a.sink > 0 && this.roomAt(a.x, a.strip) === K) sink = Math.max(sink, a.sink);
+      if (sink <= 0) return;
+      const a = Math.min(1, sink / 6), x = Math.round(K.x0 + S.x0 - camX) - 2, w = S.x1 - S.x0 + 4, y = S.lip - 2;
+      g.save(); g.globalAlpha = a;
+      g.fillStyle = '#0b121a'; g.fillRect(x, y, w, 4);
+      g.fillStyle = '#2c3d50'; g.fillRect(x, y, w, 1);
+      g.fillStyle = '#04070b'; g.fillRect(x, y + 3, w, 1);
+      g.restore();
     },
 
     // Ön plan dikey borular: kameraya çok yakın, odanın iki kenarında; kamera kayınca arka plandan 1,35 kat hızlı kayar.
