@@ -24,6 +24,28 @@ const SONRA = (fn) => { let k = 12; const adim = () => (--k > 0 ? setImmediate(a
   }
 }
 
+function olcumAdaleti() {
+  const data = require(path.join(root, 'data/scenario.js'));
+  const choices = (globalThis.S9DATA && globalThis.S9DATA.choices) || (data && data.choices);
+  if (choices) {
+    let sayac = 0;
+    for (const [qid, c] of Object.entries(choices)) {
+      assert.ok(Array.isArray(c.order), `ölçüm adaleti: ${qid} seçiminin order özelliği dizi olmalı`);
+      const set = new Set(c.order);
+      assert.strictEqual(set.size, c.order.length, `ölçüm adaleti: ${qid} seçiminin order listesinde tekrarlanan kimlik var`);
+      const optKeys = Object.keys(c.options || {});
+      assert.strictEqual(set.size, optKeys.length, `ölçüm adaleti: ${qid} seçiminin order boyutu options ile uyuşmuyor`);
+      for (const id of optKeys) {
+        assert.ok(set.has(id), `ölçüm adaleti: ${qid} seçiminde ${id} kimliği order içinde eksik`);
+      }
+      sayac++;
+    }
+    console.log(`✓ ölçüm adaleti: ${sayac} seçimde sıra sabit`);
+  }
+}
+
+let adaletKontrolEdildi = false;
+
 function fresh() {
   for (const k of Object.keys(require.cache)) if (k.startsWith(root)) delete require.cache[k];
   delete globalThis.S9; delete globalThis.S9DATA;
@@ -38,6 +60,10 @@ function fresh() {
   S9.Timers.manual = true; S9.Timers.t = 0; S9.Timers.list = {};
   S9.Cmd.listeners = []; S9.Cmd.waiters = []; S9.Cmd.pending = [];
   S9.Director._wired = false;
+  if (!adaletKontrolEdildi) {
+    adaletKontrolEdildi = true;
+    olcumAdaleti();
+  }
   return S9;
 }
 
