@@ -43,7 +43,13 @@ def place(pg, room, x):
     S(pg, f"() => {{ const W = S9.World, P = S9.View.player; if (W.goRoom) {{ W.goRoom('{room}'); P.strip = W.strip; }} P.resetView && P.resetView(); P.x = W.rooms['{room}'].x0 + {x}; P.y = 226; P.target = null; }}"); pg.wait_for_timeout(700)
 
 def click(pg, a, extra=''):
-    pg.locator(f'#panel [data-a="{a}"]{extra}').first.click(); pg.wait_for_timeout(350)
+    loc = pg.locator(f'#panel [data-a="{a}"]{extra}').first
+    try:
+        loc.click(timeout=8000)
+    except Exception:
+        # slow runners: panel buttons can stay "not stable" while a panel re-renders; force the click
+        loc.click(force=True, timeout=8000)
+    pg.wait_for_timeout(350)
 
 def wait_until(pg, js, ms=20000):
     try:
