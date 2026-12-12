@@ -442,7 +442,9 @@
         const p = V.objectPos(id);
         if (!p || p.floor !== W.strip || (p.npc && (!p.npc.visible || p.npc.talking))) continue;
         const d = Math.abs(p.x - pl.x);
-        if (d < p.range && d < best) { best = d; V.focus = Object.assign({ id }, p); }
+        // kapılar (oda geçişi) diğer nesnelerle aynı yerde yarışırsa geri planda kalır: E bir tableti/konsolu açmak isterken odadan çıkarmasın
+        const sc = d + (window.S9DATA.objects[id] && window.S9DATA.objects[id].action === 'travel' ? 12 : 0);
+        if (d < p.range && sc < best) { best = sc; V.focus = Object.assign({ id }, p); }
       }
     }
     // ses yatakları

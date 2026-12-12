@@ -650,7 +650,7 @@
   S.s2Start = async function () {
     // karartmada oyuncu vardiyaya, Burak telsiz masasına alınır
     await D.timeskip('S2', null, {
-      place: { room: 'vardiya', x: 262 },
+      place: { room: 'vardiya', x: 228 },   // iki NPC oyuncunun sağında, ikisi de görünür (RAPOR madde 2)
       npcs: [{ actor: 'burak', target: 'vardiya.radio' }],
     });
     Stage.direct({ type: 'routine', actor: 'burak', name: 'vardiya.radio' });

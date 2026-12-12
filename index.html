@@ -85,7 +85,9 @@ body { display: flex; align-items: center; justify-content: center; }
 .mono { font-family: var(--mono); }
 .st i { font-style: normal; } .st-ok { color: var(--ok); } .st-warn { color: var(--warn); } .st-crit { color: var(--crit); } .st-info { color: var(--info); }
 /* görev satırı, ipucu, ses altyazısı */
-#objective { position: absolute; left: 2%; top: 2.5%; font-size: .8em; color: var(--muted); background: rgba(10,13,19,.55); padding: .2em .6em; pointer-events: none; }
+/* hedef satırı: oyuncunun ilk bakışta görmesi gereken tek şey (RAPOR 2026-12-08 öncelik 3) */
+#objective { position: absolute; left: 2%; top: 2.5%; font-size: 1.12em; font-weight: 600; letter-spacing: .01em; color: #f4f1e8; background: rgba(8,11,17,.78); padding: .38em .9em .38em .8em; border-left: .24em solid #e8b04a; border-radius: .15em; box-shadow: 0 .15em .9em rgba(0,0,0,.45); pointer-events: none; max-width: 46%; }
+#objective::before { content: 'HEDEF'; display: block; font-size: .62em; font-weight: 700; letter-spacing: .16em; color: #e8b04a; margin-bottom: .15em; }
 #hint { position: absolute; left: 50%; bottom: 30%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); padding: .4em 1em; font-size: .85em; pointer-events: none; }
 #caption { position: absolute; left: 7%; bottom: 25%; font-size: .78em; color: #c4cdd8; background: rgba(10,13,19,.75); padding: .15em .6em; pointer-events: none; }
 /* diyalog: iç ses ve telsiz */

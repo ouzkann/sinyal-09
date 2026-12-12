@@ -60,7 +60,7 @@
       yemek_lombar: { room: Y, x: 395, my: 84, range: 16 },
       yemek_pano: { room: Y, x: 315, my: 84, range: 16 },
       hasan: { npc: 'hasan', range: 22 },
-      tablet: { room: H, x: 34, my: 130, range: 14 },
+      tablet: { room: H, x: 34, my: 130, range: 18 },
       gauge_S1: g('S1', 98, 102),
       gauge_S2: g('S2', 118, 102),
       gauge_S3: g('S3', 135, 102),
