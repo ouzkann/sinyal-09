@@ -44,6 +44,18 @@ with sync_playwright() as p:
     hr.screenshot(path=str(OUT / '2_ik_raporu.png'), full_page=True)
     with hr.expect_download() as c: hr.click('#csv')
     assert 'Deneme Arkadaş' in pathlib.Path(c.value.path()).read_text(encoding='utf-8-sig')
+    # failed resume: stored journal is damaged -> failure screen shows the reason, gives a code, and 'Baştan başla' recovers
+    p2 = b.new_context(viewport={'width': 1280, 'height': 720}).new_page(); p2.on('pageerror', lambda e: errs.append(str(e)))
+    url = (root / 'cikti' / 'sinyal09_pilot.html').as_uri()
+    p2.goto(url); p2.wait_for_function("S9.World && S9.World.rooms.hucre && S9.World.rooms.hucre.baked && S9.View.hazir", timeout=60000)
+    p2.evaluate("document.querySelectorAll('#title input[type=checkbox]').forEach(c => c.click())"); p2.click('#btn-start'); p2.wait_for_timeout(4000)
+    p2.evaluate("localStorage.setItem('sinyal09.gunce', localStorage.getItem('sinyal09.gunce').slice(0, -37) + ',{\"k\":\"z\",\"id\":\"yok_sayac\",\"t\":1}')")
+    p2.on('dialog', lambda d: d.accept()); p2.reload()
+    p2.wait_for_selector('#pilot-hata', timeout=60000); p2.screenshot(path=str(OUT / '3_hata_ekrani.png'))
+    assert 'sebep' in p2.inner_text('#endcard'), 'failure reason shown'
+    p2.click('#pilot-hata'); p2.wait_for_function("document.getElementById('pilot-kod').value.startsWith('S9K')")
+    p2.click('#pilot-yeni'); p2.wait_for_function("window.S9 && S9.View && S9.View.hazir", timeout=60000); p2.wait_for_timeout(500)
+    assert p2.evaluate("!document.getElementById('title').classList.contains('hidden')"), 'fresh start shows the title screen after recovery'
     b.close()
 assert not errs, errs
-print('✓ pilot: no scoring in build, save step blocks early close, file has no scores, HR page loads 2 files + feedback + CSV')
+print('✓ pilot: no scoring in build, save step blocks early close, file has no scores, HR page loads 2 files + feedback + CSV, failed resume recovers')

@@ -196,6 +196,7 @@ async function sahne3(h, o) {
 }
 
 let S9g = () => null;
+const SIK = +process.env.YENILE_SIK || 0;
 let YEN = null;   // yenileme denetleyicisi (yalnız yenileme koşusunda)
 
 // ------------------------------------------------------------ yapay adaylar
@@ -392,9 +393,10 @@ async function runYenileme(name) {
       ['S2 başı', (S) => S.State.s.sceneId === 'S2'],
       ['alarm ortası, konsol açık', (S) => S.Director.alarm && !S.Director.alarm.resolved && S.EventLog.events.some((e) => e.eventId === 'ALARM_CONSOLE')],
     ],
-    i: 0,
+    i: 0, say: 0,
     async kontrol() {
       let neden = this.istek;
+      if (!neden && SIK && ++this.say % SIK === 0) neden = 'sık #' + this.say;   // YENILE_SIK=k: her k. adımda yenile (tarama)
       if (!neden && this.i < this.noktalar.length && this.noktalar[this.i][1](S9g())) neden = this.noktalar[this.i++][0];
       if (!neden) return false;
       this.istek = null;
@@ -425,6 +427,12 @@ async function runYenileme(name) {
   const S = S9g();
   YEN = null;
   assert.ok(S.State.s.ui.ended, name + ' (yenileme): oyun sona ermeli');
+  if (SIK) {   // tarama: yalnız bitiş ve yenilemesiz koşuyla olay eşitliği
+    const a = temel.events.map(olayImza), b = S.EventLog.events.filter((e) => e.kind !== 'sayfa_yenilendi').map(olayImza);
+    for (let i = 0; i < Math.max(a.length, b.length); i++) assert.strictEqual(b[i], a[i], name + ': olay ' + (i + 1) + ' yenilemesiz koşudan farklı');
+    console.log('✓ yenileme taraması (her ' + SIK + '. adım) · ' + name + ' · ' + yapilan.length + ' yenileme · ' + b.length + ' olay birebir');
+    return;
+  }
   assert.strictEqual(yapilan.length, 3, name + ': üç yenileme beklenirdi, olan: ' + yapilan.join(' | '));
   const evs = S.EventLog.events;
   const yen = evs.filter((e) => e.kind === 'sayfa_yenilendi');

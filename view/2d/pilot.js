@@ -5,6 +5,14 @@
 (function (S9) {
   'use strict';
   const Sc = S9.Screens; if (!Sc || !Sc.ended) return;
+  // Code for pasting (works inside the claude.ai artifact view, where file downloads are blocked): gzip + base64 of the JSON.
+  const kodla = async (nesne) => {
+    const bayt = new TextEncoder().encode(JSON.stringify(nesne));
+    const b64 = (u8) => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(t); };
+    if (typeof CompressionStream === 'undefined') return 'S9K0:' + b64(bayt);
+    const cs = new Blob([bayt]).stream().pipeThrough(new CompressionStream('gzip'));
+    return 'S9K1:' + b64(new Uint8Array(await new Response(cs).arrayBuffer()));
+  };
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const SORULAR = [
     ['takildim', 'Nerede takıldın ya da ne yapacağını bilemedin?'],
@@ -27,14 +35,6 @@
     let kaydedildi = false;
     const kapat = document.getElementById('end-close');
     if (kapat) { const eski = kapat.onclick; kapat.onclick = (e) => { if (!kaydedildi) { document.getElementById('pilot-durum').textContent = 'Önce kodu üret ve Oğuzkan\'a gönder, sonra kapat.'; return; } eski(e); }; }
-    // Code for pasting (works inside the claude.ai artifact view, where file downloads are blocked): gzip + base64 of the JSON.
-    const kodla = async (nesne) => {
-      const bayt = new TextEncoder().encode(JSON.stringify(nesne));
-      const b64 = (u8) => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(t); };
-      if (typeof CompressionStream === 'undefined') return 'S9K0:' + b64(bayt);
-      const cs = new Blob([bayt]).stream().pipeThrough(new CompressionStream('gzip'));
-      return 'S9K1:' + b64(new Uint8Array(await new Response(cs).arrayBuffer()));
-    };
     const durum = document.getElementById('pilot-durum');
     document.getElementById('pilot-indir').onclick = async () => {
       const etiket = document.getElementById('pilot-etiket').value.trim();
@@ -55,4 +55,31 @@
       durum.textContent = kopya ? 'Kod kopyalandı: Oğuzkan\'a yapıştır.' : 'Kodu elle kopyala (Ctrl+C) ve Oğuzkan\'a yapıştır.';
     };
   };
+
+  // Failed resume (S9.Devam.ekranBasarisiz): in the pilot the player is not locked out. Shows the stored reason, offers the saved
+  // log as a code (so the reason reaches the project owner) and a fresh start (saved state is deleted). The real candidate build has no pilot.js.
+  const Dv = S9.Devam;
+  if (Dv && Dv.ekranBasarisiz) {
+    const eskiB = Dv.ekranBasarisiz;
+    Dv.ekranBasarisiz = function () {
+      eskiB.apply(this, arguments);
+      const card = document.querySelector('#endcard .t-card'); if (!card) return;
+      let kayit = null; try { kayit = S9.Kayit.oku(); } catch (e) { /* unreadable */ }
+      const neden = (kayit && kayit.bas && kayit.bas.basarisiz) || (kayit && kayit.bozuk && 'bozuk: ' + kayit.bozuk) || 'bilinmiyor';
+      const kutu = document.createElement('div'); kutu.className = 't-info';
+      kutu.innerHTML = '<p><b>Pilot:</b> sebep: <code>' + esc(neden) + '</code></p><p>Önce "Hata kodunu kopyala"ya bas ve kodu Oğuzkan\'a gönder, sonra "Baştan başla"ya bas (eski kayıt silinir).</p>' +
+        '<p><button id="pilot-hata" type="button">Hata kodunu kopyala</button> <button id="pilot-yeni" type="button">Baştan başla</button> <span id="pilot-durum" class="muted"></span></p><textarea id="pilot-kod" readonly rows="3" style="width:100%;display:none"></textarea>';
+      card.append(kutu);
+      document.getElementById('pilot-hata').onclick = async () => {
+        const veri = { log: { session: (kayit && kayit.bas && kayit.bas.oturum) || null, events: (kayit && kayit.olaylar) || [] }, etiket: 'HATA', geri: { neden, ham: kayit ? null : 'kayıt okunamadı', depo: (() => { try { return Object.keys(localStorage).filter((k) => /sinyal09/.test(k)).map((k) => k + ':' + localStorage[k].length); } catch (e) { return String(e); } })() } };
+        const kod = await kodla(veri); const t = document.getElementById('pilot-kod'); t.style.display = 'block'; t.value = kod; t.select();
+        let ok = false; try { await navigator.clipboard.writeText(kod); ok = true; } catch (e) { try { ok = document.execCommand('copy'); } catch (e2) { /* blocked */ } }
+        document.getElementById('pilot-durum').textContent = ok ? 'Kopyalandı.' : 'Kodu elle kopyala (Ctrl+C).';
+      };
+      document.getElementById('pilot-yeni').onclick = () => {
+        try { Object.keys(localStorage).filter((k) => /^sinyal09\./.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* storage blocked */ }
+        location.reload();
+      };
+    };
+  }
 })(window.S9);
