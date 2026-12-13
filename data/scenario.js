@@ -982,12 +982,15 @@
         bird: '[Dışarıda bir kuş]',
       },
       debrief: {
+        // Closing card: must not reveal that choices were evaluated or what is measured (Advisor, 2026-12-13).
+        // The "results only help the interview" statement belongs in the pre-game privacy notice, not here.
+        src: 'taslak',
         title: 'SİNYAL 09 · İlk gece bitti',
         paras: [
-          'Teşekkür ederiz.',
-          'Oyundaki seçimlerin tek başına bir kararın dayanağı olmaz. Sonuçlar yalnızca işe alım ekibinin görüşmede sana soracağı soruları hazırlamasına yardım eder.',
+          'Sabah oldu. Vardiya devredildi, ekip dinlenmeye çekiliyor.',
+          'Bu geceyi bizimle geçirdiğin için teşekkür ederiz.',
           'Verilerinin nasıl işlendiğini ve haklarını [aydınlatma metninde] bulabilirsin. Soruların için: [İK iletişim].',
-          'Lütfen oyunun içeriğini diğer adaylarla paylaşma; herkesin aynı koşulda oynaması için.',
+          'Lütfen oyunun içeriğini diğer adaylarla paylaşma; herkes aynı geceyi ilk kez yaşasın.',
         ],
       },
     },
