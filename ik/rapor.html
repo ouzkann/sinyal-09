@@ -26,7 +26,7 @@
   <div class="kutu" id="birak">Oturum dosyalarını (.json) buraya bırak ya da tıkla ve seç. Birden çok dosya seçebilirsin.<input id="dosya" type="file" accept=".json,application/json" multiple hidden></div>
   <div class="kutu"><b>Ya da oyuncunun gönderdiği kodu yapıştır</b> <small>(S9K1:… ile başlar; birden çok kod peş peşe eklenebilir)</small><br>
   <textarea id="kod" rows="3" style="width:100%;margin:6px 0" placeholder="S9K1:H4sI…"></textarea><button id="kodEkle">Raporu göster</button> <span id="kodHata" class="neg"></span></div>
-  <div id="araclar" class="kutu" hidden><button id="csv">Karşılaştırma tablosunu indir (CSV)</button> <span class="muted" id="sayac"></span></div>
+  <div id="araclar" class="kutu" hidden><button id="csv">Karşılaştırmayı CSV olarak kopyala / indir</button> <span class="muted" id="sayac"></span></div>
   <div id="liste"></div>
   <div id="detay"></div>
 </main>
@@ -83,10 +83,12 @@
   b.ondragover = (e) => { e.preventDefault(); b.classList.add('uzerinde'); };
   b.ondragleave = () => b.classList.remove('uzerinde');
   b.ondrop = (e) => { e.preventDefault(); b.classList.remove('uzerinde'); oku(e.dataTransfer.files); };
-  $('csv').onclick = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['﻿' + S9.Rapor.csv(R)], { type: 'text/csv;charset=utf-8' }));
-    a.download = 'sinyal09_pilot_karsilastirma.csv'; a.click();
+  $('csv').onclick = async () => {
+    const csv = S9.Rapor.csv(R);
+    let k = $('csvKutu'); if (!k) { k = document.createElement('textarea'); k.id = 'csvKutu'; k.readOnly = true; k.rows = 5; k.style.cssText = 'width:100%;margin-top:8px'; $('araclar').append(k); }
+    k.value = csv; k.select();   // inside the claude.ai viewer downloads are blocked: the CSV is copied (or shown to copy by hand)
+    try { await navigator.clipboard.writeText(csv); $('sayac').textContent = R.length + ' oturum · CSV panoya kopyalandı (Excel/Sheets\'e yapıştır)'; } catch (e) { $('sayac').textContent = R.length + ' oturum · CSV aşağıda, elle kopyala'; }
+    try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })); a.download = 'sinyal09_pilot_karsilastirma.csv'; a.click(); } catch (e) { /* no download */ }
   };
 })();
 </script>
