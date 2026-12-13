@@ -62,7 +62,7 @@ cikti/                build and test output (not in git)
 ```
 
 ## Naming
-- File/folder names are Turkish, lowercase, ASCII, underscores: `tarayici_tum_gece.py`, `sirt_kesigi_3_kalca.py`. The old English core names (`core/`, `view/`, `director.js`) are part of the architecture contract and stay as they are.
+- File/folder names are Turkish, lowercase, ASCII, underscores: `tarayici_tum_gece.py`, `gif_karakter.py`. The old English core names (`core/`, `view/`, `director.js`) are part of the architecture contract and stay as they are.
 - IDs live in the data: scene `S0…S5, ARA`; line `S2_BRK_1`; choice `S1_SK` + option `SK1`; object `kapi_yemek`; anchor `vardiya.doorL`.
 
 ## Read first
