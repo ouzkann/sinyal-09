@@ -206,6 +206,12 @@
     e.textContent = c.text; e.classList.remove('hidden');
     clearTimeout(U.capT); U.capT = setTimeout(() => e.classList.add('hidden'), 4500);
   };
+  // start screen info text (data ui.intro), shown above the options
+  U.intro = function () {
+    const D = DATA().ui.intro; const c = document.querySelector('#title .t-opts');
+    if (!D || !c || document.querySelector('#title .t-info')) return;
+    c.insertAdjacentHTML('beforebegin', '<div class="t-info">' + D.paras.map(p => '<p>' + esc(p) + '</p>').join('') + '</div>');
+  };
   U.ended = function () {
     const D = DATA().ui.debrief;
     const e = document.getElementById('endcard');

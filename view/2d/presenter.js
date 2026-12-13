@@ -296,6 +296,7 @@
     if (acilis === 'motor') S9.MotorTest.kur(V);
     if (acilis === 'yeni') {
       ld.classList.add('hidden');
+      S9.Screens.intro();
       if (V.kayitYok) document.querySelector('#title .t-keys').insertAdjacentHTML('afterend', '<p class="t-keys">Bu tarayıcıda kayıt kapalı: sayfayı yenilersen oyun baştan başlar.</p>');
       document.getElementById('title').classList.remove('hidden');
     }

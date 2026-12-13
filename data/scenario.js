@@ -981,6 +981,16 @@
         cut: '[Hücre 03 kendini kapattı]',
         bird: '[Dışarıda bir kuş]',
       },
+      // Pre-game info on the start screen (approved by Oğuzkan 2026-12-13, wording draft for Damla).
+      // Says choices are recorded and how results are used; must not name traits or what is measured.
+      intro: {
+        src: 'taslak',
+        paras: [
+          'Bu oyun staj başvuru sürecinin bir parçası. Oyun sırasında yaptığın seçimler kaydedilir.',
+          'Bu kayıtlar tek başına bir kararın dayanağı olmaz; yalnızca işe alım ekibinin görüşmede sana soracağı soruları hazırlamasına yardım eder.',
+          'Verilerinin nasıl işlendiğini ve haklarını [aydınlatma metninde] bulabilirsin.',
+        ],
+      },
       debrief: {
         // Closing card: must not reveal that choices were evaluated or what is measured (Advisor, 2026-12-13).
         // The "results only help the interview" statement belongs in the pre-game privacy notice, not here.
