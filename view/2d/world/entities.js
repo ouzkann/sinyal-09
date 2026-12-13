@@ -72,7 +72,7 @@
         return { anim: DON[i], left: (i < 3 ? D.from : D.to) < 0, bob: false };
       }
     }
-    return { anim: this.anim, left: f < 0, bob: false };
+    return { anim: (S9.Canli && S9.Canli.mikro(this)) || this.anim, left: f < 0, bob: false };
   };
   Actor.prototype.fps = function () {
     return this.anim === 'walk' ? 10 : this.anim === 'work' ? 6 : this.anim === 'talk' ? 4.5 : 2.2;

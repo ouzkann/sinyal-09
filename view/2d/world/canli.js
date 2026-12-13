@@ -3,6 +3,7 @@
 //   ikincil: atkı ucu ve saç topuzu gövdeden bir an geç kalır (durunca, dönünce, yürürken hafif dalgalanır)
 //   iz:      adım basışında zemine göre toz/kar/su zerresi ve kısa süre kalan soluk ayak izi
 //   buhar:   soğuk odalarda (oda verisinde `soguk`) seyrek, soluk nefes buharı
+//   mikro:   uzun süre duran NPC ara sıra başını oyuncuya (ekrana) çevirir ya da elini çeneye götürür (şerit karesi `glance`/`hand`)
 //   golge:   ayak genişliğine göre katmanlı temas gölgesi (characters.js çizer)
 //   kenar:   ikinci ışığın karşı kenar ışığı ve alarmda sönmeyen kenar ışığı (life.js L.rims)
 // Hepsi S9.Canli.ayar ile tek tek kapanır; ?canli=0 hepsini kapatır; F9 panelinde düğmeler.
@@ -13,7 +14,7 @@
   'use strict';
   const C = (S9.Canli = {});
   const kapali = /[?&]canli=0\b/.test((window.location && window.location.search) || '');
-  C.ayar = { nefes: !kapali, ikincil: !kapali, iz: !kapali, buhar: !kapali, golge: !kapali, kenar: !kapali };
+  C.ayar = { nefes: !kapali, ikincil: !kapali, iz: !kapali, buhar: !kapali, mikro: !kapali, golge: !kapali, kenar: !kapali };
   C.azaltilmis = null; // tezgah kendi ayarını verir; oyunda View.settings.reduced okunur
   const azalt = () =>
     C.azaltilmis != null ? C.azaltilmis : !!(S9.View && S9.View.settings && S9.View.settings.reduced);
@@ -45,6 +46,19 @@
       }
     }
     return o.b || o.dx ? o : null;
+  };
+
+  // Boşta duran NPC'nin ara sıra kısa bakış / el kareleri. Yalnız görüntü: zamanı a.t ve karakter tohumundan okur,
+  // duruma yazmaz. Önce en az 3 sn durmuş olmalı; kareler 11 sn'lik döngüde bir kez (bakış 1,3 sn, el 1,6 sn).
+  // Karakterin şeridinde `glance`/`hand` yoksa (Aday, Hasan'da el) o kare atlanır.
+  C.mikro = function (a) {
+    if (a.anim !== 'idle' || (a.view && a.view !== 'side') || !C.acik('mikro')) return null;
+    const A = a.sprite && a.sprite.anims;
+    if (!A || !A.glance || (a._cnDur || 0) < 3) return null;
+    const per = 11, ph = (a.t + (a._cnTohum || 0) * 5) % per;
+    if (ph < 1.3) return 'glance';
+    if (A.hand && ph >= 5.5 && ph < 7.1) return 'hand';
+    return null;
   };
 
   // ---------------------------------------------------------------- parçacıklar

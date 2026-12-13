@@ -25,7 +25,7 @@
  ],
  "karakterler": {
   "elif": {
-   "frames": 40,
+   "frames": 42,
    "w": 266,
    "h": 480,
    "pivotX": 131,
@@ -117,6 +117,12 @@
     ],
     "arka": [
      39
+    ],
+    "glance": [
+     40
+    ],
+    "hand": [
+     41
     ]
    },
    "gorunum": {
@@ -144,13 +150,16 @@
     "on34": 2.2,
     "yan": 2.2,
     "arka34": 2.2,
-    "arka": 2.2
+    "arka": 2.2,
+    "glance": 2.2,
+    "hand": 2.2
    },
    "araKare": true,
-   "donus": true
+   "donus": true,
+   "bakisKare0": 40
   },
   "hasan": {
-   "frames": 41,
+   "frames": 42,
    "w": 273,
    "h": 480,
    "pivotX": 139,
@@ -243,6 +252,9 @@
     ],
     "arka": [
      40
+    ],
+    "glance": [
+     41
     ]
    },
    "gorunum": {
@@ -264,13 +276,15 @@
     "on34": 2.2,
     "yan": 2.2,
     "arka34": 2.2,
-    "arka": 2.2
+    "arka": 2.2,
+    "glance": 2.2
    },
    "araKare": true,
-   "donus": true
+   "donus": true,
+   "bakisKare0": 41
   },
   "burak": {
-   "frames": 40,
+   "frames": 42,
    "w": 273,
    "h": 480,
    "pivotX": 120,
@@ -364,6 +378,12 @@
     ],
     "arka": [
      39
+    ],
+    "glance": [
+     40
+    ],
+    "hand": [
+     41
     ]
    },
    "gorunum": {
@@ -395,13 +415,16 @@
     "on34": 2.2,
     "yan": 2.2,
     "arka34": 2.2,
-    "arka": 2.2
+    "arka": 2.2,
+    "glance": 2.2,
+    "hand": 2.2
    },
    "araKare": true,
-   "donus": true
+   "donus": true,
+   "bakisKare0": 40
   },
   "selin": {
-   "frames": 41,
+   "frames": 43,
    "w": 281,
    "h": 480,
    "pivotX": 138,
@@ -494,6 +517,12 @@
     ],
     "arka": [
      40
+    ],
+    "glance": [
+     41
+    ],
+    "hand": [
+     42
     ]
    },
    "gorunum": {
@@ -524,10 +553,13 @@
     "on34": 2.2,
     "yan": 2.2,
     "arka34": 2.2,
-    "arka": 2.2
+    "arka": 2.2,
+    "glance": 2.2,
+    "hand": 2.2
    },
    "araKare": true,
-   "donus": true
+   "donus": true,
+   "bakisKare0": 41
   },
   "player": {
    "frames": 61,
