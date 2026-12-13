@@ -22,7 +22,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gor
 from serit_pisir import pisir   # karakter şeritleri yayında oyun çözünürlüğüne indirilir (assets/gorseller/ kaynakları aynen kalır)
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 site = '--site' in sys.argv
-kucult = '--kucult' in sys.argv or site
+pilot = '--pilot' in sys.argv
+rapor = '--rapor' in sys.argv
+kucult = '--kucult' in sys.argv or site or pilot or rapor
 terser = os.environ.get('TERSER') or shutil.which('terser') or shutil.which(os.path.join(root, 'node_modules', '.bin', 'terser'))
 if kucult and not terser: sys.exit('terser bulunamadı (npm i ya da TERSER=/yol/terser)')
 idx = open(os.path.join(root, 'index.html'), encoding='utf-8').read()
@@ -42,7 +44,8 @@ def kucult_html(out):
 
 # Site paketinde geçmemesi gereken sözcükler (puanlama/ölçüm sızıntısı). Büyük/küçük harf duyarsız.
 YASAK = ['dürüstlük', 'alçakgönüllülük', 'öğrenme açıklığı', 'sakinlik', 'tuzak', 'trap', 'honesty', 'humility', 'measures', 'Rules', 'evidence']
-PAKET_DISI = {'core/rules.js', 'view/2d/gelistirici.js', 'kurgu/secim.js'}
+PAKET_DISI = {'core/rules.js', 'view/2d/gelistirici.js', 'kurgu/secim.js', 'view/2d/pilot.js'}
+PILOT_DISI = {'core/rules.js', 'view/2d/gelistirici.js', 'kurgu/secim.js'}   # pilot: single file for friends; has the save step, no scoring
 
 
 def olcum_ayikla(body):
@@ -80,16 +83,24 @@ def eski_ayikla(body):
 def tek_dosya():
     def inline(m):
         path = m.group(1)
+        if pilot and path in PILOT_DISI: return ''
         body = open(os.path.join(root, path), encoding='utf-8').read()
         if path.endswith('images.js'): body = eski_ayikla(body)   # yayında *_eski şeritleri yok (geliştirmede ?eski=1 / F8)
-        elif kucult: body = kucult_js(body)
+        else:
+            if pilot and path == 'data/scenario.js': body = olcum_ayikla(body)
+            if kucult: body = kucult_js(body)
         return f'<script>/* {path} */\n{body}</script>'
-    out = re.sub(SCRIPT, inline, idx)
+    src = idx
+    if pilot:
+        src = re.sub(r'<div id="dev".*?<div id="dev-body"></div>\s*</div>', '', idx, flags=re.S)
+        if src == idx: sys.exit('index.html: developer panel block not found')
+    out = re.sub(SCRIPT, inline, src)
     if kucult: out = kucult_html(out)
     os.makedirs(os.path.join(root, 'cikti'), exist_ok=True)
-    yol = os.path.join(root, 'cikti', 'sinyal09.html')
+    yol = os.path.join(root, 'cikti', 'sinyal09_pilot.html' if pilot else 'sinyal09.html')
     open(yol, 'w', encoding='utf-8').write(out)
-    print(f"cikti/sinyal09.html yazıldı{' (sıkıştırılmış)' if kucult else ''}: {os.path.getsize(yol) / 1e6:.2f} MB")
+    print(f"{os.path.relpath(yol, root)} yazıldı{' (sıkıştırılmış)' if kucult else ''}: {os.path.getsize(yol) / 1e6:.2f} MB")
+    if pilot: pilot_denetle(yol)
 
 
 def site_derle():
@@ -140,5 +151,26 @@ def site_derle():
     print(f'cikti/site/ yazıldı: index.html + {js_ad} ({len(kod) / 1e3:.0f} KB) + {len(sira)} görsel ({toplam / 1e6:.2f} MB); toplam {boy / 1e6:.2f} MB')
 
 
-if site: site_derle()
+def pilot_denetle(yol):
+    metin = re.sub(r'[A-Za-z0-9+/=]{200,}', '', open(yol, encoding='utf-8').read()).casefold()   # base64 images can contain any 4 letters
+    bulunan = [f'"{y}" {metin.count(y.casefold())} kez' for y in YASAK if y.casefold() in metin]
+    if bulunan:
+        os.remove(yol)
+        sys.exit('PILOT PAKETİ DENETİMİ BAŞARISIZ (puanlama sızıntısı):\n  ' + '\n  '.join(bulunan))
+    print('pilot denetimi: ' + ', '.join(f'"{y}" 0' for y in YASAK) + ' ✓')
+
+
+def rapor_derle():
+    # HR report page: one file, scoring rules + report builder + viewer inlined. HR only, never given to players.
+    html = open(os.path.join(root, 'ik', 'rapor.html'), encoding='utf-8').read()
+    mod = '\n'.join(kucult_js(open(os.path.join(root, p), encoding='utf-8').read()) for p in ('core/rules.js', 'core/rapor.js'))
+    out = html.replace('/*MODULLER*/', mod)
+    os.makedirs(os.path.join(root, 'cikti'), exist_ok=True)
+    yol = os.path.join(root, 'cikti', 'ik_rapor.html')
+    open(yol, 'w', encoding='utf-8').write(out)
+    print(f'cikti/ik_rapor.html yazıldı: {os.path.getsize(yol) / 1e3:.0f} KB (İK içi: puanlama kuralları içerir)')
+
+
+if rapor: rapor_derle()
+elif site: site_derle()
 else: tek_dosya()

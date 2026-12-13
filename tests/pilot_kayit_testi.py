@@ -1,0 +1,49 @@
+"""Pilot build end-to-end check (no server): pilot single file -> end screen save step -> downloaded file -> HR report page.
+Needs `npm run pilot` and `npm run rapor` first. Screenshots go to cikti/ekran/pilot/."""
+import os, sys, json, pathlib
+from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tarayici_ac import ac
+root = pathlib.Path(__file__).resolve().parent.parent
+OUT = root / 'cikti' / 'ekran' / 'pilot'; OUT.mkdir(parents=True, exist_ok=True)
+ornek = json.loads((root / 'tests' / 'ornek_oturum' / 'ornek_gizleyen.json').read_text(encoding='utf-8'))
+errs = []
+with sync_playwright() as p:
+    b = ac(p); ctx = b.new_context(viewport={'width': 1280, 'height': 720}, accept_downloads=True); pg = ctx.new_page()
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto((root / 'cikti' / 'sinyal09_pilot.html').as_uri())
+    pg.wait_for_function("S9.World && S9.World.rooms.hucre && S9.World.rooms.hucre.baked && S9.View.hazir", timeout=60000)
+    assert pg.evaluate("typeof S9.Rules") == 'undefined', 'pilot build must not contain the scoring rules'
+    assert pg.evaluate("!document.getElementById('dev')"), 'pilot build must not contain the developer panel'
+    pg.keyboard.press('F9'); assert pg.evaluate("!document.getElementById('dev')")
+    # jump to the end state: real session events + the real end screen
+    pg.evaluate("(evs) => { S9.EventLog.events = evs; S9.State.s.ui.ended = true; S9.Screens.ended(); }", ornek['log']['events'])
+    pg.wait_for_selector('#pilot-kayit'); pg.screenshot(path=str(OUT / '1_bitis_kayit.png'))
+    pg.click('#end-close'); assert 'Önce' in pg.inner_text('#pilot-durum'), 'close before saving must be blocked'
+    pg.fill('#pilot-etiket', 'Deneme Arkadaş'); pg.fill('#pilot-q0', 'Alarm sahnesinde takıldım')
+    with pg.expect_download() as d: pg.click('#pilot-indir')   # opened locally the file download works too
+    dosya = OUT / d.value.suggested_filename; d.value.save_as(str(dosya))
+    assert 'Deneme_Arkadaş' in dosya.name, dosya.name
+    pg.wait_for_function("document.getElementById('pilot-kod') && document.getElementById('pilot-kod').value.startsWith('S9K')")
+    kod = pg.input_value('#pilot-kod'); assert len(kod) < 20000, len(kod)
+    pg.screenshot(path=str(OUT / '1b_kod.png'))
+    j = json.loads(dosya.read_text(encoding='utf-8'))
+    assert len(j['log']['events']) == len(ornek['log']['events']) and j['etiket'] == 'Deneme Arkadaş' and 'Alarm sahnesinde takıldım' in json.dumps(j['geri'], ensure_ascii=False)
+    s = json.dumps(j, ensure_ascii=False).casefold()
+    assert 'evidence' not in s and 'kanıt' not in s, 'session file must not carry scores'
+    pg.click('#end-close'); assert pg.evaluate("document.querySelector('#endcard .t-card').textContent.includes('Pencereyi kapatabilirsin')")
+    # HR page reads the file
+    hr = ctx.new_page(); hr.on('pageerror', lambda e: errs.append(str(e)))
+    hr.goto((root / 'cikti' / 'ik_rapor.html').as_uri())
+    hr.set_input_files('#dosya', [str(dosya), str(root / 'tests' / 'ornek_oturum' / 'ornek_durust.json')])
+    hr.wait_for_selector('tr.sec'); assert hr.locator('tr.sec').count() == 2
+    hr.fill('#kod', kod); hr.click('#kodEkle'); hr.wait_for_function("document.querySelectorAll('tr.sec').length === 3")
+    assert hr.inner_text('#kodHata') == '', 'pasted code decodes'
+    hr.fill('#kod', 'bozuk'); hr.click('#kodEkle'); assert 'Kod' in hr.inner_text('#kodHata')
+    hr.click('tr.sec >> nth=0'); assert 'Alarm sahnesinde takıldım' in hr.inner_text('#detay'), 'feedback shown in detail'
+    hr.screenshot(path=str(OUT / '2_ik_raporu.png'), full_page=True)
+    with hr.expect_download() as c: hr.click('#csv')
+    assert 'Deneme Arkadaş' in pathlib.Path(c.value.path()).read_text(encoding='utf-8-sig')
+    b.close()
+assert not errs, errs
+print('✓ pilot: no scoring in build, save step blocks early close, file has no scores, HR page loads 2 files + feedback + CSV')

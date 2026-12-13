@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>SİNYAL 09 · İK sonuç raporu</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  body{font:15px/1.5 system-ui,'Segoe UI',sans-serif;margin:0;background:#f4f5f7;color:#1c2330}
+  header{background:#1c2330;color:#eef3f8;padding:14px 22px}
+  header h1{margin:0;font-size:18px} header p{margin:4px 0 0;font-size:13px;opacity:.8}
+  main{max-width:1000px;margin:0 auto;padding:18px 22px 60px}
+  .kutu{background:#fff;border:1px solid #d9dde4;border-radius:8px;padding:14px 16px;margin:14px 0}
+  #birak{border:2px dashed #8a93a5;text-align:center;padding:26px;cursor:pointer}
+  #birak.uzerinde{background:#e8f0ff;border-color:#3b6fd4}
+  table{border-collapse:collapse;width:100%;font-size:14px} th,td{padding:6px 8px;border-bottom:1px solid #e3e6eb;text-align:left;vertical-align:top}
+  th{font-weight:600;background:#f0f2f6} tr.sec{cursor:pointer} tr.sec:hover{background:#f6f8fc} tr.act{background:#eaf1ff}
+  .poz{color:#17733c;font-weight:600}.neg{color:#b3261e;font-weight:600}.bel{color:#6b7280}
+  .yet{font-size:12px;border-radius:10px;padding:1px 8px;background:#e1f3e7;color:#17733c}.az{font-size:12px;border-radius:10px;padding:1px 8px;background:#fdeed2;color:#8a5a00}
+  .uyari{background:#fff6e0;border-left:4px solid #e0a100;padding:6px 10px;margin:6px 0;font-size:14px}
+  h2{font-size:17px;margin:0 0 8px} h3{font-size:15px;margin:16px 0 6px} small,.muted{color:#6b7280}
+  .not{font-size:13px;color:#4a5262} button{font:inherit;padding:6px 12px;border-radius:6px;border:1px solid #8a93a5;background:#fff;cursor:pointer}
+  .ev td:first-child{white-space:nowrap;color:#6b7280;width:60px}
+  @media print{header,#birak,#araclar{display:none} body{background:#fff}}
+</style></head>
+<body>
+<header><h1>SİNYAL 09 · İK sonuç raporu</h1>
+<p>Yalnızca İK içi kullanım. Adaya gösterilmez ve tek başına karar vermez; mülakatı destekler. Puanlar yer tutucu ağırlıklarla hesaplanır (uzman paneli belirleyecek).</p></header>
+<main>
+  <div class="kutu" id="birak">Oturum dosyalarını (.json) buraya bırak ya da tıkla ve seç. Birden çok dosya seçebilirsin.<input id="dosya" type="file" accept=".json,application/json" multiple hidden></div>
+  <div class="kutu"><b>Ya da oyuncunun gönderdiği kodu yapıştır</b> <small>(S9K1:… ile başlar; birden çok kod peş peşe eklenebilir)</small><br>
+  <textarea id="kod" rows="3" style="width:100%;margin:6px 0" placeholder="S9K1:H4sI…"></textarea><button id="kodEkle">Raporu göster</button> <span id="kodHata" class="neg"></span></div>
+  <div id="araclar" class="kutu" hidden><button id="csv">Karşılaştırmayı CSV olarak kopyala / indir</button> <span class="muted" id="sayac"></span></div>
+  <div id="liste"></div>
+  <div id="detay"></div>
+</main>
+<script>/*MODULLER*/</script>
+<script>
+(function () {
+  'use strict';
+  const R = []; const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const sinif = (o) => o.yok ? 'bel' : o.score > 0 ? 'poz' : o.score < 0 ? 'neg' : 'bel';
+  const bir = (o) => '<span class="' + sinif(o) + '">' + (o.yok ? '—' : (o.score > 0 ? '+' : '') + o.score) + '</span> <small>' + esc(o.yon) + '</small> ' + (o.yok ? '' : '<span class="' + (o.enough ? 'yet' : 'az') + '">' + (o.enough ? 'kanıt yeterli' : 'kanıt sınırlı') + '</span>');
+
+  function listele() {
+    $('araclar').hidden = !R.length; $('sayac').textContent = R.length + ' oturum';
+    let h = '<div class="kutu"><h2>Karşılaştırma</h2><table><tr><th>Etiket</th><th>Süre</th><th>Durum</th>' + S9.Rapor.SIRA.map((t) => '<th>' + esc(t) + '</th>').join('') + '</tr>';
+    R.forEach((r, i) => { h += '<tr class="sec" data-i="' + i + '"><td>' + esc(r.etiket || r.id || '(adsız)') + '</td><td>' + r.sureDk + ' dk</td><td>' + (r.bitti ? 'bitti' : '<span class="neg">yarım</span>') + (r.uyari.length > (r.bitti ? 0 : 1) ? ' ⚠' : '') + '</td>' + r.ozellikler.map((o) => '<td>' + bir(o) + '</td>').join('') + '</tr>'; });
+    $('liste').innerHTML = h + '</table><p class="not">Satıra tıkla: ayrıntı ve kanıt listesi. Pilotta aynı kişiyi iki kez oynatırsan iki satır olur; etiketle ayırt et.</p></div>';
+    for (const tr of document.querySelectorAll('tr.sec')) tr.onclick = () => ayrinti(+tr.dataset.i);
+    if (R.length) ayrinti(R.length - 1);
+  }
+
+  function ayrinti(i) {
+    const r = R[i]; for (const tr of document.querySelectorAll('tr.sec')) tr.classList.toggle('act', +tr.dataset.i === i);
+    let h = '<div class="kutu"><h2>' + esc(r.etiket || r.id || '(adsız)') + ' <small>· ' + esc(r.id || '') + ' · ' + esc(r.baslangic || '') + ' · form ' + esc(r.form || '?') + ' · ' + r.sureDk + ' dk · ' + r.olaySayisi + ' olay</small></h2>';
+    for (const u of r.uyari) h += '<div class="uyari">' + esc(u) + '</div>';
+    h += '<h3>Özellikler</h3><table><tr><th>Özellik</th><th>Ana puan</th><th>Yan</th><th>Kanıt</th><th>Sahneler</th><th>Gözlenen davranışlar</th></tr>';
+    for (const o of r.ozellikler) h += '<tr><td><b>' + esc(o.trait) + '</b></td><td>' + bir(o) + '</td><td>' + o.side + '</td><td>' + o.n + '</td><td>' + esc(o.scenes.join(', ')) + '</td><td>' + esc(o.flags.join('; ')) + '</td></tr>';
+    h += '</table>';
+    if (r.orguntu.length) h += '<h3>Örüntü</h3><ul>' + r.orguntu.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+    if (r.betimleyici.length) h += '<h3>Betimleyici notlar <small>(puana girmez)</small></h3><ul>' + r.betimleyici.map((x) => '<li>' + esc(x.trait) + ' · ' + esc(x.rule) + ' <small>' + esc(x.scene) + '</small></li>').join('') + '</ul>';
+    h += '<h3>Tüm kanıtlar</h3><table class="ev"><tr><th>Sahne</th><th>Özellik</th><th>Yön</th><th>Güç</th><th>Rol</th><th>Kural</th></tr>';
+    for (const k of r.kanit) h += '<tr><td>' + esc(k.scene) + '</td><td>' + esc(k.trait) + '</td><td>' + esc(k.dir) + '</td><td>' + esc(k.strength) + '</td><td>' + esc(k.role) + (k.guven ? ' (güven ' + esc(k.guven) + ')' : '') + '</td><td>' + esc(k.rule) + (k.flag ? ' <small>[' + esc(k.flag) + ']</small>' : '') + '</td></tr>';
+    h += '</table>';
+    if (r.geri) { h += '<h3>Oyuncunun geri bildirimi</h3><table>'; for (const [s, c] of Object.entries(r.geri)) if (c) h += '<tr><td><b>' + esc(s) + '</b></td><td>' + esc(c) + '</td></tr>'; h += '</table>'; }
+    $('detay').innerHTML = h + '</div>';
+  }
+
+  async function oku(files) {
+    for (const f of files) {
+      try { R.push(S9.Rapor.build(JSON.parse(await f.text()))); }
+      catch (e) { alert(f.name + ': okunamadı (' + e.message + ')'); }
+    }
+    listele();
+  }
+  $('kodEkle').onclick = async () => {
+    $('kodHata').textContent = '';
+    const parcalar = $('kod').value.split(/(?=S9K[01]:)/).map((x) => x.trim()).filter(Boolean);
+    if (!parcalar.length) { $('kodHata').textContent = 'Kod boş.'; return; }
+    try { for (const p of parcalar) R.push(S9.Rapor.build(await S9.Rapor.decode(p))); $('kod').value = ''; listele(); }
+    catch (e) { $('kodHata').textContent = 'Kod okunamadı: ' + e.message; }
+  };
+  const b = $('birak'), inp = $('dosya');
+  b.onclick = () => inp.click(); inp.onchange = () => oku(inp.files);
+  b.ondragover = (e) => { e.preventDefault(); b.classList.add('uzerinde'); };
+  b.ondragleave = () => b.classList.remove('uzerinde');
+  b.ondrop = (e) => { e.preventDefault(); b.classList.remove('uzerinde'); oku(e.dataTransfer.files); };
+  $('csv').onclick = async () => {
+    const csv = S9.Rapor.csv(R);
+    let k = $('csvKutu'); if (!k) { k = document.createElement('textarea'); k.id = 'csvKutu'; k.readOnly = true; k.rows = 5; k.style.cssText = 'width:100%;margin-top:8px'; $('araclar').append(k); }
+    k.value = csv; k.select();   // inside the claude.ai viewer downloads are blocked: the CSV is copied (or shown to copy by hand)
+    try { await navigator.clipboard.writeText(csv); $('sayac').textContent = R.length + ' oturum · CSV panoya kopyalandı (Excel/Sheets\'e yapıştır)'; } catch (e) { $('sayac').textContent = R.length + ' oturum · CSV aşağıda, elle kopyala'; }
+    try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })); a.download = 'sinyal09_pilot_karsilastirma.csv'; a.click(); } catch (e) { /* no download */ }
+  };
+})();
+</script>
+</body></html>

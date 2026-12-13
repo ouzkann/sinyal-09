@@ -3,7 +3,7 @@
   "private": true,
   "description": "SİNYAL 09 · staj adayı değerlendirme oyunu (tarayıcı, piksel sanat)",
   "scripts": {
-    "test": "node tests/mantik_tum_gece.js && node tests/gemini_yeniden_test.mjs",
+    "test": "node tests/mantik_tum_gece.js && node tests/gemini_yeniden_test.mjs && node tests/rapor_testi.js",
     "test:tarayici": "python tests/tarayici_tum_gece.py",
     "test:gorsel": "python tests/gorsel_regresyon.py",
     "test:erisim": "python tests/erisilebilirlik.py",
@@ -12,6 +12,9 @@
     "gom": "python tools/gorselleri_gom.py",
     "build": "python tools/build.py --kucult",
     "site": "python tools/build.py --site",
+    "pilot": "python tools/build.py --pilot",
+    "rapor": "python tools/build.py --rapor",
+    "test:rapor": "node tests/rapor_testi.js",
     "yayin": "python tools/build.py --site && npx wrangler pages deploy cikti/site --project-name sinyal-09",
     "perf": "python tools/perf_olc.py chromium firefox webkit",
     "karakter": "python tools/karakter.py",
