@@ -40,7 +40,7 @@ with sync_playwright() as p:
     b = ac(p); pg = b.new_page(viewport={'width': 1536, 'height': 864})
     pg.goto(URL); pg.wait_for_function("S9.World && S9.World.rooms.hucre && S9.World.rooms.hucre.baked && S9.View.hazir", timeout=60000)
     sonuc = [denetle(pg, 'başlık ekranı', '#title')]
-    pg.click('#btn-start')
+    pg.check('#opt-onay'); pg.click('#btn-start')
     bekle_durum(pg, "!!S9.State.s.ui.dialog"); pg.wait_for_timeout(400)
     sonuc.append(denetle(pg, 'diyalog', '#dialog'))
     # ilk seçime kadar ilerle (S0 sonunda yok; konsol paneli ve S1 seçimine gerek yok: panel yeter)

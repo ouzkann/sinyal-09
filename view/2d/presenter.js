@@ -305,6 +305,7 @@
   };
 
   V.start = function () {
+    const onay = document.getElementById('opt-onay'); if (onay && !onay.checked) return;   // consent required (start screen)
     V.settings.reduced = document.getElementById('opt-reduced').checked;
     V.settings.tts = document.getElementById('opt-tts').checked;
     V.settings.sound = document.getElementById('opt-sound').checked;

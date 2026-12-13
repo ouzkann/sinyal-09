@@ -988,8 +988,9 @@
         paras: [
           'Bu oyun staj başvuru sürecinin bir parçası. Oyun sırasında yaptığın seçimler kaydedilir.',
           'Bu kayıtlar tek başına bir kararın dayanağı olmaz; yalnızca işe alım ekibinin görüşmede sana soracağı soruları hazırlamasına yardım eder.',
-          'Verilerinin nasıl işlendiğini ve haklarını [aydınlatma metninde] bulabilirsin.',
+          'Pilot sürüm (temsili metin): kayıtlar yalnızca bu tarayıcıda tutulur, hiçbir yere gönderilmez. Gerçek uygulamada burada KVKK aydınlatma metni yer alacak.',
         ],
+        consent: 'Okudum, onaylıyorum.',   // Başla stays locked until checked (Oğuzkan 2026-12-13)
       },
       debrief: {
         // Closing card: must not reveal that choices were evaluated or what is measured (Advisor, 2026-12-13).
@@ -999,7 +1000,7 @@
         paras: [
           'Sabah oldu. Vardiya devredildi, ekip dinlenmeye çekiliyor.',
           'Bu geceyi bizimle geçirdiğin için teşekkür ederiz.',
-          'Verilerinin nasıl işlendiğini ve haklarını [aydınlatma metninde] bulabilirsin. Soruların için: [İK iletişim].',
+          'Pilot sürüm (temsili metin): kayıtların yalnızca bu tarayıcıda tutulur. Soruların için oyunu sana gönderen kişiye yazabilirsin.',
           'Lütfen oyunun içeriğini diğer adaylarla paylaşma; herkes aynı geceyi ilk kez yaşasın.',
         ],
       },

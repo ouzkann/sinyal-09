@@ -210,7 +210,10 @@
   U.intro = function () {
     const D = DATA().ui.intro; const c = document.querySelector('#title .t-opts');
     if (!D || !c || document.querySelector('#title .t-info')) return;
-    c.insertAdjacentHTML('beforebegin', '<div class="t-info">' + D.paras.map(p => '<p>' + esc(p) + '</p>').join('') + '</div>');
+    c.insertAdjacentHTML('beforebegin', '<div class="t-info">' + D.paras.map(p => '<p>' + esc(p) + '</p>').join('') +
+      (D.consent ? '<label class="t-consent"><input type="checkbox" id="opt-onay"> ' + esc(D.consent) + '</label>' : '') + '</div>');
+    const k = document.getElementById('opt-onay'), b = document.getElementById('btn-start');
+    if (k && b) { b.disabled = true; k.onchange = () => { b.disabled = !k.checked; }; }
   };
   U.ended = function () {
     const D = DATA().ui.debrief;
