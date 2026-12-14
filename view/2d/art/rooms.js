@@ -623,7 +623,7 @@
       { x: 300, y: 57, r: 160, color: '#ffbd68', int: 1.1, role: 'lamp', dim: 0.7 }, // asma lamba
       { x: 291, y: 120, r: 40, color: '#ffb35a', int: 0.6, role: 'lamp', dim: 0.5 }, // masadaki fener
       { x: 395, y: 88, r: 45, color: '#8aa0c4', int: 0.5, role: 'window', dim: 0.3 }, // lombar
-      { x: 45, y: 100, r: 70, color: '#9ccfe0', int: 0.4 }, // kapı aralığı: koridorun soğuk tavan lambası (iç mekan)
+      { x: 45, y: 100, r: 70, color: '#9ccfe0', int: 0.3 }, // kapı üstündeki soğuk lamba (iç mekan kapısı)
     ],
     emergency: [
       { x: 120, y: 28, r: 260, int: 0.4 },
