@@ -87,7 +87,7 @@
         return;
       }
       case 'travel': return V.travel(d.to);
-      case 'doorLocked': V.lockFlash = { door: d.door, at: performance.now() }; S9.audio.thunk && S9.audio.thunk(); return;
+      case 'doorLocked': V.lockFlash = { door: d.door, at: performance.now() }; S9.audio.locked && S9.audio.locked(); return;
       case 'intro': return V.intro();
       case 'exit': return V.exitDoor();
     }
@@ -475,11 +475,13 @@
         if (pe.style.top !== t) pe.style.top = t; if (pe.style.transform !== tr) pe.style.transform = tr;
       } else if (pe && (pe.style.top || pe.style.transform)) { pe.style.top = ''; pe.style.transform = ''; }
     }
-    // ses yatakları
+    // ses: oda ortamı, alarm nabzı, pompa/vana (yalnız durumu okur)
     const A = S9.audio;
-    A.setBed('hum', 0.55);
-    A.setBed('wind', R.outside ? 0.22 : 0.06);
-    A.setBed('radio', R.id === 'vardiya' ? Math.max(0, 0.05 - Math.abs(pl.x - (R.x0 + 276)) / 6000) : 0);
+    A.setRoom(R.id);
+    A.setAlarm(!!s.flags.alarmActive);
+    const sl = V.sesSon || (V.sesSon = { pump: s.world.pump, valve: s.world.valve });
+    if (s.world.pump !== sl.pump) { if (s.world.pump === 'stopped') A.pump(true); else if (s.world.pump === 'running') A.pump(false); sl.pump = s.world.pump; }
+    if (s.world.valve !== sl.valve) { if (s.world.valve === 'half' || s.world.valve === 'open') A.valve(s.world.valve); sl.valve = s.world.valve; }
     if (V.dev && V.renderDev && (W.t % 0.5 < dt)) V.renderDev();
   };
 
@@ -527,6 +529,7 @@
     if (V.focus && (V.player.sink || V.player.view === 'back')) V.focus = null;   // merdiven inerken etiket ve elmas karakterin üstünü kapatmasın
     if (V.focus) drawMarker(g, Math.round(V.focus.x - camX), V.focus.my, W.t);
     etiket(V.focus, camX);
+    S9.Mood.finish(g);   // birleştirici renk notu + yumuşak kenar kararması (Faz 3)
     g.imageSmoothingEnabled = true; g.drawImage(V.vignette.c, 0, 0); g.imageSmoothingEnabled = false;
   };
 

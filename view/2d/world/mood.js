@@ -64,6 +64,31 @@
     c.red = c.emergency * c.pulse;
   };
 
+  // ---------------------------------------------------------------- birleştirici renk notu + kenar kararması (Faz 3)
+  // Farklı kaynaklardan gelen odaları ve karakterleri tek bir "saha terminali" renk dünyasında toplar. Dünya çiziminin
+  // en sonunda (karakterler, ışıklar ve parıltıdan sonra, DOM arayüzünün altında) bir kez çalışır.
+  // Ucuz ve durağan: vinyet 128x72'lik bir kez üretilen gradyan (ölçeklenerek çizilir), tint tek fillRect.
+  // Yanıp sönme yok; "görsel efektleri azalt" açıkken M.cur geçişsiz oturduğu için renk de geçişsizdir.
+  const TINT = { night: S9.hex('#0a1628'), dawn: S9.hex('#2a1d14') };
+  let vig = null;
+  M.finish = function (g) {
+    const c = M.cur; if (!c) return;
+    const k = c.dawnK || 0;                              // 0 gece → 1 şafak
+    const a = S9.lerp(c.emergency > 0.5 ? 0.04 : 0.055, 0.05, k);   // %4–7 arası, şafakta %5
+    const kq = Math.round(k * 100);   // renk dizgisi yalnız değişince yeniden kurulur (kare başına çöp üretme)
+    if (kq !== M._tintK) { M._tintK = kq; const col = TINT.night.map((v, i) => Math.round(S9.lerp(v, TINT.dawn[i], kq / 100))); M._tint = 'rgb(' + col[0] + ',' + col[1] + ',' + col[2] + ')'; }
+    if (!vig) {
+      vig = S9.canvas(128, 72);
+      const v = vig.ctx, gr = v.createRadialGradient(64, 36, 22, 64, 36, 78);
+      gr.addColorStop(0, 'rgba(5,7,11,0)'); gr.addColorStop(0.55, 'rgba(5,7,11,0.10)'); gr.addColorStop(1, 'rgba(5,7,11,0.42)');
+      v.fillStyle = gr; v.fillRect(0, 0, 128, 72);
+    }
+    g.save();
+    g.globalAlpha = a; g.fillStyle = M._tint; g.fillRect(0, 0, S9.W, S9.H);
+    g.globalAlpha = 1; g.imageSmoothingEnabled = true; g.drawImage(vig.c, 0, 0, S9.W, S9.H);
+    g.restore();
+  };
+
   // dinamik ışık rolleri için çarpan
   M.k = function (role) {
     const c = M.cur; if (!c) return 1;
