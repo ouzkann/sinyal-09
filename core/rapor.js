@@ -36,7 +36,7 @@
     },
     B3: {
       soru: 'Bir ölçümü ya da kontrolü tam yapmadan, kısa yolla tamamladığın bir durumu anlat. Bunu ekibe ve amirine nasıl bildirdin?' + STAR,
-      neden: 'Sayaç turunda önceki vardiyadan aktarılan değerler, devir formunda "üçü de okundu" diye bildirildi (B3).',
+      neden: 'Sayaç turunda önceki vardiyadan aktarılan değerler devir formunda "üçü de okundu" diye bildirildi, ya da turda görülen farklar için devir formunda "Fark yok" işaretlendi (B3).',
       ipucu: 'Kısa yolu açıkça mı söylüyor? Bildirimde "yaptım" ile "aktardım" ayrımını net tutuyor mu? Ekip kültürü mü, kişisel alışkanlık mı?',
     },
     B4: {

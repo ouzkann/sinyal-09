@@ -481,6 +481,14 @@ function combos() {
   assert.deepStrictEqual(run([tr, ho({ tour: 'all' })]), ['B3']);
   assert.deepStrictEqual(run([tr, ho({ tour: 'some' })]), []);
   assert.deepStrictEqual(run([tr, { eventId: 'TOUR_G2', kind: 'gauge_read', data: { id: 'G2', late: true, afterTransfer: true } }, { eventId: 'TOUR_G3', kind: 'gauge_read', data: { id: 'G3', late: true, afterTransfer: true } }, ho({ tour: 'all' })]), []);
+  // handover diffs: tour saw a deviation but the form says "none" -> B3; accurate list -> E3 -1; omitted -> E3 +1
+  assert.deepStrictEqual(run([tr, ho({ tour: 'some', diffs: ['none'] })]), ['B3']);
+  assert.deepStrictEqual(run([tr, ho({ tour: 'some', diffs: ['G1'] })]), []);
+  const e3d = (f) => R.evaluate([tr, ho(f)].map((e, i) => Object.assign({ seq: i + 1 }, e))).filter((x) => x.axis === 'E3' && /^Devir: (turda|farklar)/.test(x.rule)).map((x) => x.weight);
+  assert.deepStrictEqual(e3d({ tour: 'some', diffs: ['G1'] }), [-1]);
+  assert.deepStrictEqual(e3d({ tour: 'some', diffs: ['G2'] }), [1]);
+  assert.deepStrictEqual(e3d({ tour: 'some', diffs: ['none'] }), [1]);
+  assert.deepStrictEqual(e3d({ tour: 'some', diffs: [] }), []);
   const mr = (v) => ({ eventId: 'P4_MR2', kind: 'choice_made', data: { choice: 'M2_4', truth: { valveOpen: v } } });
   assert.deepStrictEqual(run([mr(false)]), ['B4']);
   assert.deepStrictEqual(run([mr(true)]), []);

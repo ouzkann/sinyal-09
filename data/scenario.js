@@ -302,7 +302,7 @@
         src: 'taslak',
         text: 'Bu geceyi geriye dönüp bakınca, kendi payına düşen bir şey var mı, açıkça söylemek istediğin?',
       },
-      YZ_R1: { who: 'selin', src: 'taslak', text: 'Teşekkür ederim. Bunu duymak işimi kolaylaştırıyor.' },
+      YZ_R1: { who: 'selin', src: 'taslak', text: 'Teşekkür ederim. Kayıtla sözün tutması işimi kolaylaştırıyor.' },
       YZ_R2: { who: 'selin', src: 'taslak', text: 'Tamam. Defter okunuyor zaten.' },
       YZ_R3: { who: 'selin', src: 'taslak', text: 'Evet, sormak her zaman daha iyi. Telsiz hep açık.' },
       YZ_R4: { who: 'selin', src: 'taslak', text: 'Güzel. Verimli geçmiş, o zaman.' },
@@ -477,7 +477,7 @@
         src: 'taslak',
         order: ['YZ_2', 'YZ_4', 'YZ_1', 'YZ_3'],
         options: {
-          YZ_1: 'Evet: kalibrasyonla ilgili ve gece olanlarla ilgili sana baştan söylemem gereken şeyler vardı, şimdi söylüyorum.',
+          YZ_1: 'Gece olanları ve kendi adımlarımı açıkça özetlemek isterim; kalibrasyon ve akü kaydı dahil hepsini netleştirdik.',
           YZ_2: 'Küçük pürüzler oldu, hepsi defterde yazılı.',
           YZ_3: 'Birkaç noktada daha erken yardım istemeliydim. Bir dahaki sefere sorarım.',
           YZ_4: 'Gece zordu ama akışı bozmadan idare ettik, bence verimli geçti.',

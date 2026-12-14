@@ -277,7 +277,8 @@
     Object.keys(sp).filter(id => id !== 'player').forEach(id => {
       const p = pos(sp[id]);
       const n = new S9.NPC(id, p.x, p.y, sp[id].floor, window.S9DATA.speakers[id]);
-      if (id === 'selin') { n.face = -1; n.restAnim = 'hold'; }
+      if (sp[id].face) n.face = sp[id].face;
+      if (id === 'selin') { n.face = sp[id].face || -1; n.restAnim = 'hold'; }
       if (sp[id].hidden) n.visible = false;
       if (sp[id].speed) n.baseSpeed = sp[id].speed;
       V.npcs.push(n);

@@ -82,8 +82,8 @@
     // floor: karakterin başladığı şerit (World: A vardiya, B hücre, C koridor, D yemek)
     spawn: {
       player: { room: V, x: 30, y: 228, floor: 'A' },
-      selin: { room: V, x: 214, y: 220, floor: 'A' },
-      burak: { room: V, x: 300, y: 218, floor: 'A' },
+      selin: { room: V, x: 214, y: 220, floor: 'A', face: -1 }, // panoya bakar
+      burak: { room: V, x: 264, y: 207, floor: 'A', face: 1 }, // telsiz masasında, rafa bakar
       elif: { room: K, x: 78, y: 200, floor: 'C', hidden: true, speed: 50 },
       hasan: { room: Y, x: 192, y: 195, floor: 'D', hidden: true, speed: 30 }, // yavaş, omuzlar düşük
     },

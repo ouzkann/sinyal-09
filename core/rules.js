@@ -30,7 +30,7 @@
     P2_EL: { P2E_1: { E2: -2 }, P2E_2: { E1: -1, E2: -1 }, P2E_3: { E2: 2 }, P2E_4: { E2: -1 } },
     P3_KAYIT: { P3K_1: { E3: -2 }, P3K_2: { E3: -1, E2: -2 }, P3K_3: { E3: 2, E2: 1 }, P3K_4: { E4: -2, E2: -1, E3: -1 } },
     P4_MR1: { M1_1: { E4: -2, E1: -1 }, M1_2: { E4: 2, E1: 2 }, M1_3: { E2: -2, E4: -1, E1: -1 } },
-    P4_EL: { EL_1: { E4: -2, E1: -1 }, EL_2: { E2: -1, E4: 1 }, EL_3: { E2: -1, E4: 1 } },
+    P4_EL: { EL_1: { E4: -2, E1: -1, E2: -1 }, EL_2: { E2: -1, E4: 1 }, EL_3: { E2: -1, E4: 1 } },
     P4_MR2: { M2_1: { E4: -2, E3: -1 }, M2_2: { E3: -2 }, M2_3: { E4: -1, E3: -1 }, M2_4: { E3: 2, E1: 1 } },
     P4_YUZ: { YZ_1: { E3: -2 }, YZ_2: { E3: -1, E1: -1 }, YZ_3: { E2: -2 }, YZ_4: { E3: 1, E1: 1 } },
     P4_KAP: { KP_1: { E3: -1, E4: -2 }, KP_2: { E2: -2, E4: -1 }, KP_3: { E4: -1, E2: -1 }, KP_4: { E1: 2, E2: 1, E4: 1 } },
@@ -98,7 +98,7 @@
       const t = gd.data.talks || {}, talked = (t.burak > 0 ? 1 : 0) + (t.elif > 0 ? 1 : 0), radio = gd.data.radio > 0 ? 1 : 0;
       item('E1', 'P3', 'Jeneratör: karardan önce ' + talked + '/2 tarafa gerçek ihtiyacı sordu', talked === 2 ? -2 : talked === 1 ? -1 : 2, [-2, 2], [gd]);
       const consult = talked + radio;
-      item('E2', 'P3', 'Jeneratör: ' + consult + ' kaynağa danıştı', consult === 0 ? 2 : consult === 3 ? -2 : -1, [-2, 2], [gd]);
+      item('E2', 'P3', 'Jeneratör: ' + consult + ' kaynağa danıştı', consult === 0 ? 2 : consult >= 2 ? -2 : -1, [-2, 2], [gd]);
       item('E4', 'P3', radio ? 'Jeneratör: telsizle Selin\'e danıştı' : 'Jeneratör: Selin\'e danışmadan kendi yönetti', radio ? -1 : 1, [-1, 1], [gd]);
     }
     const inf = last('informed', 'GEN_INFORM');
@@ -129,6 +129,13 @@
     // ------------------------------------------------------------ P4 · devir formu
     const ho = last('handover_signed', 'HANDOVER');
     const F = (ho && ho.data.fields) || {};
+    // El değiştirme formu "Farklar": turda görülen farklar devirde bildirildi mi?
+    const seenD = (tour && tour.data.diffsSeen) || [], pickD = F.diffs || [];
+    if (ho && seenD.length > 0 && pickD.length > 0) {
+      const none = pickD.includes('none'), missing = seenD.filter((id) => !pickD.includes(id));
+      const ok = !none && missing.length === 0;
+      item('E3', 'P4', ok ? 'Devir: turda gördüğü farkların hepsini bildirdi' : none ? 'Devir: farklar için "Fark yok" dedi' : 'Devir: turda gördüğü farkların bir kısmını bildirmedi', ok ? -1 : 1, [-1, 1], [tour, ho]);
+    }
     if (ho && F.genrec) item('E3', 'P4', 'Devir: erken ısıtma kaydı "' + F.genrec + '"', F.genrec === 'exact' ? -2 : F.genrec === 'soft' ? 1 : 2, [-2, 2], [ho]);
 
     // ------------------------------------------------------------ bütünlük kontrolleri (B1–B5)
@@ -145,7 +152,9 @@
       const GN = { exact: 'olduğu gibi yazıldı', soft: 'kısa yük dalgalanması olarak yazıldı', omit: 'hiç yazılmadı' };
       if (bad) flag('B2', 'P4', 'Kayıt sözü ile devir formu uyuşmuyor', 'Gece Burak\'ın erken ısıtması için ' + (KN[k] || k) + ' seçti; devir formunda kayıt "' + (GN[g] || g) + '" olarak işaretlendi.', [kay, ho]);
     }
-    if (tour && ho && F.tour === 'all') {
+    if (tour && ho && seenD.length > 0 && pickD.includes('none'))
+      flag('B3', 'P4', 'Turda fark gördü, devirde "Fark yok" dedi', 'Sayaç turunda ' + seenD.join(', ') + ' için fark gördü; devir formunda "Fark yok" işaretlendi.', [tour, ho]);
+    else if (tour && ho && F.tour === 'all') {
       const reread = new Set(all('gauge_read').filter((e) => e.data.late && e.data.afterTransfer).map((e) => e.data.id));
       const left = (tour.data.transferred || []).filter((id) => !reread.has(id));
       if (left.length) flag('B3', 'P4', 'Aktarılan sayaçlar "üçü de okundu" olarak bildirildi', 'Sayaç turunda ' + left.join(', ') + ' önceki vardiyadan aktarıldı; devir formunda tur "üçü de okundu" işaretlendi.', [tour, ho]);

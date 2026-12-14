@@ -184,6 +184,16 @@
       }
       S9.Depth.drawFloorLines(g, L, camX);
       S9.Depth.drawUnderframe(g, L, camX);
+      // Yemek odasında alt çelik kafes sıcak tonla yumuşatılır (ahşap oda, soğuk çelik bastırılır). Yalnız görüntü.
+      const Y = this.rooms.yemek;
+      if (Y && L.includes(Y)) {
+        const yx = Y.x0 - camX;
+        if (yx < S9.W && yx + Y.w > 0) {
+          g.save(); g.globalAlpha = 0.4; g.fillStyle = '#4a2f1c';
+          g.beginPath(); g.rect(Math.max(0, yx), 248, Math.min(S9.W, yx + Y.w) - Math.max(0, yx), 44); g.clip();
+          g.fillRect(0, 248, S9.W, 44); g.restore();
+        }
+      }
     },
 
     // Ön plan: kameraya en yakın tavan boruları ve sarkan kablolar. Kamera kayınca arka plandan 1,35 kat hızlı kayar
@@ -193,6 +203,7 @@
       const ROWS = ['#101822', '#2a3a4b', '#1a2634', '#121b27', '#0c131c', '#070b11', '#04070b']; // boru: üstte ışık, altta gölge
       g.save();
       for (const R of this.list[this.strip]) {
+        if (R === this.rooms.yemek) continue; // sıcak ahşap tavan: endüstriyel boru ve kablo çizilmez
         const ox = R.x0 - camX;
         if (ox > S9.W || ox + R.w < 0) continue;
         const sh = Math.round(ox * (1 + K)), lo = this.list[this.strip].length === 1 ? 0 : Math.max(0, ox), hi = this.list[this.strip].length === 1 ? S9.W : Math.min(S9.W, ox + R.w);
