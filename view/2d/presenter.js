@@ -68,6 +68,16 @@
           const R = S9.World.roomAt(V.player.x, V.player.strip);
           if (R.id === 'yemek') p.x = Math.min(R.x0 + R.w - 20, Math.max(R.x0 + 20, V.player.x + Math.sign(d.target.offset || 1) * 46));
         }
+        // yalnız görüntü: oyuncunun yanına gelen NPC üst üste binmez; en az 48 birim yan durur, orada başka biri varsa öbür yana geçer
+        if (a !== V.player && d.target && d.target.actor === 'player') {
+          const R = S9.World.roomAt(V.player.x, V.player.strip), side0 = Math.sign(d.target.offset || 1) || 1;
+          const others = V.npcs.filter(n => n !== a && n.visible && n.strip === V.player.strip);
+          const free = (x) => others.every(n => Math.abs(n.x - x) > 40);
+          const clampX = (x) => Math.min(R.x0 + R.w - 24, Math.max(R.x0 + 24, x));
+          let x = clampX(V.player.x + side0 * Math.max(48, Math.abs(d.target.offset || 0)));
+          if (!free(x)) { const x2 = clampX(V.player.x - side0 * 48); if (free(x2)) x = x2; else { const xs = [72, 96, 120].flatMap(m => [side0 * m, -side0 * m]).map(m => clampX(V.player.x + m)); x = xs.find(free) ?? x; } }
+          p.x = x;
+        }
         if (a === V.player) return V.player.walkTo(p.x, p.y, Math.sign(p.x - V.player.x) || 1);
         a.talking = false;
         // başka şeritteki hedefe önce kapılardan geçerek varır
@@ -76,6 +86,8 @@
         if (d.via && a.strip === S9.World.strip && Math.abs(a.x - p.x) > 320) { const v = V.anchorPos(d.via); a.x = v.x; a.y = v.y; }
         const base = a.baseSpeed || 44;
         a.speed = d.fast ? base * 1.6 : Math.max(base, a.baseSpeed ? base : 58);
+        // oyuncunun yanına gelen NPC bekletmez: en az 56 birim/sn (yavaş karakterin duruşu yürüyüş hızıyla değil, bekleyişle bozulmasın)
+        if (d.target && d.target.actor === 'player') a.speed = Math.max(a.speed, d.fast ? 100 : 56);
         if (d.target === 'koridor.stairs') {
           // merdivenin ağzına yürür, oyuncu aynı şeritteyse inişi görünür
           await a.goTo(p.x, room('koridor').stairs.entry[1], Math.sign(p.x - a.x) || 1);

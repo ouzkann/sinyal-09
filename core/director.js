@@ -601,9 +601,9 @@
     await D.sayAll([DATA.choices[qid].replies[k], 'S1_SEL_LEAVE']);
     await Stage.direct({ type: 'release', actor: 'selin' });
     setFlag('skDone', true);
-    await Stage.direct({ type: 'goto', actor: 'selin', target: 'vardiya.entry' });
-    Stage.direct({ type: 'hide', actor: 'selin' });
-    await Core.wait(1500);
+    // pacing: Selin leaves on her own; the next act starts after a short beat instead of waiting for her to reach the door
+    Stage.direct({ type: 'goto', actor: 'selin', target: 'vardiya.entry' }).then(() => Stage.direct({ type: 'hide', actor: 'selin' }));
+    await Core.wait(1200);
     await S.ara();
   };
 
@@ -638,8 +638,8 @@
     await D.sayAll([DATA.choices.ARA_YAN.replies[y]]);
     await Stage.direct({ type: 'release', actor: 'hasan' });
     world('cups', 'placed');
-    await Stage.direct({ type: 'goto', actor: 'hasan', target: 'koridor.stairs' });
-    Stage.direct({ type: 'hide', actor: 'hasan' });
+    // pacing: Hasan walks out while Elif already comes in; the player never watches a long slow walk
+    Stage.direct({ type: 'goto', actor: 'hasan', target: 'koridor.stairs', fast: true }).then(() => Stage.direct({ type: 'hide', actor: 'hasan' }));
     // Elif sits at the table with her cold-chain tablet and asks for a short label check
     Stage.direct({ type: 'place', actor: 'elif', target: 'yemek.counter' });
     await Stage.direct({ type: 'goto', actor: 'elif', target: { actor: 'player', offset: 30 } });
@@ -686,12 +686,11 @@
     // karartmada oyuncu vardiyaya, Burak telsiz masasına alınır
     await D.timeskip('P3', null, {
       place: { room: 'vardiya', x: 228 },   // iki NPC oyuncunun sağında, ikisi de görünür
-      npcs: [{ actor: 'burak', target: 'vardiya.radio' }],
+      // pacing: Elif is already waiting at her spot after the cut, no 4 s walk across the room
+      npcs: [{ actor: 'burak', target: 'vardiya.radio' }, { actor: 'elif', target: 'vardiya.elifSpot' }],
     });
     Stage.direct({ type: 'routine', actor: 'burak', name: 'vardiya.radio' });
     world('generator', 'bekliyor');
-    Stage.direct({ type: 'place', actor: 'elif', target: 'koridor.cold' });
-    await Stage.direct({ type: 'goto', actor: 'elif', target: 'vardiya.elifSpot', fast: true });
     await Stage.direct({ type: 'engage', actor: 'elif' });
     await Stage.direct({ type: 'engage', actor: 'burak' });
     await D.sayAll(DATA.sequences.s2Open);
@@ -1310,10 +1309,10 @@
     State.set('clock', Math.max(State.s.clock, clockMin(DATA.handover.closeClock)));
     Stage.direct({ type: 'place', actor: 'selin', target: 'vardiya.entry' });
     Stage.direct({ type: 'routine', actor: 'selin', name: 'none' });
-    await Stage.direct({ type: 'goto', actor: 'selin', target: 'vardiya.chair' });
+    await Stage.direct({ type: 'goto', actor: 'selin', target: 'vardiya.chair', fast: true });   // pacing: brisk walk, shorter beat
     world('jacket', true);
     await Stage.direct({ type: 'pose', actor: 'selin', pose: 'work' }); // tablete bakar
-    await Core.wait(1600);
+    await Core.wait(700);
     await Stage.direct({ type: 'goto', actor: 'selin', target: { actor: 'player', offset: 34 } });
     await Stage.direct({ type: 'engage', actor: 'selin' });
     await D.say('S5_SEL_1');

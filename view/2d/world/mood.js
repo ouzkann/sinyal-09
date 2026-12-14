@@ -109,7 +109,7 @@
     const b = buf.ctx, base = R.ambient ? S9.hex(R.ambient) : BASE;
     let ratio = c.amb.map((v, i) => S9.clamp(v / base[i], 0, 1));
     // alarm: oda okunur kalır (soğuk, kısık endüstriyel ışık); kırmızı yalnız hafif bir ton kayması, asıl kırmızı acil lamba havuzlarından gelir.
-    if (c.red > 0.004) ratio = ratio.map((v, i) => S9.clamp(v + [0.20, -0.07, -0.07][i] * c.red, 0, 1));
+    if (c.red > 0.004) ratio = ratio.map((v, i) => S9.clamp(v + [0.15, -0.05, -0.05][i] * c.red, 0, 1));
     if (ratio.every(v => v > 0.995) && c.lamp > 0.995 && c.alcove > 0.995 && c.wInt > 0.595) return;
     b.globalCompositeOperation = 'source-over';
     b.fillStyle = S9.rgb(ratio.map(v => v * 255)); b.fillRect(0, 0, S9.W, S9.H);
@@ -163,7 +163,7 @@
     }
     // kırmızı acil ışık: yalnızca odaya vurur (arayüz DOM'da, etkilenmez)
     if (c.red > 0.004) {
-      for (const E of R.emergency || []) radial(g, R.x0 + E.x - camX, E.y, (E.r || 260) * 0.5, [214, 58, 52], c.red * (E.int || 0.42) * 0.9);   // lamba çevresinde kırmızı havuz, oda geneli değil
+      for (const E of R.emergency || []) radial(g, R.x0 + E.x - camX, E.y, (E.r || 260) * 0.5, [214, 58, 52], c.red * (E.int || 0.42) * 0.6);   // lamba çevresinde kırmızı havuz, oda geneli değil
     }
     // ekranlar: ana ışık yokken ekranlar ve hücre camı ana kaynak olur
     const dark = 1 - Math.min(1, c.lamp);
