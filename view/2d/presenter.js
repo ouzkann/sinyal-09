@@ -45,7 +45,22 @@
     if (d.actor && !a) return;   // aktör şimdilik sahnede yok (odası kaldırıldı)
     switch (d.type) {
       case 'routine': a.setRoutine(routineTasks(d.name, a)); a.visible = true; return;
-      case 'place': { const p = V.resolve(d.target); a.strip = p.floor; a.x = p.x; a.y = p.y; a.visible = true; a.resetView(); return; }
+      case 'place': {
+        const p = V.resolve(d.target);
+        // oyuncunun gözü önünde sahneye girecek NPC ışınlanmaz: odanın kapısından girip yürür (karanlıkta ve gizli doğuş noktalarında eski davranış)
+        if (a !== V.player && !a.visible && !V.dark && d.target !== 'koridor.cold' && p.floor === S9.World.strip) {
+          const dr = V.nearestDoor(S9.World.roomAt(p.x, p.floor).id, p.x);
+          if (dr && Math.abs(dr.pos.x - p.x) > 50) {
+            a._hideTok = (a._hideTok || 0) + 1;
+            a.strip = p.floor; a.x = dr.pos.x; a.y = dr.pos.y - 3; a.visible = true; a.resetView();
+            if (dr.door) { V.animDoor(dr.door, 1, 600); setTimeout(() => V.animDoor(dr.door, 0, 600), 1100); }
+            a.goTo(p.x, p.y, Math.sign(p.x - a.x) || 1);
+            return;
+          }
+        }
+        a._hideTok = (a._hideTok || 0) + 1;
+        a.strip = p.floor; a.x = p.x; a.y = p.y; a.visible = true; a.resetView(); return;
+      }
       case 'goto': {
         const p = V.resolve(d.target);
         // yalnız görüntü: yemek odasında Hasan oyuncunun dibine girip üst üste binmesin (mantıktaki hedef aynı)
@@ -76,7 +91,20 @@
         if (a === V.player) { a.poseT = 0.6; return; }
         a.engage(); a.restAnim = d.pose; if (a !== V.player) a.face = V.player.x > a.x ? 1 : -1; return;
       case 'speaking': if (a) a.speaking = d.on; return;
-      case 'hide': a.visible = false; a.resetView(); return;
+      case 'hide': {
+        // oyuncunun gözü önündeki NPC kaybolmaz: en yakın kapıdan çıkıp gider (merdivende batmış, karanlıkta veya sahne dışındaysa anında)
+        const here = a !== V.player && a.visible && a.strip === S9.World.strip && !V.dark && !(a.sink > 0);
+        const dr = here ? V.nearestDoor(S9.World.roomAt(a.x, a.strip).id, a.x) : null;
+        if (!dr || Math.abs(dr.pos.x - a.x) < 24) { a._hideTok = (a._hideTok || 0) + 1; a.visible = false; a.resetView(); return; }
+        const tok = a._hideTok = (a._hideTok || 0) + 1;
+        a.talking = false;
+        if (dr.door) V.animDoor(dr.door, 1, 600);
+        a.goTo(dr.pos.x, dr.pos.y - 3, Math.sign(dr.pos.x - a.x) || -1).then(() => {
+          if (dr.door) V.animDoor(dr.door, 0, 600);
+          if (a._hideTok === tok) { a.visible = false; a.resetView(); }
+        });
+        return;
+      }
       case 'timeskip': return V.timeskip(d);
       case 'placePlayer': {
         S9.World.goRoom(d.room);
@@ -102,6 +130,7 @@
     const quick = V.settings.reduced;
     el.style.transitionDuration = quick ? '.4s' : '1s';
     el.classList.remove('hidden'); void el.offsetWidth; el.classList.add('on');
+    V.dark = true;   // karartmada yerleştirme/gizleme anidir (oyuncu görmez)
     await sleep(quick ? 400 : 1000);
     V.moodOverride = d.mood;
     // karanlıkta yer değiştirme: oyuncu ve NPC'ler yeni yerlerine konur
@@ -112,7 +141,7 @@
     el.classList.remove('on');
     await sleep(quick ? 400 : 300);
     el.classList.add('hidden');
-    V.moodOverride = null;
+    V.moodOverride = null; V.dark = false;
   };
   const ease = (k) => k * k * (3 - 2 * k);
   // kapı kanadını ms içinde to açıklığına getirir (açılırken kapı sesi, kapanınca tok ses)
@@ -141,6 +170,16 @@
   };
   const roomOfStrip = (strip) => S9.World.list[strip][0].id;
 
+  // odanın, x'e en yakın kapı çapası (merdiven hariç: oraya yürünmez, batılır)
+  V.nearestDoor = function (roomId, x) {
+    const G = LAY().graph[roomId] || {}; let best = null;
+    for (const n in G) {
+      if (G[n] === 'koridor.stairs') continue;
+      const pos = V.anchorPos(G[n]); if (!best || Math.abs(pos.x - x) < Math.abs(best.pos.x - x)) best = { pos, door: doorOf(G[n]) };
+    }
+    return best;
+  };
+
   // oda grafiğinde (layout.js graph) en kısa yol: geçilecek odalar sırayla
   V.path = function (from, to) {
     const G = LAY().graph, prev = { [from]: null }, q = [from];
@@ -159,12 +198,24 @@
     for (const next of V.path(cur, roomOfStrip(strip))) {
       const outA = G[cur][next], inA = G[next][cur], pOut = V.anchorPos(outA), pIn = V.anchorPos(inA), dOut = doorOf(outA), dIn = doorOf(inA);
       if (a.visible && a.strip === S9.World.strip) {
-        if (dOut) V.animDoor(dOut, 1, 600);
-        await a.goTo(pOut.x, pOut.y - 3, Math.sign(pOut.x - a.x) || -1);
-        if (dOut) V.animDoor(dOut, 0, 600);
+        if (outA === 'koridor.stairs') {
+          // merdivenden inen: ağzına yürür, sırtı dönük basamaklara batar (oyuncuyla aynı iniş), sonra hücre kapısından girer
+          await a.goTo(pOut.x, room('koridor').stairs.entry[1], Math.sign(pOut.x - a.x) || 1);
+          await stairWalk(a, true);
+        } else {
+          if (dOut) V.animDoor(dOut, 1, 600);
+          await a.goTo(pOut.x, pOut.y - 3, Math.sign(pOut.x - a.x) || -1);
+          if (dOut) V.animDoor(dOut, 0, 600);
+        }
       }
-      a.strip = room(next).strip; a.x = pIn.x; a.y = pIn.y - 3; a.visible = true; a.resetView();
-      if (dIn && a.strip === S9.World.strip) { await V.animDoor(dIn, 1, 600); setTimeout(() => V.animDoor(dIn, 0, 600), 1100); }
+      a.strip = room(next).strip; a.visible = true;
+      if (inA === 'koridor.stairs' && a.strip === S9.World.strip) {
+        // merdivenden çıkan: basamaklardan önden görünerek yükselir (oyuncunun çıkışıyla aynı betik), ışınlanma yok
+        await stairWalk(a, false);
+      } else {
+        a.x = pIn.x; a.y = pIn.y - 3; a.resetView();
+        if (dIn && a.strip === S9.World.strip) { await V.animDoor(dIn, 1, 600); setTimeout(() => V.animDoor(dIn, 0, 600), 1100); }
+      }
       cur = next;
     }
   };

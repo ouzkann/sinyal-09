@@ -623,17 +623,14 @@
       { x: 300, y: 57, r: 160, color: '#ffbd68', int: 1.1, role: 'lamp', dim: 0.7 }, // asma lamba
       { x: 291, y: 120, r: 40, color: '#ffb35a', int: 0.6, role: 'lamp', dim: 0.5 }, // masadaki fener
       { x: 395, y: 88, r: 45, color: '#8aa0c4', int: 0.5, role: 'window', dim: 0.3 }, // lombar
-      { x: 45, y: 100, r: 70, color: '#8aa0c4', int: 0.5 }, // kapı penceresi
+      { x: 45, y: 100, r: 70, color: '#9ccfe0', int: 0.4 }, // kapı aralığı: koridorun soğuk tavan lambası (iç mekan)
     ],
     emergency: [
       { x: 120, y: 28, r: 260, int: 0.4 },
       { x: 400, y: 28, r: 260, int: 0.4 },
     ],
-    // pencereler: lombar (yuvarlak) ve kapının camı; kar yalnızca cam içinde yağar
-    glass: [
-      { x: 369, y: 60, w: 51, h: 52, circle: true, dens: 0.55 },
-      { x: 28, y: 66, w: 36, h: 72, thr: 70, dens: 0.4 },
-    ],
+    // pencereler: yalnız lombar (yuvarlak); kar yalnızca cam içinde yağar. Kapı aralığı koridoru gösterir (içeriden girilir), kar yok.
+    glass: [{ x: 369, y: 60, w: 51, h: 52, circle: true, dens: 0.55 }],
     dyn(g, t, ox, st) {
       S9.Life.snow(g, this, t, ox, st);
       S9.Life.blinkDim(g, ox, 512, S9.Mood.k('lamp') > 0.3 ? S9.Life.blink(t, 4, 15, st) : 1, 0.22);

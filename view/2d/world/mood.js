@@ -16,7 +16,7 @@
     GECE:        { ambient: '#7c88a2', window: '#8aa0c4', wInt: 0.60, lamp: 1.00, alcove: 1.00, screens: 1.00, snow: 1.0, dust: 1, cell3: 0.25, emergency: 0, flicker: true },
     GECE_JEN:    { ambient: '#7c88a2', window: '#7a8fb6', wInt: 0.55, lamp: 1.00, alcove: 1.00, screens: 1.00, snow: 0.8, dust: 1, cell3: 0.35, emergency: 0, flicker: true },
     GECE_GEC:    { ambient: '#5e6880', window: '#5d6f92', wInt: 0.45, lamp: 0.75, alcove: 0.85, screens: 1.00, snow: 0.5, dust: 0.5, cell3: 0.50, emergency: 0, flicker: true },
-    ALARM:       { ambient: '#2a1416', window: '#3e4a66', wInt: 0.30, lamp: 0.00, alcove: 0.00, screens: 1.10, snow: 0.0, dust: 0, cell3: 0.80, cellInt: 0.2, emergency: 1, flicker: false, fast: true },
+    ALARM:       { ambient: '#464e66', window: '#3e4a66', wInt: 0.30, lamp: 0.00, alcove: 0.00, screens: 1.10, snow: 0.0, dust: 0, cell3: 0.80, cellInt: 0.2, emergency: 1, flicker: false, fast: true },
     ALARM_SONRA: { ambient: '#4e5670', window: '#3e4a66', wInt: 0.35, lamp: 0.85, alcove: 0.85, screens: 1.00, snow: 0.0, dust: 0, cell3: 0.50, emergency: 0, flicker: false },
     SAFAK:       { ambient: '#8a8290', window: '#e8c7a0', wInt: 0.80, lamp: 0.60, alcove: 0.40, screens: 0.80, snow: 0.0, dust: 0, cell3: 0.50, emergency: 0, flicker: false, dawn: true },
   };
@@ -59,8 +59,9 @@
     c.amb = c.amb.map((v, i) => S9.lerp(v, T.amb[i], a));
     c.win = c.win.map((v, i) => S9.lerp(v, T.win[i], a));
     c.flicker = T.flicker; c.dawn = T.dawn;
-    // kırmızı nabız: k(t) = 0,10 + 0,75 · (0,5 − 0,5·cos(2πt/6)); azaltılmışta sabit 0,45
-    c.pulse = reduced ? 0.45 : 0.10 + 0.75 * (0.5 - 0.5 * Math.cos(2 * Math.PI * M.t / 6));
+    // kırmızı nabız (yalnız acil lamba havuzları ve hafif ton): k(t) = 0,35 + 0,55 · (0,5 − 0,5·cos(2πt/6)); 6 sn'de bir yumuşak soluma
+    // (WCAG 2.3.1: saniyede 3 yanıp sönmenin çok altında). Azaltılmışta sabit 0,5, hiç nabız yok.
+    c.pulse = reduced ? 0.5 : 0.35 + 0.55 * (0.5 - 0.5 * Math.cos(2 * Math.PI * M.t / 6));
     c.red = c.emergency * c.pulse;
   };
 
@@ -107,8 +108,8 @@
     if (!buf) buf = S9.canvas(S9.W, S9.H);
     const b = buf.ctx, base = R.ambient ? S9.hex(R.ambient) : BASE;
     let ratio = c.amb.map((v, i) => S9.clamp(v / base[i], 0, 1));
-    // kırmızı nabız çarpım tonu olarak: doku korunur, oda sisle kaplanmaz. Tepede kırmızı aydınlık, dipte neredeyse karanlık.
-    if (c.red > 0.004) ratio = ratio.map((v, i) => S9.clamp(v + [0.78, 0.16, 0.15][i] * c.red, 0, 1));
+    // alarm: oda okunur kalır (soğuk, kısık endüstriyel ışık); kırmızı yalnız hafif bir ton kayması, asıl kırmızı acil lamba havuzlarından gelir.
+    if (c.red > 0.004) ratio = ratio.map((v, i) => S9.clamp(v + [0.20, -0.07, -0.07][i] * c.red, 0, 1));
     if (ratio.every(v => v > 0.995) && c.lamp > 0.995 && c.alcove > 0.995 && c.wInt > 0.595) return;
     b.globalCompositeOperation = 'source-over';
     b.fillStyle = S9.rgb(ratio.map(v => v * 255)); b.fillRect(0, 0, S9.W, S9.H);
@@ -162,7 +163,7 @@
     }
     // kırmızı acil ışık: yalnızca odaya vurur (arayüz DOM'da, etkilenmez)
     if (c.red > 0.004) {
-      for (const E of R.emergency || []) radial(g, R.x0 + E.x - camX, E.y, (E.r || 260) * 0.35, [200, 52, 58], c.red * (E.int || 0.42) * 0.5);   // yalnız lamba çevresi
+      for (const E of R.emergency || []) radial(g, R.x0 + E.x - camX, E.y, (E.r || 260) * 0.5, [214, 58, 52], c.red * (E.int || 0.42) * 0.9);   // lamba çevresinde kırmızı havuz, oda geneli değil
     }
     // ekranlar: ana ışık yokken ekranlar ve hücre camı ana kaynak olur
     const dark = 1 - Math.min(1, c.lamp);
