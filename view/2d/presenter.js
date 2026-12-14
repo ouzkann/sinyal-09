@@ -256,11 +256,11 @@
       stairTop(a);
       await a.script(2600, (k) => {
         const k1 = Math.min(1, k / 0.7), k2 = Math.max(0, (k - 0.7) / 0.3);
-        a.anim = 'walk';
+        a.anim = 'idle'; a.climb = k * 10;   // 7 basamak / 0,7 = 10: bacak kalkışı her basamakla aynı anda; çıkış yürüyüşünde de sürer
         const e1 = basamak(k1); a.sink = 58 * (1 - e1); a.zoom = 0.84 + 0.16 * e1; a.fade = Math.max(0, 1 - k1 / 0.75);
         a.y = S.rim - 3 + 3 * ease(k1) + (S.entry[1] - S.rim + 3) * k2;
       });
-      a.resetView(); a.anim = 'idle';
+      a.climb = null; a.resetView(); a.anim = 'idle';
     }
     a.fade = 0;
   };

@@ -43,6 +43,7 @@
     this.view = 'side';
     this.zoom = 1;
     this.sink = 0;
+    this.climb = null;   // merdiven çıkışı adım evresi (basamak sayısı); null = yok
     this.fade = 0; // merdiven inişinde karanlığa karışma (0 = tam görünür, 1 = görünmez)
   };
   // Çizilecek poz: görünüme (yan/ön/arka) ve yön değişimine göre animasyon adı ve aynalama.
@@ -93,8 +94,30 @@
     g.translate(this.x - camX, this.y + (this.sink || 0));
     g.scale(s, mirror ? -s : s);
     const pz = this.poz();
-    if (pz.bob) g.translate(0, -Math.abs(Math.sin(this.t * 9)) * 1.1); // önden/arkadan yürürken adım sekmesi
-    this.spr().draw(g, pz.anim, this.t, 0, 0, pz.left, this.fps(), S9.Canli && S9.Canli.durum(this));
+    const sp = this.spr(), dur = S9.Canli && S9.Canli.durum(this);
+    if (this.climb != null && this.view === 'front') {
+      // merdiven çıkışı: önden görünümde adım adım. Her basamakta bir bacak kalkar (dizden yukarı), öbür ayak yerde kalır; gövde
+      // basamakla birlikte hafifçe yükselir. Adım ritmi inişteki 7 basamakla aynı (presenter.stairWalk: climb = basamak sayısı).
+      const u = this.climb, i = Math.floor(u), lift = Math.sin(Math.PI * (u - i)) * 4.2, HIP = -24;
+      const Lh = i % 2 === 0 ? lift : 0, Rh = i % 2 === 1 ? lift : 0;
+      // 1) gövde + yerde kalan bacak (gölge de burada)
+      g.save(); g.beginPath();
+      g.rect(-40, -90, 80, 90 + HIP);
+      if (Lh > 0) g.rect(0.4, HIP, 40, 40); else g.rect(-40, HIP, 39.6, 40);
+      if (Lh <= 0 && Rh <= 0) g.rect(-40, HIP, 80, 40);
+      g.clip(); g.translate(0, -Math.max(Lh, Rh) * 0.3);
+      sp.draw(g, pz.anim, this.t, 0, 0, pz.left, this.fps(), dur); g.restore();
+      // 2) kalkan bacak: aynı kare, kalça altından kesilip yukarı kaydırılır (gölge dışarıda)
+      if (lift > 0.05) {
+        g.save(); g.beginPath();
+        if (Lh > 0) g.rect(-40, HIP, 40.8, -HIP - 1.5); else g.rect(-0.8, HIP, 40.8, -HIP - 1.5);   // 0,8 birim bindirme: kesim çizgisinde ince yarık kalmasın
+        g.clip(); g.translate(0, -lift);
+        sp.draw(g, pz.anim, this.t, 0, 0, pz.left, this.fps(), dur); g.restore();
+      }
+    } else {
+      if (pz.bob) g.translate(0, -Math.abs(Math.sin(this.t * 9)) * 1.1); // önden/arkadan yürürken adım sekmesi
+      sp.draw(g, pz.anim, this.t, 0, 0, pz.left, this.fps(), dur);
+    }
     g.restore();
   };
   // ıslak zemindeki yansıma: ayak çizgisinin altına ters çevrilmiş
@@ -103,7 +126,7 @@
   };
   // kenar ışığı (yalnızca yandan görünen görsel karakterlerde): side +1 ışık sağda, -1 solda
   Actor.prototype.drawRim = function (g, camX, side, color, alpha) {
-    if (!this.visible || !this.sprite.drawRim || (this.view !== 'side' && !(this.sprite.anims && this.sprite.anims.on))) return;
+    if (!this.visible || this.climb != null || !this.sprite.drawRim || (this.view !== 'side' && !(this.sprite.anims && this.sprite.anims.on))) return;
     const s = S9.Depth.actorScale(S9.World.roomAt(this.x, this.strip), this.y) * (this.zoom || 1);
     g.save();
     if (this.sink) {
