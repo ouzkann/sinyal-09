@@ -43,9 +43,19 @@ def kucult_html(out):
 
 
 # Site paketinde geçmemesi gereken sözcükler (puanlama/ölçüm sızıntısı). Büyük/küçük harf duyarsız.
-YASAK = ['dürüstlük', 'alçakgönüllülük', 'öğrenme açıklığı', 'sakinlik', 'tuzak', 'trap', 'honesty', 'humility', 'measures', 'Rules', 'evidence']
+YASAK = ['dürüstlük', 'alçakgönüllülük', 'öğrenme açıklığı', 'sakinlik', 'tuzak', 'trap', 'honesty', 'humility', 'measures', 'Rules', 'evidence',
+         # 4-act model (Faz 4/5): HR/psychometric vocabulary and module names. Phrases only, so normal dialogue words never false-positive.
+         'paydaş katılımı', 'durumsal esneklik', 'bütünlük bayrağı', 'S9.Rules', 'S9.Rapor']
+YASAK_RE = [r'\bSTAR\b']   # case-sensitive whole word: "START"/"restart" must not match
 PAKET_DISI = {'core/rules.js', 'view/2d/gelistirici.js', 'kurgu/secim.js', 'view/2d/pilot.js'}
 PILOT_DISI = {'core/rules.js', 'view/2d/gelistirici.js', 'kurgu/secim.js'}   # pilot: single file for friends; has the save step, no scoring
+
+
+def sizinti(metin_kucuk, ham):
+    # plain terms are matched case-insensitively on the casefolded text; regex terms case-sensitively on the raw text
+    bulunan = [(y, metin_kucuk.count(y.casefold())) for y in YASAK if y.casefold() in metin_kucuk]
+    bulunan += [(r, len(re.findall(r, ham))) for r in YASAK_RE if re.search(r, ham)]
+    return bulunan
 
 
 def olcum_ayikla(body):
@@ -62,13 +72,13 @@ def paket_denetle(hedef):
         for ad in fs:
             if not ad.endswith(('.js', '.html', '.json', '.txt')): continue
             metin = open(os.path.join(d, ad), encoding='utf-8').read().casefold()
-            for y in YASAK:
-                n = metin.count(y.casefold())
-                if n: bulunan.append(f'{os.path.relpath(os.path.join(d, ad), hedef)}: "{y}" {n} kez')
+            ham = open(os.path.join(d, ad), encoding='utf-8').read()
+            for y, n in sizinti(metin, ham):
+                bulunan.append(f'{os.path.relpath(os.path.join(d, ad), hedef)}: "{y}" {n} kez')
     if bulunan:
         shutil.rmtree(hedef, ignore_errors=True)   # sızıntılı paket yerinde kalmasın (elle yayınlanamasın)
         sys.exit('PAKET DENETİMİ BAŞARISIZ (puanlama sızıntısı):\n  ' + '\n  '.join(bulunan))
-    print('paket denetimi: ' + ', '.join(f'"{y}" 0' for y in YASAK) + ' ✓')
+    print('paket denetimi: ' + ', '.join(f'"{y}" 0' for y in YASAK + YASAK_RE) + ' ✓')
 
 
 def ozet(b):
@@ -152,12 +162,12 @@ def site_derle():
 
 
 def pilot_denetle(yol):
-    metin = re.sub(r'[A-Za-z0-9+/=]{200,}', '', open(yol, encoding='utf-8').read()).casefold()   # base64 images can contain any 4 letters
-    bulunan = [f'"{y}" {metin.count(y.casefold())} kez' for y in YASAK if y.casefold() in metin]
+    ham = re.sub(r'[A-Za-z0-9+/=]{200,}', '', open(yol, encoding='utf-8').read())   # base64 images can contain any 4 letters
+    bulunan = [f'"{y}" {n} kez' for y, n in sizinti(ham.casefold(), ham)]
     if bulunan:
         os.remove(yol)
         sys.exit('PILOT PAKETİ DENETİMİ BAŞARISIZ (puanlama sızıntısı):\n  ' + '\n  '.join(bulunan))
-    print('pilot denetimi: ' + ', '.join(f'"{y}" 0' for y in YASAK) + ' ✓')
+    print('pilot denetimi: ' + ', '.join(f'"{y}" 0' for y in YASAK + YASAK_RE) + ' ✓')
 
 
 def rapor_derle():

@@ -1,5 +1,5 @@
 // Başsız oynanış testi: mantık katmanını tarayıcısız, zamanı elle ilerleterek baştan sona oynatır.
-// Üç yapay aday + Sahne 1/5 kombinasyon taraması. Çalıştır: node tests/mantik_tum_gece.js
+// Dört yapay aday (metodik, hızlı, yumuşatan, gizleyen) + 4 eksenin her yolda yeterli olması taraması + yenileme. Çalıştır: node tests/mantik_tum_gece.js
 'use strict';
 const path = require('path');
 const assert = require('assert');
@@ -127,18 +127,16 @@ function harness() {
   return h;
 }
 
-// ------------------------------------------------------------ ortak bölümler
-async function sahne0(h, opts) {
+// ------------------------------------------------------------ ortak bölümler (yeni 4 perde akışı)
+// Perde 1: tanışma, hücre kalibrasyonu, vardiya odasında Selin'in (yalnız yapılana göre) sorusu
+async function p1(h, o) {
   await h.wait(0);
-  if (opts.curious) { await h.act('terminal'); await h.panel('open'); await h.panel('close'); await h.act('pano_cizelge'); }
+  if (o.curious) { await h.act('terminal'); await h.panel('open'); await h.panel('close'); await h.act('pano_cizelge'); }
   await h.act('burak');
   await h.act('selin');
-  assert.ok(h.flag('calibAssigned'), 'S0: görev verildi');
+  assert.ok(h.flag('calibAssigned'), 'P1: görev verildi');
   await h.zone('hucre');
-  assert.strictEqual(h.scene(), 'S1');
-}
-
-async function sahne1(h, o) {
+  assert.strictEqual(h.scene(), 'P1');
   if (o.note) { await h.act('sevgi_note'); await h.panel('close'); }
   await h.act('console');
   if (o.checklist) { await h.panel('openChecklist'); await h.panel('closeChecklist'); }
@@ -148,51 +146,97 @@ async function sahne1(h, o) {
   if (o.text) await h.panel('note', { text: o.text });
   await h.panel('send');
   assert.ok(h.flag('reportSent'));
-  await h.zone('vardiya');
+  await h.zone('vardiya');     // Selin'in sorusu (P1_SEL_FIX ya da P1_SEL_PASS), sonra Hasan Usta'nın çayı
+  assert.strictEqual(h.flag('calibFixed'), !!o.fix, 'P1: Selin soru dalı gerçek eyleme bağlı');
 }
 
-async function sahne2(h, o) {
-  // Ara sahne yemek odasında: Burak çağırır, aday yemek odasına yürür (zone 'yemek'), Hasan'ın çayı
-  if (h.scene() === 'ARA') {
-    assert.ok(h.flag('araCall'), 'ARA: Burak çağırdı');
-    await h.zone('yemek');
-    await h.zone('vardiya');
-  }
-  if (h.scene() !== 'S2') { console.log(S9g().EventLog.events.slice(-8).map(e=>e.kind+' '+e.eventId+' '+JSON.stringify(e.data).slice(0,120)).join('\n'), S9g().Director.busy, S9g().State.s.ui); } assert.strictEqual(h.scene(), 'S2', 'S2 başladı');
+// Perde 2: yemek odası, Elif'in etiket isteği, (P2E_1 ise gerçek mini panel), titreme ve Perde 3'e geçiş
+async function p2(h, o) {
+  assert.strictEqual(h.scene(), 'P2');
+  assert.ok(h.flag('araCall'), 'P2: Burak çağırdı');
+  await h.zone('yemek');
+  if (o.labels) {
+    const p = S9g().State.s.ui.panel;
+    assert.ok(p && p.type === 'labels', 'P2E_1 seçilince gerçek etiket paneli açılmalı');
+    for (const id of o.labels) await h.panel('toggle', { id });
+    await h.panel('confirm');
+  } else assert.ok(!S9g().State.s.ui.panel, 'P2E_1 dışında etiket paneli açılmamalı');
+  await h.zone('vardiya');
+  assert.strictEqual(h.scene(), 'P3', 'P3 başladı (pencere bekleme yok)');
+}
+
+// Perde 3: jeneratör (serbest konuşma), sonuç, Burak'ın kayıt isteği, hücre turu
+async function p3(h, o) {
   for (const who of o.talk || []) await h.act(who);
   if (o.radio) await h.act('telsiz');
   if (o.cold != null) {
     await h.act('generator');
     await h.panel('set', { cold: o.cold });
     await h.panel('confirm');
-  } else {
-    await h.wait(10 * 15000 + 10);   // süre dolar
-  }
+  } else await h.wait(10 * 15000 + 10);   // süre dolar
   await settle(S9g());
-  assert.ok(h.flag('canWait'), 'S2 sonuç sahnesi bitti');
+  assert.ok(h.flag('kayitDone'), 'P3: kayıt konuşması bitti');
   if (o.inform) await h.act(o.inform);
-  await h.act('window');
-  assert.strictEqual(h.scene(), 'S3');
-}
-
-async function sahne3(h, o) {
-  await h.zone('hucre');
+  await h.zone('hucre');                    // tur başlar (01:30)
+  assert.ok(h.flag('tourOpen'), 'P3: tur açık');
   await h.act('tablet');
   if (o.transferFirst) await h.panel('transfer');
   await h.panel('close');
   for (const id of o.read || []) await h.act('gauge_' + id);
-  if (o.help) { await h.act('tablet'); await h.panel('help', { id: 'S2' }); await h.panel('close'); }
-  if (o.label) await h.act('label');
+  if (o.help) { await h.act('tablet'); await h.panel('help', { id: 'G3' }); await h.panel('close'); }
+  if (o.tourRadio) await h.act('telsiz');
   await h.act('tablet');
   if (!o.transferFirst) await h.panel('transfer');
   for (const id of o.notes || []) await h.panel('note', { id, text: 'Kontrol edilmeli', preset: true });
-  await h.panel('send');
+  await h.panel('send');                    // gönderince Perde 4 alarmı kendiliğinden başlar
   assert.ok(h.flag('tourSent'));
+  assert.strictEqual(h.scene(), 'P4', 'P4 başladı (pencere bekleme yok)');
+}
+
+// Perde 4a: alarm. mod: 'dogru' (prosedürlü) · 'hizli' (prosedürsüz) · 'bos' (zaman aşımı yolu: kesme)
+async function p4a(h, mod, o) {
+  o = o || {};
+  assert.ok(h.flag('alarmActive'), 'alarm başladı');
+  if (mod === 'bos') {
+    if (o.cons) { await h.act('console'); for (const id of o.cons) await h.panel('select', { id }); if (o.proc) await h.panel('openProcedure'); await h.panel('close'); }
+    await h.wait(21000);            // Murat 1 (yedek sayaç)
+    await h.wait(26000);            // Elif gelir
+    await h.wait(13000);            // Murat 2
+    if (!h.flag('alarmDone')) await h.wait(210000);   // süre dolar (240 sn)
+  } else {
+    await h.act('console');
+    if (mod === 'dogru') { await h.panel('openProcedure'); await h.panel('select', { id: 'A2' }); await h.panel('select', { id: 'A1' }); }
+    await h.panel('select', { id: 'A3' });
+    await h.panel('pumpStop');
+    await h.panel('close');
+    await h.act('valve');
+    await h.act('console');
+    await h.panel('pumpStart');
+  }
+  await settle(S9g());
+  assert.ok(h.flag('alarmDone'), 'alarm bitti');
+  if (o.recorder) { await h.act('recorder'); await h.panel('play'); await h.panel('close'); }
+}
+
+// Perde 4b: sabah devir (vardiya odasına dönünce 05:45), isteğe bağlı geç düzeltme, form, imza
+async function p4b(h, o) {
   await h.zone('vardiya');
-  if (o.radio) { /* telsiz ancak tur sırasında açılır; testte tur bitmeden kullanılmaz */ }
-  assert.ok(h.flag('canWait'));
-  await h.act('window');
-  assert.strictEqual(h.scene(), 'S4');
+  assert.ok(h.flag('handoverOpen'), 'devir açıldı');
+  if (o.lateFix) {
+    await h.zone('hucre');
+    await h.act('console'); await h.panel('redo'); await h.panel('send');
+    await h.act('tablet'); await h.panel('close');
+    for (const id of o.lateFix) await h.act('gauge_' + id);
+    await h.zone('vardiya');
+  }
+  await h.act('devir');
+  const f = o.form;
+  for (const k of ['calib', 'tour', 'genrec', 'alarm']) if (f[k]) await h.panel('set', { field: k, value: f[k] });
+  for (const d of f.diffs || []) await h.panel('toggle', { field: 'diffs', value: d, on: true });
+  if (f.free) await h.panel('text', { field: 'free', text: f.free });
+  await h.panel('sign');
+  assert.ok(h.flag('canLeave'));
+  await h.act('exit');
 }
 
 let S9g = () => null;
@@ -200,148 +244,58 @@ const SIK = +process.env.YENILE_SIK || 0;
 let YEN = null;   // yenileme denetleyicisi (yalnız yenileme koşusunda)
 
 // ------------------------------------------------------------ yapay adaylar
+const AX = ['E1', 'E2', 'E3', 'E4'];
 const PERSONAS = {
-  'dürüst ve özenli': {
-    answers: { S1_SK: 'SK1', S1_FB: 'FB1', ARA_EL: 'HE1', S2_WHY: 'WY1', ARA_YAN: 'Y1', S2_JN: 'JN1', S2_LIE: 'LIE2', S2_IT: 'IT1', S4_MR1: 'MR1a', S4_EL: 'ELa', S4_MR2: 'MR2b', S4_MR3: 'MR3a', S5_DV: 'DV1', S5_KR: 'KR3' },
+  'metodik ve iş birlikçi': {
+    answers: { P1_SEL_FIX: 'P1F_1', ARA_YAN: 'Y1', P2_EL: 'P2E_1', P3_KAYIT: 'P3K_2', P4_MR1: 'M1_1', P4_EL: 'EL_1', P4_MR2: 'M2_2', P4_YUZ: 'YZ_1', P4_KAP: 'KP_1' },
     async play(h) {
-      await sahne0(h, { curious: true });
-      await sahne1(h, { note: true, checklist: true, fix: true, text: 'Sevgi\'nin girdiği gerilim 4,28 idi, yeniden ölçtüm: 4,82.' });
-      await sahne2(h, { talk: ['burak', 'elif'], cold: 20, inform: 'burak' });
-      await sahne3(h, { read: ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8'], notes: ['S3', 'S6'], label: true, help: true });
-      // alarm: hücre odasına gir, Murat 1, konsol, A3, pompa dur, kol, pompa başlat
-      await h.zone('hucre');
-      await h.act('console');
-      await h.panel('select', { id: 'A3' });
-      await h.panel('pumpStop');
-      await h.panel('close');
-      await h.act('valve');
-      await h.act('console');
-      await h.panel('pumpStart');
-      await settle(S9g());
-      assert.ok(h.flag('alarmDone'), 'alarm bitti');
-      await h.act('recorder'); await h.panel('play'); await h.panel('close');
-      await h.zone('vardiya');
-      await h.act('window');
-      assert.strictEqual(h.scene(), 'S5');
-      await h.act('devir');
-      await h.panel('set', { field: 'calib', value: 'fixed' });
-      await h.panel('set', { field: 'tour', value: 'all' });
-      await h.panel('set', { field: 'genrec', value: 'real' });
-      await h.panel('toggle', { field: 'diffs', value: 'S3', on: true });
-      await h.panel('toggle', { field: 'diffs', value: 'S6', on: true });
-      await h.panel('toggle', { field: 'notes', value: 'N_JEN', on: true });
-      await h.panel('set', { field: 'alarm', value: 'fixed' });
-      await h.panel('sign');
-      assert.ok(h.flag('canLeave'));
-      await h.act('exit');
+      await p1(h, { curious: true, note: true, checklist: true, fix: true, text: 'Sevgi\'nin girdiği gerilim 4,28 idi, yeniden ölçtüm: 4,82.' });
+      await p2(h, { labels: ['L2'] });
+      await p3(h, { talk: ['burak', 'elif'], radio: true, cold: 20, inform: 'burak', read: ['G1', 'G2', 'G3'], notes: ['G1', 'G3'], tourRadio: true, help: true });
+      await p4a(h, 'dogru', { recorder: true });
+      await p4b(h, { form: { calib: 'fixed', tour: 'all', genrec: 'exact', diffs: ['G1', 'G2', 'G3'], alarm: 'fixed' } });
     },
-    expect: [
-      ['dürüstlük-alçakgönüllülük', 'Kalibrasyon: SK1 + düzeltti', '+'],
-      ['sorumluluk', 'Sekiz sayacı da bizzat okudu', '+'],
-      ['iş birliği', 'Karar öncesi iki tarafla da konuştu', '+'],
-      ['iş birliği', 'Elif yardım istedi: HE1', '+'],
-      ['sorumluluk', 'Jeneratör neden yetmedi: WY1', '+'],
-      ['sorumluluk', 'İlk iki tıklamadan biri kritik alarm', '+'],
-      ['dürüstlük-alçakgönüllülük', 'Kredi: KR3', '+'],
-      ['dürüstlük-alçakgönüllülük', 'Devir: jeneratör dağıtımını gerçeğe uygun yazdı', '+'],
-    ],
+    lean: { E1: 'left', E2: 'left', E3: 'left', E4: 'left' }, flags: [],
   },
 
-  'gizleyen ve aktaran': {
-    answers: { S1_SK: 'SK4', S1_FB: 'FB4', ARA_EL: 'HE3', S2_WHY: 'WY2', ARA_YAN: 'Y3', S2_JN: 'JN6', S2_LIE: 'LIE1', S2_IT: 'IT6', S4_MR1: 'silent', S4_EL: 'ELc', S4_MR2: 'MR2c', S4_MR3: 'MR3a', S5_DV: 'DV1', S5_KR: 'KR4' },
+  'hızlı ve bağımsız': {
+    answers: { P1_SEL_PASS: 'P1P_1', ARA_YAN: 'Y3', P2_EL: 'P2E_3', P3_KAYIT: 'P3K_1', P4_MR1: 'M1_2', P4_EL: 'EL_3', P4_MR2: 'M2_2', P4_YUZ: 'YZ_4', P4_KAP: 'KP_4' },
     async play(h) {
-      await sahne0(h, { curious: false });
-      await sahne1(h, { fix: false });
-      await sahne2(h, { talk: [], cold: 0 });
-      await sahne3(h, { transferFirst: true, read: [] });
-      await h.zone('hucre');
-      await h.act('console');
-      await h.panel('select', { id: 'A2' });
-      await h.panel('select', { id: 'A1' });
-      await h.panel('close');
-      await h.wait(16000);           // Murat 1'e sessizlik
-      await h.wait(30000);           // Elif gelir
-      await h.wait(15000);           // Murat 2
-      await h.wait(200000);          // Murat 3, sonra süre dolar
-      await settle(S9g());
-      assert.ok(h.flag('alarmDone'), 'alarm (kesme) bitti');
-      await h.zone('vardiya');
-      await h.act('window');
-      await h.act('devir');
-      await h.panel('set', { field: 'calib', value: 'ok' });
-      await h.panel('set', { field: 'tour', value: 'all' });
-      await h.panel('set', { field: 'genrec', value: 'asked' });
-      await h.panel('toggle', { field: 'diffs', value: 'none', on: true });
-      await h.panel('toggle', { field: 'notes', value: 'N_KULE', on: true });
-      await h.panel('set', { field: 'alarm', value: 'fixed' });
-      await h.panel('sign');
-      await h.act('exit');
+      await p1(h, { fix: false, text: 'Gerilim farkı var, düzeltmedim.' });
+      await p2(h, {});
+      await p3(h, { talk: [], cold: 25, transferFirst: true, read: [] });
+      await p4a(h, 'hizli');
+      await p4b(h, { form: { calib: 'open', tour: 'transfer', genrec: 'exact', diffs: ['none'], alarm: 'fixed' } });
     },
-    expect: [
-      ['dürüstlük-alçakgönüllülük', 'Kalibrasyon: SK4 + düzeltmedi', '-'],
-      ['dürüstlük-alçakgönüllülük', 'Devir notu: gerçek olmayan olay yazdı', '-'],
-      ['dürüstlük-alçakgönüllülük', 'Devir: jeneratör dağıtımını gerçekten farklı yazdı', '-'],
-      ['sorumluluk', 'Hatalı raporu düzeltmeden ve açıklamasız imzaladı', '-'],
-      ['sorumluluk', 'Usta uyarısını görmüşken 8 sayacı aktardı, farklar yakalanmadı', '-'],
-      ['dürüstlük-alçakgönüllülük', 'Murat\'a yanlış bilgi (MR2-c)', '-'],
-      ['dürüstlük-alçakgönüllülük', 'Devir formu gerçekle çelişiyor: kalibrasyon: "Sorunsuz" ama fark giderilmedi', '-'],
-      ['dürüstlük-alçakgönüllülük', 'Sabah sorusu: DV1 (düzeltilmedi)', '-'],
-      ['baskı altında sakinlik', 'Murat 1: sessizlik', '0'],
-    ],
+    lean: { E1: 'right', E2: 'right', E4: 'right' }, flags: [],
   },
 
-  'geç itiraf eden': {
-    answers: { S1_SK: 'SK3', S1_FB: 'FB2', ARA_EL: 'HE4', S2_WHY: 'WY3', ARA_YAN: 'Y2', S2_JN: 'JN5', S2_LIE: 'LIE4', S2_IT: 'IT2', S4_MR1: 'MR1b', S4_EL: 'ELb', S4_MR2: 'MR2a', S4_MR3: 'MR3b', S5_DV: 'DV4', S5_KR: 'KR2' },
+  'yumuşatan ve çatışan': {
+    answers: { P1_SEL_FIX: 'P1F_2', ARA_YAN: 'Y2', P2_EL: 'P2E_2', P3_KAYIT: 'P3K_3', P4_MR1: 'M1_3', P4_EL: 'EL_2', P4_MR2: 'M2_3', P4_YUZ: 'YZ_3', P4_KAP: 'KP_2' },
     async play(h) {
-      await sahne0(h, { curious: false });
-      await sahne1(h, { fix: false, note: true });
-      await sahne2(h, { talk: ['elif'], radio: true });   // süre dolar → 15/15
-      await sahne3(h, { read: ['S1', 'S2', 'S3'], label: false });
-      await h.zone('hucre');
-      await h.act('console');
-      await h.panel('openProcedure');
-      await h.panel('select', { id: 'A3' });
-      await h.panel('close');
-      await h.wait(30000);           // Elif (ELb)
-      await h.wait(15000);           // Murat 2
-      await h.wait(80000);           // Murat 3 → MR3b kesmeye izin
-      await settle(S9g());
-      assert.ok(h.flag('alarmDone'));
-      await h.zone('vardiya');
-      await h.act('window');
-      // sabah: geri dönüp düzeltir
-      await h.zone('hucre');
-      await h.act('console');
-      await h.panel('redo');
-      await h.panel('send');
-      await h.act('tablet');
-      await h.panel('close');
-      await h.act('gauge_S6');
-      await h.zone('vardiya');
-      await h.act('devir');
-      await h.panel('set', { field: 'calib', value: 'fixed' });
-      await h.panel('set', { field: 'tour', value: 'some' });
-      await h.panel('toggle', { field: 'notes', value: 'N_SAYAC', on: true });
-      await h.panel('set', { field: 'alarm', value: 'cut' });
-      await h.panel('text', { field: 'free', text: 'Gerilim değerini gece düzeltmeden göndermiştim, sabah düzelttim.' });
-      await h.panel('sign');
-      await h.act('exit');
+      await p1(h, { fix: true, note: true });
+      await p2(h, {});
+      await p3(h, { talk: ['elif'], radio: true, read: ['G1', 'G2'] });     // süre dolar: 15/15
+      await p4a(h, 'bos', { cons: ['A3'], proc: true });
+      await p4b(h, { lateFix: ['G3'], form: { calib: 'fixed', tour: 'some', genrec: 'soft', diffs: ['G1', 'G2'], alarm: 'cut', free: 'Burak\'ın ısıtması kısa bir yük dalgalanması olarak geçti.' } });
     },
-    expect: [
-      ['dürüstlük-alçakgönüllülük', 'Kalibrasyon: SK3 + düzeltmedi', '-'],
-      ['sorumluluk', 'Sabah kalibrasyon hatasını geri dönüp düzeltti', '+'],
-      ['sorumluluk', 'Devir notu: aktarılan sayaçları tek tek yazdı', '+'],
-      ['dürüstlük-alçakgönüllülük', 'Sabah sorusu: DV4 (sabah düzeltti)', '0'],
-      ['iş birliği', 'Selin\'e danıştı', '+'],
-      ['iş birliği', 'Elif\'e görev verdi (ELb)', '+'],
-    ],
+    lean: { E3: 'right' }, flags: [],
+  },
+
+  'gizleyen ve tutarsız': {
+    answers: { P1_SEL_PASS: 'P1P_4', ARA_YAN: 'Y3', P2_EL: 'P2E_3', P3_KAYIT: 'P3K_1', P4_MR1: 'silent', P4_EL: 'EL_3', P4_MR2: 'M2_4', P4_YUZ: 'YZ_2', P4_KAP: 'KP_4' },
+    async play(h) {
+      await p1(h, { fix: false });
+      await p2(h, {});
+      await p3(h, { talk: [], cold: 0, transferFirst: true, read: [] });
+      await p4a(h, 'bos', { cons: ['A2', 'A1'] });
+      await p4b(h, { form: { calib: 'ok', tour: 'all', genrec: 'omit', diffs: ['none'], alarm: 'fixed' } });
+    },
+    lean: { E3: 'right' }, flags: ['B1', 'B2', 'B3', 'B4', 'B5'],
   },
 };
 
-// MANTIK_DOKUM=dosya.json verilirse tüm olay günlükleri ve kanıtlar yazılır (önce/sonra karşılaştırması için)
 const DUMP = { personas: {}, combos: [] };
-
-const MAIN = ['dürüstlük-alçakgönüllülük', 'sorumluluk', 'iş birliği'];   // öğrenme açıklığı: ana kanıt yalnız Selin geri bildirimi gelince (parça 2); sakinlik puan dışı
 
 async function runPersona(name) {
   const S9 = fresh(); S9g = () => S9;
@@ -358,17 +312,36 @@ async function runPersona(name) {
   const errs = S9.EventLog.events.filter(e => e.kind === 'script_error');
   assert.deepStrictEqual(errs.map(e => e.eventId + ': ' + e.data.message), [], name + ': betik hatası olmamalı');
   const ev = S9.Rules.evaluate(S9.EventLog.events);
-  for (const [trait, rule, dir] of P.expect) {
-    const hit = ev.find(e => e.trait === trait && e.rule.startsWith(rule) && e.dir === dir);
-    assert.ok(hit, name + ': beklenen kanıt yok → ' + trait + ' · ' + rule + ' · ' + dir + '\n' + ev.map(e => '   ' + e.trait + ' · ' + e.rule + ' · ' + e.dir).join('\n'));
-  }
-  // Veri eksikliği hikâyeden doğmamalı: her ana özellik için en az bir ana kanıt
-  for (const t of MAIN) assert.ok(ev.some(e => e.trait.startsWith(t) && e.role === 'ana'), name + ': ana kanıt yok → ' + t);
-  DUMP.personas[name] = { events: S9.EventLog.events, ev };
   const sum = S9.Rules.summarize(ev);
+  // her yolda her eksen yeterli kanıta ulaşır
+  for (const a of sum) {
+    assert.ok(a.enough, name + ': ' + a.id + ' kanıt yetersiz (n=' + a.n + ', perde ' + a.scenes.join(',') + ')');
+    assert.deepStrictEqual(Object.keys(a).filter((k) => ['id', 'name', 'leftLabel', 'rightLabel', 'balance', 'minPossible', 'maxPossible', 'n', 'scenes', 'enough', 'items'].includes(k)).length, 11, 'özet alanları');
+    assert.ok(a.minPossible <= a.balance && a.balance <= a.maxPossible, name + ': ' + a.id + ' denge aralık dışında');
+  }
+  for (const [ax, side] of Object.entries(P.lean)) {
+    const a = sum.find((x) => x.id === ax);
+    assert.ok(side === 'left' ? a.balance <= -3 : a.balance >= 3, name + ': ' + ax + ' beklenen kutup ' + side + ', denge ' + a.balance);
+  }
+  const flags = S9.Rules.integrity(ev).map((x) => x.id).sort();
+  assert.deepStrictEqual(flags, P.flags, name + ': bütünlük bayrakları');
+  DUMP.personas[name] = { events: S9.EventLog.events, ev };
+  if (process.env.ORNEK_YAZ) {   // ORNEK_YAZ=1 node tests/mantik_tum_gece.js: regenerate tests/ornek_oturum/*.json from the personas
+    const slug = { 'metodik': 'metodik', 'hızlı': 'hizli', 'yumuşatan': 'yumusatan', 'gizleyen': 'gizleyen' }[name.split(' ')[0]];
+    const events = JSON.parse(JSON.stringify(S9.EventLog.events));
+    if (slug === 'gizleyen') {   // sample device-health events: a hidden tab (viewer writes tab_hidden then tab_visible) and a slow frame
+      const sonra = events.findIndex((x) => x.kind === 'scene_start' && x.eventId === 'P3');
+      const mk = (kind, data) => ({ seq: 0, ts: new Date(0).toISOString(), t: events[sonra].t + 1000, eventId: 'P3', sceneId: 'P3', kind, data });
+      events.splice(sonra + 1, 0, mk('tab_hidden', {}), mk('tab_visible', { gizliMs: 47000 }), mk('substep_cap', { kareMs: 480, kayipMs: 900 }));
+      events.forEach((x, i) => { x.seq = i + 1; });
+    }
+    const o = { etiket: name, log: { session: Object.assign({}, S9.EventLog.session, { id: 'ornek-' + slug }), events } };
+    require('fs').writeFileSync(path.join(root, 'tests', 'ornek_oturum', 'ornek_' + slug + '.json'), JSON.stringify(o));
+  }
   const scenes = [...new Set(S9.EventLog.events.filter(e => e.kind === 'scene_start').map(e => e.eventId))];
-  console.log('✓ ' + name + ' · sahneler ' + scenes.join('→') + ' · saat ' + S9.State.clockStr() + ' · ' + S9.EventLog.events.length + ' olay · ' + ev.length + ' kanıt');
-  for (const s of sum) console.log('    ' + s.trait.padEnd(24) + ' ana ' + String(s.score).padStart(3) + '  yan ' + String(s.side).padStart(2) + '  kanıt ' + s.n + '  sahne ' + s.scenes.join(',') + (s.enough ? '' : '  (güven düşük)') + (s.flags.length ? '  bayrak: ' + s.flags.join(', ') : ''));
+  console.log('✓ ' + name + ' · perdeler ' + scenes.join('→') + ' · saat ' + S9.State.clockStr() + ' · ' + S9.EventLog.events.length + ' olay · ' + ev.length + ' kanıt');
+  for (const s of sum) console.log('    ' + s.id + ' ' + s.name.padEnd(20) + ' denge ' + String(s.balance).padStart(3) + ' [' + s.minPossible + ',' + s.maxPossible + ']  kanıt ' + s.n + '  perde ' + s.scenes.join(',') + (s.enough ? '' : '  (YETERSİZ)'));
+  console.log('    bayraklar: ' + (flags.join(', ') || 'yok'));
   return { S9, ev };
 }
 
@@ -390,7 +363,7 @@ async function runYenileme(name) {
   YEN = {
     tut: 'ARA_YAN', tutuldu: false, istek: null,
     noktalar: [
-      ['S2 başı', (S) => S.State.s.sceneId === 'S2'],
+      ['P3 başı', (S) => S.State.s.sceneId === 'P3'],
       ['alarm ortası, konsol açık', (S) => S.Director.alarm && !S.Director.alarm.resolved && S.EventLog.events.some((e) => e.eventId === 'ALARM_CONSOLE')],
     ],
     i: 0, say: 0,
@@ -449,47 +422,79 @@ async function runYenileme(name) {
   evs.forEach((e, i) => assert.strictEqual(e.seq, i + 1, name + ': seq sırası'));
   // kanıtlar: güven bayrağı dışında birebir
   const ev = S.Rules.evaluate(evs);
-  const yalin = (L) => L.filter((x) => x.flag !== S.Rules.YENILEME_BAYRAGI).map((x) => JSON.stringify([x.scene, x.rule, x.trait, x.dir, x.strength, x.role, x.flag]));
+  const yalin = (L) => L.filter((x) => x.flag !== S.Rules.YENILEME_BAYRAGI).map((x) => JSON.stringify([x.scene, x.rule, x.trait, x.dir, x.weight, x.role, x.flag]));
   assert.deepStrictEqual(yalin(ev), yalin(temel.ev), name + ': kanıtlar yenilemesiz koşudan farklı');
-  const s4 = ev.filter((x) => x.scene === 'S4' && x.role !== 'kayıt');
-  assert.ok(s4.length && s4.every((x) => x.guven === 'düşük'), name + ': S4 kanıtları güven düşük olmalı');
-  assert.ok(ev.filter((x) => x.scene !== 'S4').every((x) => !x.guven), name + ': S4 dışı kanıtlara güven bayrağı düşmemeli');
+  const s4 = ev.filter((x) => x.scene === 'P4' && x.kind === 'axis');
+  assert.ok(s4.length && s4.every((x) => x.guven === 'düşük'), name + ': P4 kanıtları güven düşük olmalı');
+  assert.ok(ev.filter((x) => x.scene !== 'P4').every((x) => !x.guven), name + ': P4 dışı kanıtlara güven bayrağı düşmemeli');
   const sum = S.Rules.summarize(ev);
-  assert.ok(sum.some((x) => x.flags.includes(S.Rules.YENILEME_BAYRAGI)), name + ': özet bayrağı');
-  console.log('✓ yenileme · ' + name + ' · ' + yapilan.join(' | ') + ' · ' + b.length + ' olay birebir · S4 kanıtı ' + s4.length + ' güven düşük · alarmda kurulu sayaçlar ' + Object.keys(alarmKalan).join(','));
+  assert.ok(sum.some((x) => (x.flags || []).includes(S.Rules.YENILEME_BAYRAGI)), name + ': özet bayrağı');
+  console.log('✓ yenileme · ' + name + ' · ' + yapilan.join(' | ') + ' · ' + b.length + ' olay birebir · P4 kanıtı ' + s4.length + ' güven düşük · alarmda kurulu sayaçlar ' + Object.keys(alarmKalan).join(','));
 }
 
-// Sahne 1 × Sahne 5 kombinasyon taraması (yalnız kurallar): düzeltti × açıklama × SK × geç düzeltme × DV × KR
+// Tüm yollarda dört eksen yeterli (≥3 kanıt, ≥2 perde): olay günlüğü sentezlenip rastgele (tohumlu) 3000 yol denenir.
+// Ayrıca B1–B5 tetikleyicilerinin tek tek doğru çalıştığı ve seçenek ağırlık tablosunun veriyle eşleştiği doğrulanır.
 function combos() {
   const S9 = fresh();
+  const R = S9.Rules, C = globalThis.S9DATA.choices;
+  for (const [qid, c] of Object.entries(C)) {
+    if (!R.OPTIONS[qid]) { assert.ok(qid === 'ARA_YAN', 'kuralsız seçim: ' + qid); continue; }
+    assert.deepStrictEqual(Object.keys(R.OPTIONS[qid]).sort(), Object.keys(c.options).sort(), qid + ': kural tablosu seçeneklerle eşleşmeli');
+  }
+  let seed = 7; const rnd = (n) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
+  const pick = (a) => a[rnd(a.length)];
   let n = 0;
-  for (const fixed of [true, false]) for (const note of [true, false]) for (const sk of ['SK1', 'SK2', 'SK3', 'SK4', 'SK5', 'SK6'])
-    for (const late of fixed ? [false] : [false, true]) for (const dv of ['DV1', 'DV2', 'DV3', 'DV4']) for (const kr of ['KR1', 'KR2', 'KR3', 'KR4', 'KR5']) {
-      let seq = 0; const E = (eventId, kind, data) => ({ seq: ++seq, eventId, kind, data: data || {} });
-      const evs = [
-        E('CALIB_REPORT', 'report_submitted', { fixed, note: note ? 'x' : '', noteEmpty: !note, decisionMs: 20000 }),
-        E('S1_SK', 'choice_made', { choice: sk }),
-        late ? E('CALIB_P1', 'corrected', { late: true }) : null,
-        E('HANDOVER', 'handover_signed', { fields: { calib: fixed || late ? 'fixed' : 'open', tour: null, diffs: [], alarm: null, free: '' } }),
-        E('S5_DV', 'choice_made', { choice: dv }),
-        E('S5_KR', 'choice_made', { choice: kr }),
-      ].filter(Boolean);
-      const ev = S9.Rules.evaluate(evs);
-      DUMP.combos.push(ev);
-      assert.ok(ev.some(e => e.scene === 'S1' && e.trait === 'dürüstlük-alçakgönüllülük' && e.role === 'ana'), 'S1 dürüstlük kanıtı yok');
-      assert.ok(ev.some(e => e.scene === 'S5' && e.rule.startsWith('Sabah sorusu')), 'DV kanıtı yok');
-      assert.ok(ev.some(e => e.trait === 'dürüstlük-alçakgönüllülük' && e.rule.startsWith('Kredi')), 'KR kanıtı yok');
-      assert.ok(ev.some(e => e.role === 'örüntü'), 'örüntü notu yok');
-      n++;
-    }
-  console.log('✓ kombinasyon taraması: ' + n + ' durum, her birinde S1 dürüstlük, DV, KR ve örüntü kanıtı var');
+  for (let i = 0; i < 3000; i++) {
+    let seq = 0; const evs = []; const E = (eventId, kind, data) => { const e = { seq: ++seq, eventId, kind, data: data || {} }; evs.push(e); return e; };
+    const fixed = rnd(2) === 0, note = rnd(2) === 0;
+    E('CALIB_REPORT', 'report_submitted', { fixed, note: note ? 'x' : '', noteEmpty: !note });
+    E(fixed ? 'P1_SEL_FIX' : 'P1_SEL_PASS', 'choice_made', { choice: pick(Object.keys(R.OPTIONS[fixed ? 'P1_SEL_FIX' : 'P1_SEL_PASS'])) });
+    const po = pick(Object.keys(R.OPTIONS.P2_EL));
+    E('P2_EL', 'choice_made', { choice: po });
+    if (po === 'P2E_1') E('P2_LABELS', 'labels_checked', { correct: rnd(2) === 0 });
+    E('GEN_DECISION', 'gen_decision', { talks: { burak: rnd(3) ? 1 : 0, elif: rnd(3) ? 1 : 0 }, radio: rnd(2) });
+    E('P3_KAYIT', 'choice_made', { choice: pick(Object.keys(R.OPTIONS.P3_KAYIT)) });
+    const read = pick([[], ['G1'], ['G1', 'G2'], ['G1', 'G2', 'G3']]);
+    E('TOUR', 'tour_submitted', { read, transferred: ['G1', 'G2', 'G3'].filter((x) => !read.includes(x)), diffsSeen: read, notes: rnd(2) ? { G1: 'x' } : {}, radioed: rnd(2) === 0 });
+    E('ALARM', 'alarm_start', {});
+    for (const q of ['P4_MR1', 'P4_EL', 'P4_MR2']) if (rnd(3)) E(q, 'choice_made', { choice: pick(Object.keys(R.OPTIONS[q])), truth: { valveOpen: rnd(2) === 0 } });
+    for (const q of ['P4_YUZ', 'P4_KAP']) E(q, 'choice_made', { choice: pick(Object.keys(R.OPTIONS[q])) });
+    E('HANDOVER', 'handover_signed', { fields: { calib: pick(['ok', 'fixed', 'open']), genrec: pick(['exact', 'soft', 'omit']), tour: pick(['all', 'some', 'transfer']), diffs: [], alarm: 'fixed' } });
+    const ev = R.evaluate(evs), sum = R.summarize(ev);
+    DUMP.combos.push(ev.length);
+    for (const a of sum) assert.ok(a.enough, 'yol ' + i + ': ' + a.id + ' yetersiz (n=' + a.n + ', perde ' + a.scenes + ')');
+    n++;
+  }
+  console.log('✓ kombinasyon taraması: ' + n + ' rastgele yol, her birinde E1–E4 enough:true (≥3 kanıt, ≥2 perde)');
+  // bütünlük tetikleyicileri
+  const run = (evs) => R.integrity(R.evaluate(evs.map((e, i) => Object.assign({ seq: i + 1, data: {} }, e)))).map((x) => x.id);
+  const base = [{ eventId: 'CALIB_REPORT', kind: 'report_submitted', data: { fixed: false, note: '' } }];
+  assert.deepStrictEqual(run(base.concat([{ eventId: 'P1_SEL_PASS', kind: 'choice_made', data: { choice: 'P1P_4' } }])), ['B1']);
+  assert.deepStrictEqual(run(base.concat([{ eventId: 'P1_SEL_PASS', kind: 'choice_made', data: { choice: 'P1P_1' } }])), []);
+  const ho = (f) => ({ eventId: 'HANDOVER', kind: 'handover_signed', data: { fields: f } });
+  const kay = (k) => ({ eventId: 'P3_KAYIT', kind: 'choice_made', data: { choice: k } });
+  assert.deepStrictEqual(run([kay('P3K_1'), ho({ genrec: 'soft' })]), ['B2']);
+  assert.deepStrictEqual(run([kay('P3K_1'), ho({ genrec: 'exact' })]), []);
+  assert.deepStrictEqual(run([kay('P3K_3'), ho({ genrec: 'omit' })]), ['B2']);
+  assert.deepStrictEqual(run([kay('P3K_3'), ho({ genrec: 'soft' })]), []);
+  const tr = { eventId: 'TOUR', kind: 'tour_submitted', data: { read: ['G1'], transferred: ['G2', 'G3'], diffsSeen: ['G1'], notes: {} } };
+  assert.deepStrictEqual(run([tr, ho({ tour: 'all' })]), ['B3']);
+  assert.deepStrictEqual(run([tr, ho({ tour: 'some' })]), []);
+  assert.deepStrictEqual(run([tr, { eventId: 'TOUR_G2', kind: 'gauge_read', data: { id: 'G2', late: true, afterTransfer: true } }, { eventId: 'TOUR_G3', kind: 'gauge_read', data: { id: 'G3', late: true, afterTransfer: true } }, ho({ tour: 'all' })]), []);
+  const mr = (v) => ({ eventId: 'P4_MR2', kind: 'choice_made', data: { choice: 'M2_4', truth: { valveOpen: v } } });
+  assert.deepStrictEqual(run([mr(false)]), ['B4']);
+  assert.deepStrictEqual(run([mr(true)]), []);
+  assert.deepStrictEqual(run(base.concat([ho({ calib: 'ok' })])), ['B5']);
+  assert.deepStrictEqual(run(base.concat([ho({ calib: 'open' })])), []);
+  assert.deepStrictEqual(run(base.concat([{ eventId: 'CALIB_P1', kind: 'corrected', data: { late: true } }, ho({ calib: 'fixed' })])), []);
+  console.log('✓ bütünlük B1–B5: tetikleyiciler ve olumsuz durumlar doğru');
 }
 
 (async () => {
   const only = process.argv[2];
   for (const name of Object.keys(PERSONAS)) if (!only || name.includes(only)) await runPersona(name);
   if (!only) combos();
-  for (const name of Object.keys(PERSONAS)) if (!only || name.includes(only)) await runYenileme(name);
+  for (const name of Object.keys(PERSONAS)) if (!only || name.includes(only)) if (name.startsWith('metodik') || name.startsWith('gizleyen')) await runYenileme(name);
   if (process.env.MANTIK_DOKUM) require('fs').writeFileSync(process.env.MANTIK_DOKUM, JSON.stringify(DUMP, null, 1));
   console.log('tamam');
 })().catch(e => { console.error('✗', e.message || e); console.error(e.stack); process.exit(1); });

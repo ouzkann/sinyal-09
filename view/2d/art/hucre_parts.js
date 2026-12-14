@@ -14,14 +14,9 @@
 
   // ölçülmüş yerler (oda içi, assets/kaynak/hucre_512_pixeloe.png)
   const GAUGES = {
-    S1: [98, 102],
-    S2: [118, 102],
-    S3: [135, 102],
-    S4: [152, 102],
-    S5: [98, 124],
-    S6: [118, 124],
-    S7: [135, 124],
-    S8: [152, 124],
+    G1: [135, 102],
+    G2: [118, 124],
+    G3: [135, 124],
   };
   const CELLS = { '01': 206, '02': 256, '03': 306 };
 
@@ -66,7 +61,7 @@
       // ibre: okunana kadar önceki değerde durur (S3'ten sonra hep gerçek değer); okunurken sallanır
       let f = frac(
         id,
-        (row && row.via === 'read') || S.sceneId === 'S3' || S.sceneId === 'S4' || S.sceneId === 'S5'
+        (row && row.via === 'read') || F.tourOpen || S.sceneId === 'P4'
           ? def.now
           : def.prev,
       );
@@ -79,15 +74,6 @@
       px(g, x0, y0, '#1a1614');
       // okundu (yeşil nokta) · aktarıldı (gri nokta)
       if (row) rect(g, x0 + 4, y0 + 4, 2, 2, row.via === 'read' ? '#6fcf97' : '#8f9caf');
-    }
-
-    // ---- S5'in etiketi: yerinde ya da yerde (düşmüş)
-    if (!F.labelFixed && (S.sceneId === 'S3' || F.tourOpen)) {
-      rect(g, ox + 95, 131, 10, 5, '#3a4450'); // etiketin yerinde boşluk
-      rect(g, ox + 95, 131, 10, 1, '#46515e');
-      rect(g, ox + 106, 204, 4, 3, '#d9c79c'); // yerdeki etiket
-      rect(g, ox + 106, 206, 4, 1, '#9e9682');
-      rect(g, ox + 105, 207, 6, 1, 'rgba(0,0,0,0.45)');
     }
 
     // ---- valf kolu (kırmızı emaye): kapalı · yarım · açık. Gölgeli, ucunda parlak top.
@@ -118,7 +104,7 @@
       const x = ox + 309,
         y = 147;
       const alarm = F.alarmActive,
-        calib = S.sceneId === 'S1' && !F.reportSent;
+        calib = S.sceneId === 'P1' && !F.reportSent;
       rect(g, x, y, 18, 10, alarm ? '#0d1410' : '#0b1a12');
       if (alarm) {
         // satırlarda kırmızı ve sarı ikon şekilleri (◆ ve △), yanıp sönmez

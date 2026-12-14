@@ -1,32 +1,54 @@
 <!DOCTYPE html>
-<html lang="tr"><head><meta charset="utf-8"><title>SİNYAL 09 · İK sonuç raporu</title>
+<html lang="tr"><head><meta charset="utf-8"><title>SİNYAL 09 · İK mülakat hazırlık rehberi</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-  body{font:15px/1.5 system-ui,'Segoe UI',sans-serif;margin:0;background:#f4f5f7;color:#1c2330}
-  header{background:#1c2330;color:#eef3f8;padding:14px 22px}
+  :root{--ink:#1c2330;--mut:#6b7280;--line:#d9dde4;--bg:#f4f5f7;--sol:#3b6fd4;--sag:#7a4fc9}
+  body{font:15px/1.5 system-ui,'Segoe UI',sans-serif;margin:0;background:var(--bg);color:var(--ink)}
+  header{background:var(--ink);color:#eef3f8;padding:14px 22px}
   header h1{margin:0;font-size:18px} header p{margin:4px 0 0;font-size:13px;opacity:.8}
   main{max-width:1000px;margin:0 auto;padding:18px 22px 60px}
-  .kutu{background:#fff;border:1px solid #d9dde4;border-radius:8px;padding:14px 16px;margin:14px 0}
+  .kutu{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:14px 0}
   #birak{border:2px dashed #8a93a5;text-align:center;padding:26px;cursor:pointer}
-  #birak.uzerinde{background:#e8f0ff;border-color:#3b6fd4}
+  #birak.uzerinde{background:#e8f0ff;border-color:var(--sol)}
   table{border-collapse:collapse;width:100%;font-size:14px} th,td{padding:6px 8px;border-bottom:1px solid #e3e6eb;text-align:left;vertical-align:top}
   th{font-weight:600;background:#f0f2f6} tr.sec{cursor:pointer} tr.sec:hover{background:#f6f8fc} tr.act{background:#eaf1ff}
-  .poz{color:#17733c;font-weight:600}.neg{color:#b3261e;font-weight:600}.bel{color:#6b7280}
-  .yet{font-size:12px;border-radius:10px;padding:1px 8px;background:#e1f3e7;color:#17733c}.az{font-size:12px;border-radius:10px;padding:1px 8px;background:#fdeed2;color:#8a5a00}
+  .bel,.muted,small{color:var(--mut)} .neg{color:#b3261e;font-weight:600}
+  .yet{font-size:12px;border-radius:10px;padding:1px 8px;background:#e8ecf4;color:#2c3a55}.az{font-size:12px;border-radius:10px;padding:1px 8px;background:#fdeed2;color:#8a5a00}
   .uyari{background:#fff6e0;border-left:4px solid #e0a100;padding:6px 10px;margin:6px 0;font-size:14px}
-  h2{font-size:17px;margin:0 0 8px} h3{font-size:15px;margin:16px 0 6px} small,.muted{color:#6b7280}
+  h2{font-size:17px;margin:0 0 8px} h3{font-size:15px;margin:18px 0 6px}
   .not{font-size:13px;color:#4a5262} button{font:inherit;padding:6px 12px;border-radius:6px;border:1px solid #8a93a5;background:#fff;cursor:pointer}
-  .ev td:first-child{white-space:nowrap;color:#6b7280;width:60px}
-  @media print{header,#birak,#araclar{display:none} body{background:#fff}}
+  .ev td:first-child{white-space:nowrap;color:var(--mut);width:60px}
+  /* 1 · data health strip */
+  .serit{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+  .chip{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fafbfc;min-width:110px}
+  .chip b{display:block;font-size:17px} .chip span{font-size:12px;color:var(--mut)} .chip.dikkat{background:#fff6e0;border-color:#e0a100}
+  /* 2 · spectrum bars: neutral colours, no good/bad */
+  .eks{margin:14px 0 18px} .eks .bas{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .cubuk{position:relative;height:16px;border-radius:8px;background:linear-gradient(90deg,#dbe6fb,#f1f2f6 50%,#e6dcf7);border:1px solid #c6ccd8;margin:6px 0 2px}
+  .cubuk::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:#9aa3b5}
+  .isaret{position:absolute;top:-3px;width:10px;height:20px;margin-left:-5px;border-radius:3px;background:var(--ink);border:2px solid #fff;box-shadow:0 0 0 1px var(--ink)}
+  .kutup{display:flex;justify-content:space-between;font-size:13px} .kutup .s{color:#2c4f9e} .kutup .r{color:#5b35a3}
+  /* 3 · consistency card */
+  .tutarli{border-left:6px solid #5a7a99;background:#f2f6fa} .celiski{border-left:6px solid #c27c00;background:#fff9ec;margin:8px 0;padding:10px 12px;border-radius:6px}
+  .rozet{display:inline-block;border-radius:12px;padding:2px 10px;font-size:13px;font-weight:600;background:#dde7f2;color:#244463}
+  /* 4 · STAR questions */
+  .soru{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;break-inside:avoid;background:#fff}
+  .soru h4{margin:0 0 4px;font-size:15px} .soru .q{font-size:15px;margin:4px 0} .soru .m{font-size:13px;color:#3d4657;margin:3px 0}
+  details{margin:12px 0} summary{cursor:pointer;font-weight:600}
+  @media print{
+    header,#birak,#araclar,#kodKutu,#liste,button{display:none!important} body{background:#fff;font-size:12px}
+    .kutu{border:0;padding:0;margin:8px 0} details{display:block} details>*{display:block} details:not([open])>table{display:table}
+    .soru,.celiski,.eks{break-inside:avoid} main{max-width:none;padding:0}
+  }
 </style></head>
 <body>
-<header><h1>SİNYAL 09 · İK sonuç raporu</h1>
-<p>Yalnızca İK içi kullanım. Adaya gösterilmez ve tek başına karar vermez; mülakatı destekler. Puanlar yer tutucu ağırlıklarla hesaplanır (uzman paneli belirleyecek).</p></header>
+<header><h1>SİNYAL 09 · İK mülakat hazırlık rehberi</h1>
+<p>Yalnızca İK içi kullanım. Adaya gösterilmez ve tek başına karar vermez; mülakatı hazırlar. Eksenler iyi/kötü değil, davranış eğilimidir; ağırlıklar yer tutucudur (uzman paneli belirleyecek).</p></header>
 <main>
   <div class="kutu" id="birak">Oturum dosyalarını (.json) buraya bırak ya da tıkla ve seç. Birden çok dosya seçebilirsin.<input id="dosya" type="file" accept=".json,application/json" multiple hidden></div>
-  <div class="kutu"><b>Ya da oyuncunun gönderdiği kodu yapıştır</b> <small>(S9K1:… ile başlar; birden çok kod peş peşe eklenebilir)</small><br>
+  <div class="kutu" id="kodKutu"><b>Ya da oyuncunun gönderdiği kodu yapıştır</b> <small>(S9K1:… ile başlar; birden çok kod peş peşe eklenebilir)</small><br>
   <textarea id="kod" rows="3" style="width:100%;margin:6px 0" placeholder="S9K1:H4sI…"></textarea><button id="kodEkle">Raporu göster</button> <span id="kodHata" class="neg"></span></div>
-  <div id="araclar" class="kutu" hidden><button id="csv">Karşılaştırmayı CSV olarak kopyala / indir</button> <span class="muted" id="sayac"></span></div>
+  <div id="araclar" class="kutu" hidden><button id="csv">Karşılaştırmayı CSV olarak kopyala / indir</button> <button id="yazdir" onclick="window.print()">Rehberi yazdır / PDF</button> <span class="muted" id="sayac"></span></div>
   <div id="liste"></div>
   <div id="detay"></div>
 </main>
@@ -36,32 +58,72 @@
   'use strict';
   const R = []; const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const sinif = (o) => o.yok ? 'bel' : o.score > 0 ? 'poz' : o.score < 0 ? 'neg' : 'bel';
-  const bir = (o) => '<span class="' + sinif(o) + '">' + (o.yok ? '—' : (o.score > 0 ? '+' : '') + o.score) + '</span> <small>' + esc(o.yon) + '</small> ' + (o.yok ? '' : '<span class="' + (o.enough ? 'yet' : 'az') + '">' + (o.enough ? 'kanıt yeterli' : 'kanıt sınırlı') + '</span>');
+  const dk = (r) => r.sureDk + ' dk';
+  const yet = (a) => '<span class="' + (a.enough ? 'yet' : 'az') + '">' + (a.enough ? 'Kanıt yeterli' : 'Kanıt sınırlı') + '</span>';
 
   function listele() {
     $('araclar').hidden = !R.length; $('sayac').textContent = R.length + ' oturum';
-    let h = '<div class="kutu"><h2>Karşılaştırma</h2><table><tr><th>Etiket</th><th>Süre</th><th>Durum</th>' + S9.Rapor.SIRA.map((t) => '<th>' + esc(t) + '</th>').join('') + '</tr>';
-    R.forEach((r, i) => { h += '<tr class="sec" data-i="' + i + '"><td>' + esc(r.etiket || r.id || '(adsız)') + '</td><td>' + r.sureDk + ' dk</td><td>' + (r.bitti ? 'bitti' : '<span class="neg">yarım</span>') + (r.uyari.length > (r.bitti ? 0 : 1) ? ' ⚠' : '') + '</td>' + r.ozellikler.map((o) => '<td>' + bir(o) + '</td>').join('') + '</tr>'; });
-    $('liste').innerHTML = h + '</table><p class="not">Satıra tıkla: ayrıntı ve kanıt listesi. Pilotta aynı kişiyi iki kez oynatırsan iki satır olur; etiketle ayırt et.</p></div>';
+    let h = '<div class="kutu"><h2>Karşılaştırma</h2><table><tr><th>Etiket</th><th>Süre</th><th>Durum</th>' + S9.Rules.AXES.map((a) => '<th>' + esc(a.id) + '</th>').join('') + '<th>Tutarlılık</th></tr>';
+    R.forEach((r, i) => {
+      h += '<tr class="sec" data-i="' + i + '"><td>' + esc(r.etiket || r.id || '(adsız)') + '</td><td>' + dk(r) + '</td><td>' + (r.bitti ? 'bitti' : '<span class="neg">yarım</span>') + (r.uyari.length > (r.bitti ? 0 : 1) ? ' ⚠' : '') + '</td>' +
+        r.eksenler.map((a) => '<td>' + (a.balance > 0 ? '+' : '') + a.balance + (a.enough ? '' : ' <span class="az">sınırlı</span>') + '</td>').join('') +
+        '<td>' + (r.tutarli ? '<span class="rozet">Yüksek</span>' : '<span class="az">' + r.bayraklar.map((b) => esc(b.id)).join(' ') + '</span>') + '</td></tr>';
+    });
+    $('liste').innerHTML = h + '</table><p class="not">Satıra tıkla: mülakat rehberi. Aynı kişiyi iki kez oynatırsan iki satır olur; etiketle ayırt et.</p></div>';
     for (const tr of document.querySelectorAll('tr.sec')) tr.onclick = () => ayrinti(+tr.dataset.i);
     if (R.length) ayrinti(R.length - 1);
   }
 
+  // 1 · data health strip
+  function saglik(r) {
+    const c = r.cihaz, chip = (v, l, dikkat) => '<div class="chip' + (dikkat ? ' dikkat' : '') + '"><b>' + esc(v) + '</b><span>' + esc(l) + '</span></div>';
+    return '<div class="serit" id="saglik">' +
+      chip(dk(r), 'süre', false) + chip(r.tamamlanma, 'tamamlanma', !r.bitti) +
+      chip(c.sekmeGizlendi + ' kez · ' + c.sekmeGizliSn + ' sn', 'sekme gizlendi', c.sekmeGizlendi > 0) +
+      chip(c.sayfaYenilendi, 'sayfa yenilendi', c.sayfaYenilendi > 0) + chip(c.altAdimSiniri, 'yavaş kare (cihaz)', c.altAdimSiniri > 0) +
+      chip(c.betikHatasi, 'betik hatası', c.betikHatasi > 0) + '</div>';
+  }
+
+  // 2 · four spectrum bars: neutral, balance between the two poles, never a red/green score
+  function eksen(a) {
+    const N = Math.max(Math.abs(a.minPossible), Math.abs(a.maxPossible), 1);
+    const pos = Math.max(0, Math.min(100, 50 + 50 * a.balance / N));
+    const egilim = a.lean === 'left' ? a.leftLabel + ' yönünde eğilim' : a.lean === 'right' ? a.rightLabel + ' yönünde eğilim' : 'Belirgin eğilim yok (dengeli)';
+    return '<div class="eks"><div class="bas"><b>' + esc(a.id) + ' · ' + esc(a.name) + '</b><span>' + yet(a) + ' <small>' + a.n + ' kanıt · ' + esc(a.scenes.join(', ')) + '</small></span></div>' +
+      '<div class="cubuk" role="img" aria-label="' + esc(a.name + ': ' + egilim) + '"><div class="isaret" style="left:' + pos.toFixed(1) + '%"></div></div>' +
+      '<div class="kutup"><span class="s">◀ ' + esc(a.leftLabel) + '</span><span class="muted">' + esc(egilim) + ' · denge ' + (a.balance > 0 ? '+' : '') + a.balance + '</span><span class="r">' + esc(a.rightLabel) + ' ▶</span></div></div>';
+  }
+
+  // 3 · word–action consistency card
+  function tutarlilik(r) {
+    if (r.tutarli) return '<div class="kutu tutarli" id="tutarlilik"><h2>Söz–Eylem Tutarlılığı <span class="rozet">Yüksek Tutarlılık</span></h2><p>Oyunda söylenen ile yapılan arasında çelişki görülmedi (B1–B5 tetiklenmedi).</p></div>';
+    return '<div class="kutu" id="tutarlilik"><h2>Söz–Eylem Tutarlılığı <span class="az">' + r.bayraklar.length + ' tutarsızlık</span></h2>' +
+      '<p class="not">Aşağıdakiler davranışsal tutarsızlıklardır; kişilik yargısı değildir. Mülakatta açıklama istemek içindir.</p>' +
+      r.bayraklar.map((b) => '<div class="celiski"><b>' + esc(b.id) + ' · ' + esc(b.title) + '</b><div>' + esc(b.detail) + '</div></div>').join('') + '</div>';
+  }
+
+  // 4 · generated STAR questions
+  function sorular(r) {
+    return '<div class="kutu" id="sorular"><h2>Mülakat soruları <small>(STAR · ' + r.sorular.length + ' soru)</small></h2>' +
+      '<p class="not">Önce tetiklenen tutarsızlıklar, sonra en belirgin eğilimler. Sorular adaya oyundaki seçimi değil, gerçek hayattaki deneyimi sorar.</p>' +
+      r.sorular.map((q, i) => '<div class="soru"><h4>' + (i + 1) + '. ' + esc(q.baslik) + '</h4><div class="q">' + esc(q.soru) + '</div>' +
+        '<div class="m"><b>Neden soruluyor?</b> ' + esc(q.neden) + '</div><div class="m"><b>İK Dinleme İpucu:</b> ' + esc(q.ipucu) + '</div></div>').join('') + '</div>';
+  }
+
   function ayrinti(i) {
     const r = R[i]; for (const tr of document.querySelectorAll('tr.sec')) tr.classList.toggle('act', +tr.dataset.i === i);
-    let h = '<div class="kutu"><h2>' + esc(r.etiket || r.id || '(adsız)') + ' <small>· ' + esc(r.id || '') + ' · ' + esc(r.baslangic || '') + ' · form ' + esc(r.form || '?') + ' · ' + r.sureDk + ' dk · ' + r.olaySayisi + ' olay</small></h2>';
+    let h = '<div class="kutu"><h2>' + esc(r.etiket || r.id || '(adsız)') + ' <small>· ' + esc(r.id || '') + ' · ' + esc(r.baslangic || '') + ' · form ' + esc(r.form || '?') + ' · ' + r.olaySayisi + ' olay</small></h2>';
+    h += '<h3>Veri sağlığı</h3>' + saglik(r);
     for (const u of r.uyari) h += '<div class="uyari">' + esc(u) + '</div>';
-    h += '<h3>Özellikler</h3><table><tr><th>Özellik</th><th>Ana puan</th><th>Yan</th><th>Kanıt</th><th>Sahneler</th><th>Gözlenen davranışlar</th></tr>';
-    for (const o of r.ozellikler) h += '<tr><td><b>' + esc(o.trait) + '</b></td><td>' + bir(o) + '</td><td>' + o.side + '</td><td>' + o.n + '</td><td>' + esc(o.scenes.join(', ')) + '</td><td>' + esc(o.flags.join('; ')) + '</td></tr>';
-    h += '</table>';
-    if (r.orguntu.length) h += '<h3>Örüntü</h3><ul>' + r.orguntu.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>';
-    if (r.betimleyici.length) h += '<h3>Betimleyici notlar <small>(puana girmez)</small></h3><ul>' + r.betimleyici.map((x) => '<li>' + esc(x.trait) + ' · ' + esc(x.rule) + ' <small>' + esc(x.scene) + '</small></li>').join('') + '</ul>';
-    h += '<h3>Tüm kanıtlar</h3><table class="ev"><tr><th>Sahne</th><th>Özellik</th><th>Yön</th><th>Güç</th><th>Rol</th><th>Kural</th></tr>';
-    for (const k of r.kanit) h += '<tr><td>' + esc(k.scene) + '</td><td>' + esc(k.trait) + '</td><td>' + esc(k.dir) + '</td><td>' + esc(k.strength) + '</td><td>' + esc(k.role) + (k.guven ? ' (güven ' + esc(k.guven) + ')' : '') + '</td><td>' + esc(k.rule) + (k.flag ? ' <small>[' + esc(k.flag) + ']</small>' : '') + '</td></tr>';
-    h += '</table>';
+    h += '<h3>Davranış eksenleri <small>(iki kutuplu; hiçbir kutup iyi ya da kötü değildir)</small></h3><div id="eksenler">' + r.eksenler.map(eksen).join('') + '</div></div>';
+    h += tutarlilik(r) + sorular(r);
+    h += '<div class="kutu">';
+    if (r.notlar.length) h += '<h3>Betimleyici notlar <small>(puana girmez)</small></h3><ul>' + r.notlar.map((x) => '<li>' + esc(x.rule) + ' <small>' + esc(x.scene) + (x.flag ? ' · ' + esc(x.flag) : '') + '</small></li>').join('') + '</ul>';
     if (r.geri) { h += '<h3>Oyuncunun geri bildirimi</h3><table>'; for (const [s, c] of Object.entries(r.geri)) if (c) h += '<tr><td><b>' + esc(s) + '</b></td><td>' + esc(c) + '</td></tr>'; h += '</table>'; }
-    $('detay').innerHTML = h + '</div>';
+    h += '<details id="ham"><summary>Ham kanıt günlüğü (' + r.kanit.length + ' kayıt)</summary><table class="ev"><tr><th>Perde</th><th>Eksen</th><th>Ağırlık</th><th>Kural</th></tr>';
+    for (const k of r.kanit) h += '<tr><td>' + esc(k.scene) + '</td><td>' + esc(k.axis || k.kind) + '</td><td>' + (k.kind === 'axis' ? (k.weight > 0 ? '+' : '') + k.weight : '—') + '</td><td>' + esc(k.rule) + (k.guven ? ' <small>(güven ' + esc(k.guven) + ')</small>' : '') + (k.flag ? ' <small>[' + esc(k.flag) + ']</small>' : '') + '</td></tr>';
+    h += '</table></details></div>';
+    $('detay').innerHTML = h;
   }
 
   async function oku(files) {

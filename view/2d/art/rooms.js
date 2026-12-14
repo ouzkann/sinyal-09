@@ -321,7 +321,7 @@
         if (W.generator === 'aktif' && C.id !== '03') target = 0.78; // jeneratör çekerken diğerleri düşer
         if (C.id === '03') {
           fizz = 1.2 + 1.6 * (M ? M.cell3 : 0.25); // gece ilerledikçe 03 kaynar
-          if (scene === 'S1' && W.consoleBusy) {
+          if (scene === 'P1' && W.consoleBusy) {
             target = 0.84 + 0.06 * Math.sin(t * 5); // kalibrasyon sırasında seviye oynar
             fizz = 1.2;
           }
