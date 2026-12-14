@@ -32,6 +32,10 @@
   // ---------------------------------------------------------------- diyalog
   UI.renderDialog = function (d) {
     clearTimeout(UI.timer);
+    // telsiz cızırtısı: telsiz repliği dizisinden önce açılış, sonra kapanış (yalnız ses; mantığa dokunmaz)
+    if (d && d.radio && !UI.radioOn) S9.audio.squelch && S9.audio.squelch(true);
+    if (UI.radioOn && !(d && d.radio)) S9.audio.squelch && S9.audio.squelch(false);
+    UI.radioOn = !!(d && d.radio);
     if (!d) { UI.dlg.classList.add('hidden'); UI.typing = false; return; }
     UI.dlg.classList.remove('hidden');
     UI.dlg.dataset.who = d.who;
