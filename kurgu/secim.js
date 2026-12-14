@@ -5,7 +5,11 @@
   const q = /[?&]kurgu=([\w]+)/.exec(location.search);
   S9.KURGU = q ? q[1] : 'ilk_gece';
   if (S9.KURGU === 'motor_test') {
-    document.write('<script src="kurgu/motor_test/data/veri.js"><\/script>');
-    document.write('<script src="kurgu/motor_test/view/motor_test.js"><\/script>');
+    // Load in order without document.write: async=false keeps execution order for dynamically added scripts.
+    ['kurgu/motor_test/data/veri.js', 'kurgu/motor_test/view/motor_test.js'].forEach(function (src) {
+      var el = document.createElement('script');
+      el.src = src; el.async = false;
+      (document.head || document.documentElement).appendChild(el);
+    });
   }
 })(window.S9 = window.S9 || {});

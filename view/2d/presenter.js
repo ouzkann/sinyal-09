@@ -568,7 +568,7 @@
   let etiketEl = null, etiketMetin = '';
   function etiket(f, camX) {
     if (!etiketEl) { etiketEl = document.createElement('div'); etiketEl.id = 'etiket'; document.getElementById('wrap').appendChild(etiketEl); }
-    const ad = f && (LAY().names[f.id] || (/^gauge_S(\d+)$/.exec(f.id) ? 'Sayaç ' + RegExp.$1 : ''));
+    const ad = f && (LAY().names[f.id] || (/^gauge_[SG](\d+)$/.exec(f.id) ? 'Sayaç ' + RegExp.$1 : ''));
     if (!ad || (V.settings && V.settings.hideLabels)) { etiketEl.style.display = 'none'; return; }
     if (ad !== etiketMetin) { etiketEl.textContent = ad; etiketMetin = ad; }
     etiketEl.style.display = 'block';

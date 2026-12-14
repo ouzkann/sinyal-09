@@ -63,7 +63,7 @@
     init(DATA) {
       this.s = {
         sceneId: null,
-        clock: Core.clockToMin(DATA.scenes.S0.clock),
+        clock: Core.clockToMin(DATA.scenes.P1.clock),
         flags: {},
         world: { floor: 'A', mood: 'GECE', consoleBusy: false, recorderPlayed: false, generator: 'kapali', valve: 'closed', pump: 'running',
           alarm: null, cell3: 'normal', jacket: false, cups: false },

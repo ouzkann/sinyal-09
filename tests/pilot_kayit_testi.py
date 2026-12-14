@@ -35,7 +35,7 @@ with sync_playwright() as p:
     # HR page reads the file
     hr = ctx.new_page(); hr.on('pageerror', lambda e: errs.append(str(e)))
     hr.goto((root / 'cikti' / 'ik_rapor.html').as_uri())
-    hr.set_input_files('#dosya', [str(dosya), str(root / 'tests' / 'ornek_oturum' / 'ornek_durust.json')])
+    hr.set_input_files('#dosya', [str(dosya), str(root / 'tests' / 'ornek_oturum' / 'ornek_metodik.json')])
     hr.wait_for_selector('tr.sec'); assert hr.locator('tr.sec').count() == 2
     hr.fill('#kod', kod); hr.click('#kodEkle'); hr.wait_for_function("document.querySelectorAll('tr.sec').length === 3")
     assert hr.inner_text('#kodHata') == '', 'pasted code decodes'

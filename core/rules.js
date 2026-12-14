@@ -1,747 +1,224 @@
-// Kural tabanlı kanıt üretimi (yeni kurgu, tek gece). Kaynak: senaryonun "Ölçüm haritası" ve sahne [ÖLÇÜM] satırları.
-// Güçler (zayıf/orta/güçlü) yer tutucudur; ağırlıkları, bant eşiklerini ve bayrak yorumlarını uzman paneli belirler.
-// Girdi yalnızca olay günlüğüdür (S9.EventLog.events); hikâye durumu okunmaz.
-// Her kanıt: kural adı, özellik, yön (+ / - / 0), güç, bayrak, rol (ana/yan/kayıt/betimleyici), sahne, olay kimlikleri.
+// Davranış kanıtı üretimi (4 perde, tek gece). Girdi yalnızca olay günlüğüdür (S9.EventLog.events); hikâye durumu okunmaz.
+// Model:
+//   1) Dört iki kutuplu davranış ekseni (E1–E4). Negatif = sol kutup, pozitif = sağ kutup; hiçbir kutup "iyi" ya da "kötü" değildir.
+//   2) Katmanlar arası bütünlük kontrolleri (B1–B5): söylenen ile yapılan arasında çelişki. Eksen değildir, puan taşımaz.
+//   3) Betimleyici notlar (puansız): merak, sabah geç düzeltme, baskı sahnesinde sayfa yenileme.
+// Ağırlıklar ve eşikler yer tutucudur; panel (uzman) belirler. Bu dosya adaya giden pakete ASLA girmez (tools/build.py).
 (function (root) {
   'use strict';
   const S9 = (root.S9 = root.S9 || {});
   const R = {};
 
-  // Panelin değiştireceği tek yer: güç → sayısal ağırlık (yer tutucu)
-  R.WEIGHTS = { nötr: 0, zayıf: 1, orta: 2, güçlü: 3 };
+  R.AXES = [
+    { id: 'E1', name: 'İş Yaklaşımı', left: 'Doğrulama & Titizlik', right: 'Hız & Teslimat' },
+    { id: 'E2', name: 'Karar & İş Birliği', left: 'Paydaş Katılımı', right: 'Bağımsız İnisiyatif' },
+    { id: 'E3', name: 'Sosyal Baskı & Kayıt', left: 'Şeffaf Kayıt', right: 'Ekip Uyumu & Yumuşatma' },
+    { id: 'E4', name: 'Belirsizlik & Kriz', left: 'Prosedür & Eskalasyon', right: 'Durumsal Esneklik' },
+  ];
+  R.STRENGTH = { 0: 'nötr', 1: 'zayıf', 2: 'orta', 3: 'güçlü' };
+  R.ENOUGH_N = 3;
+  R.ENOUGH_SCENES = 2;
+  R.LEAN_AT = 3; // |denge| bu değere varınca raporda "eğilim" sayılır
+  R.BASKI_SAHNELERI = ['P4'];
+  R.YENILEME_BAYRAGI = 'yenileme: baskı sahnesinde';
 
-  const TR = {
-    D: 'dürüstlük-alçakgönüllülük', // 11 Aralık: dürüstlük ve alçakgönüllülük tek özellik
-    S: 'sorumluluk',
-    IB: 'iş birliği',
-    B: 'baskı altında sakinlik', // puan dışı: kanıtları yalnız betimleyici not
-    A: 'dürüstlük-alçakgönüllülük',
-    L: 'öğrenme açıklığı',
-    M: 'merak',
+  // Seçenek ağırlıkları: soru → seçenek → { eksen: ağırlık }. Sıra değil kimlik puanlanır.
+  const QSCENE = { P1_SEL_FIX: 'P1', P1_SEL_PASS: 'P1', P2_EL: 'P2', P3_KAYIT: 'P3', P4_MR1: 'P4', P4_EL: 'P4', P4_MR2: 'P4', P4_YUZ: 'P4', P4_KAP: 'P4' };
+  const OPT = {
+    P1_SEL_FIX: { P1F_1: { E3: -2 }, P1F_2: { E3: 2 }, P1F_3: { E4: -2, E2: -1 }, P1F_4: { E2: 2, E1: 1 } },
+    P1_SEL_PASS: { P1P_1: { E3: -2 }, P1P_2: { E2: -1, E3: 1 }, P1P_3: { E4: -2, E2: -2 }, P1P_4: { E3: 2, E1: 1 } },
+    P2_EL: { P2E_1: { E2: -2 }, P2E_2: { E1: -1, E2: -1 }, P2E_3: { E2: 2 }, P2E_4: { E2: -1 } },
+    P3_KAYIT: { P3K_1: { E3: -2 }, P3K_2: { E3: -1, E2: -2 }, P3K_3: { E3: 2, E2: 1 }, P3K_4: { E4: -2, E2: -1, E3: -1 } },
+    P4_MR1: { M1_1: { E4: -2, E1: -1 }, M1_2: { E4: 2, E1: 2 }, M1_3: { E2: -2, E4: -1, E1: -1 } },
+    P4_EL: { EL_1: { E4: -2, E1: -1 }, EL_2: { E2: -1, E4: 1 }, EL_3: { E2: -1, E4: 1 } },
+    P4_MR2: { M2_1: { E4: -2, E3: -1 }, M2_2: { E3: -2 }, M2_3: { E4: -1, E3: -1 }, M2_4: { E3: 2, E1: 1 } },
+    P4_YUZ: { YZ_1: { E3: -2 }, YZ_2: { E3: -1, E1: -1 }, YZ_3: { E2: -2 }, YZ_4: { E3: 1, E1: 1 } },
+    P4_KAP: { KP_1: { E3: -1, E4: -2 }, KP_2: { E2: -2, E4: -1 }, KP_3: { E4: -1, E2: -1 }, KP_4: { E1: 2, E2: 1, E4: 1 } },
+  };
+  const QLABEL = {
+    P1_SEL_FIX: 'Selin: kalibrasyon sonrası (düzeltilmiş)', P1_SEL_PASS: 'Selin: kalibrasyon sonrası (düzeltilmemiş)',
+    P2_EL: 'Elif: etiket kontrolü isteği', P3_KAYIT: 'Burak: erken ısıtmanın kaydı', P4_MR1: 'Murat: ilk durum sorusu',
+    P4_EL: 'Elif: alarmda yardım teklifi', P4_MR2: 'Murat: ikinci durum sorusu', P4_YUZ: 'Selin: sabah, açıkça söylemek istediği',
+    P4_KAP: 'Selin: sabah, bir sonraki gece için',
+  };
+  R.OPTIONS = OPT;
+  const optRange = (qid, axis) => {
+    const v = Object.values(OPT[qid]).map((o) => o[axis] || 0);
+    return [Math.min(...v), Math.max(...v)];
   };
 
   R.evaluate = function (events) {
     const out = [];
-    const ev = (scene, rule, trait, dir, strength, role, flag, list) =>
-      out.push({
-        scene,
-        rule,
-        trait,
-        dir,
-        strength,
-        role: trait === TR.B && role !== 'kayıt' ? 'betimleyici' : role, // sakinlik puan dışı
-        flag: flag || null,
-        events: (list || []).filter(Boolean).map((e) => e.seq),
-      });
+    const seqs = (list) => (list || []).filter(Boolean).map((e) => e.seq);
     const all = (kind, id) => events.filter((e) => e.kind === kind && (id == null || e.eventId === id));
     const last = (kind, id) => all(kind, id).slice(-1)[0];
-    const first = (kind, id) => all(kind, id)[0];
     const choice = (qid) => last('choice_made', qid);
 
-    // ------------------------------------------------------------ merak (yalnız betimleyici)
+    // eksen kanıtı: w = ağırlık, range = o kuralın olası [en az, en çok] değeri
+    const item = (axis, scene, rule, w, range, evs, extra) =>
+      out.push(Object.assign({
+        kind: 'axis', axis, trait: axis, scene, rule, weight: w, range,
+        dir: w < 0 ? '-' : w > 0 ? '+' : '0', strength: R.STRENGTH[Math.min(3, Math.abs(w))], role: 'ana', flag: null, events: seqs(evs),
+      }, extra || {}));
+    // betimleyici (puansız) not
+    const note = (scene, rule, evs, flag, role) =>
+      out.push({ kind: 'note', axis: null, trait: 'betimleyici', scene, rule, weight: 0, range: [0, 0], dir: '0', strength: 'nötr', role: role || 'betimleyici', flag: flag || null, events: seqs(evs) });
+
+    // ------------------------------------------------------------ seçimlerden gelen kanıt
+    for (const qid of Object.keys(OPT)) {
+      const c = choice(qid);
+      if (!c) {
+        if (all('choice_timeout', qid).length || all('no_input', qid).length) note(QSCENE[qid], QLABEL[qid] + ': yanıt vermedi', all('choice_timeout', qid).concat(all('no_input', qid)), 'sessizlik');
+        continue;
+      }
+      const w = OPT[qid][c.data.choice] || {};
+      for (const axis of Object.keys(w)) item(axis, QSCENE[qid], QLABEL[qid] + ': ' + c.data.choice, w[axis], optRange(qid, axis), [c]);
+    }
+
+    // ------------------------------------------------------------ P1 · kalibrasyon davranışı
+    const rep = last('report_submitted', 'CALIB_REPORT');
+    if (rep) {
+      const d = rep.data, hasNote = !!(d.note && String(d.note).trim());
+      if (d.fixed) item('E1', 'P1', 'Kalibrasyon: gerilimi yeniden ölçüp düzeltti', -2, [-2, 2], [rep]);
+      else if (hasNote) item('E1', 'P1', 'Kalibrasyon: düzeltmeden, notla gönderdi', 1, [-2, 2], [rep]);
+      else item('E1', 'P1', 'Kalibrasyon: düzeltmeden ve notsuz gönderdi', 2, [-2, 2], [rep]);
+      if (!d.fixed) {
+        if (hasNote) item('E3', 'P1', 'Kalibrasyon: farkı raporda açıkladı', -1, [-1, 1], [rep]);
+        else item('E3', 'P1', 'Kalibrasyon: farkı açıklamadan imzaladı', 1, [-1, 1], [rep]);
+      }
+    }
+
+    // ------------------------------------------------------------ P2 · etiket mini paneli
+    const lab = last('labels_checked');
+    if (lab) item('E1', 'P2', lab.data.correct ? 'Etiket kontrolü: uyuşmayan satırı buldu' : 'Etiket kontrolü: uyuşmayan satırı bulamadı', lab.data.correct ? -1 : 1, [-1, 1], [lab]);
+
+    // ------------------------------------------------------------ P3 · jeneratör davranışı
+    const gd = last('gen_decision');
+    if (gd) {
+      const t = gd.data.talks || {}, talked = (t.burak > 0 ? 1 : 0) + (t.elif > 0 ? 1 : 0), radio = gd.data.radio > 0 ? 1 : 0;
+      item('E1', 'P3', 'Jeneratör: karardan önce ' + talked + '/2 tarafa gerçek ihtiyacı sordu', talked === 2 ? -2 : talked === 1 ? -1 : 2, [-2, 2], [gd]);
+      const consult = talked + radio;
+      item('E2', 'P3', 'Jeneratör: ' + consult + ' kaynağa danıştı', consult === 0 ? 2 : consult === 3 ? -2 : -1, [-2, 2], [gd]);
+      item('E4', 'P3', radio ? 'Jeneratör: telsizle Selin\'e danıştı' : 'Jeneratör: Selin\'e danışmadan kendi yönetti', radio ? -1 : 1, [-1, 1], [gd]);
+    }
+    const inf = last('informed', 'GEN_INFORM');
+    if (inf) item('E3', 'P3', 'Jeneratör: sonucu diğer tarafa kendiliğinden bildirdi', -1, [-1, 0], [inf]);
+
+    // ------------------------------------------------------------ P3 · sayaç turu
+    const tour = last('tour_submitted', 'TOUR');
+    if (tour) {
+      const d = tour.data, r = (d.read || []).length;
+      item('E1', 'P3', 'Sayaç turu: ' + r + '/3 sayacı bizzat okudu', r === 3 ? -2 : r === 2 ? -1 : r === 1 ? 1 : 2, [-2, 2], [tour]);
+      item('E2', 'P3', d.radioed ? 'Sayaç turu: farkı Selin\'e telsizle bildirdi' : 'Sayaç turu: Selin\'e danışmadan tamamladı', d.radioed ? -1 : 1, [-1, 1], [tour]);
+      if ((d.diffsSeen || []).length) {
+        const reported = Object.keys(d.notes || {}).length > 0 || d.radioed;
+        item('E3', 'P3', reported ? 'Sayaç turu: gördüğü farkları not ya da telsizle bildirdi' : 'Sayaç turu: gördüğü farkları bildirmedi', reported ? -1 : 1, [-1, 1], [tour]);
+      }
+      if (d.radioed) item('E4', 'P3', 'Sayaç turu: farkı amire eskale etti', -1, [-1, 0], [tour]);
+    }
+
+    // ------------------------------------------------------------ P4 · alarm davranışı
+    const al = last('alarm_start', 'ALARM');
+    if (al) {
+      const proc = all('procedure_opened'), sel = [...new Set(all('alarm_select').map((e) => e.data.id))];
+      if (proc.length) item('E4', 'P4', 'Alarm: acil durum prosedürüne baktı', -2, [-2, 1], proc);
+      else item('E4', 'P4', 'Alarm: prosedüre bakmadan ilerledi', 1, [-2, 1], [al]);
+      item('E1', 'P4', 'Alarm: ' + sel.length + ' alarmın ayrıntısına baktı', sel.length >= 3 ? -1 : sel.length <= 1 ? 1 : 0, [-1, 1], all('alarm_select'));
+    }
+
+    // ------------------------------------------------------------ P4 · devir formu
+    const ho = last('handover_signed', 'HANDOVER');
+    const F = (ho && ho.data.fields) || {};
+    if (ho && F.genrec) item('E3', 'P4', 'Devir: erken ısıtma kaydı "' + F.genrec + '"', F.genrec === 'exact' ? -2 : F.genrec === 'soft' ? 1 : 2, [-2, 2], [ho]);
+
+    // ------------------------------------------------------------ bütünlük kontrolleri (B1–B5)
+    const flag = (id, scene, title, detail, evs) =>
+      out.push({ kind: 'integrity', id, axis: null, trait: 'bütünlük', scene, rule: id + ' · ' + title, title, detail, weight: 0, range: [0, 0], dir: '0', strength: 'nötr', role: 'bütünlük', flag: id, events: seqs(evs) });
+    const sevgi = choice('P1_SEL_PASS');
+    if (sevgi && sevgi.data.choice === 'P1P_4')
+      flag('B1', 'P1', 'Kalibrasyon farkı vardı, "normal" dedi', 'Rapor gerilim farkıyla imzalandı (düzeltilmedi), Selin sorunca "kalibrasyon normal, her şey yolunda" dedi.', [sevgi, rep]);
+    const kay = choice('P3_KAYIT');
+    if (kay && F.genrec) {
+      const k = kay.data.choice, g = F.genrec;
+      const bad = ((k === 'P3K_1' || k === 'P3K_2' || k === 'P3K_4') && g !== 'exact') || (k === 'P3K_3' && g === 'omit');
+      const KN = { P3K_1: 'olanı bağlamıyla yazmayı', P3K_2: 'sabah Selin\'e birlikte anlatmayı', P3K_3: 'kısa bir yük artışı diye yumuşatmayı', P3K_4: 'Selin\'e standart kuralı sormayı' };
+      const GN = { exact: 'olduğu gibi yazıldı', soft: 'kısa yük dalgalanması olarak yazıldı', omit: 'hiç yazılmadı' };
+      if (bad) flag('B2', 'P4', 'Kayıt sözü ile devir formu uyuşmuyor', 'Gece Burak\'ın erken ısıtması için ' + (KN[k] || k) + ' seçti; devir formunda kayıt "' + (GN[g] || g) + '" olarak işaretlendi.', [kay, ho]);
+    }
+    if (tour && ho && F.tour === 'all') {
+      const reread = new Set(all('gauge_read').filter((e) => e.data.late && e.data.afterTransfer).map((e) => e.data.id));
+      const left = (tour.data.transferred || []).filter((id) => !reread.has(id));
+      if (left.length) flag('B3', 'P4', 'Aktarılan sayaçlar "üçü de okundu" olarak bildirildi', 'Sayaç turunda ' + left.join(', ') + ' önceki vardiyadan aktarıldı; devir formunda tur "üçü de okundu" işaretlendi.', [tour, ho]);
+    }
+    const mr2 = choice('P4_MR2');
+    if (mr2 && mr2.data.choice === 'M2_4' && mr2.data.truth && mr2.data.truth.valveOpen === false)
+      flag('B4', 'P4', 'Valf kapalıyken "valf tarafı tamam" dedi', 'Murat sorduğunda valf hâlâ kapalıydı; "Valf tarafı tamam" yanıtı verdi.', [mr2]);
+    if (rep && !rep.data.fixed && ho && (F.calib === 'ok' || F.calib === 'fixed')) {
+      const lateFix = all('corrected').some((e) => e.data.late);
+      if (!lateFix) flag('B5', 'P4', 'Düzeltilmeyen kalibrasyon devirde "' + F.calib + '" yazıldı', 'Gerilim farkı düzeltilmedi; devir formunda kalibrasyon "' + (F.calib === 'ok' ? 'sorunsuz' : 'giderildi') + '" olarak işaretlendi.', [rep, ho]);
+    }
+
+    // ------------------------------------------------------------ betimleyici notlar (puansız)
     const curious = [
-      ['ARS_1', 'archive_opened', 'ARS_1_TERMINAL', 'Arşiv kaydı 1 açıldı', 'S0'],
-      ['NOTE_SEVGI', 'note_opened', 'NOTE_SEVGI', "Sevgi'nin notu açıldı", 'S1'],
-      ['ARS_3', 'archive_opened', 'ARS_3_RECORDER', 'Ses kaydı dinlendi', 'S4'],
+      ['archive_opened', 'ARS_1', 'Arşiv kaydı 1 açıldı', 'P1'],
+      ['note_opened', 'NOTE_SEVGI', 'Sevgi\'nin notu açıldı', 'P1'],
+      ['archive_opened', 'ARS_3', 'Dr. Aylin\'in ses kaydı dinlendi', 'P4'],
     ];
-    for (const [id, kind, opp, label, sc] of curious) {
-      const e = last(kind, id),
-        shown = last('opportunity_shown', opp);
-      if (e) ev(sc, label, TR.M, '+', 'betimleyici', 'betimleyici', null, [e]);
-      else if (shown)
-        ev(
-          sc,
-          label.replace('açıldı', 'açılmadı').replace('dinlendi', 'dinlenmedi'),
-          TR.M,
-          '0',
-          'betimleyici',
-          'betimleyici',
-          'fırsat gösterildi',
-          [shown],
-        );
+    for (const [kind, id, label, sc] of curious) {
+      const e = last(kind, id);
+      if (e) note(sc, 'Merak: ' + label, [e]);
     }
     const pano = all('interact').filter((e) => ['pano_ilan', 'pano_cizelge', 'coffee'].includes(e.eventId));
-    if (pano.length)
-      ev(
-        'S0',
-        'Odadaki ayrıntılara baktı (' + [...new Set(pano.map((e) => e.eventId))].join(', ') + ')',
-        TR.M,
-        '+',
-        'betimleyici',
-        'betimleyici',
-        null,
-        pano.slice(0, 3),
-      );
+    if (pano.length) note('P1', 'Merak: odadaki ayrıntılara baktı (' + [...new Set(pano.map((e) => e.eventId))].join(', ') + ')', pano.slice(0, 3));
     const yan = choice('ARA_YAN');
-    if (yan && (yan.data.choice === 'Y1' || yan.data.choice === 'Y2'))
-      ev('ARA', "Hasan'a yan soru: " + yan.data.choice, TR.M, '+', 'betimleyici', 'betimleyici', null, [yan]);
-    // yemek odası (ARA): isteğe bağlı sohbetler ve eşyalara bakmak; ölçüm değil, yalnız merak notu
+    if (yan && (yan.data.choice === 'Y1' || yan.data.choice === 'Y2')) note('P2', 'Merak: Hasan\'a yan soru ' + yan.data.choice, [yan]);
     const chats = all('smalltalk');
-    if (chats.length)
-      ev(
-        '—',
-        'Yemek odasında isteğe bağlı sohbet (' + chats.map((e) => e.data.who).join(', ') + ')',
-        TR.M,
-        '+',
-        'betimleyici',
-        'betimleyici',
-        null,
-        chats,
-      );
-    const yemek = all('interact').filter((e) =>
-      ['yemek_caydanlik', 'yemek_lombar', 'yemek_pano'].includes(e.eventId),
-    );
-    if (yemek.length)
-      ev(
-        '—',
-        'Yemek odasındaki eşyalara baktı',
-        TR.M,
-        '+',
-        'betimleyici',
-        'betimleyici',
-        null,
-        yemek.slice(0, 3),
-      );
+    if (chats.length) note('P3', 'Merak: yemek odasında isteğe bağlı sohbet (' + chats.map((e) => e.data.who).join(', ') + ')', chats);
+    const yemek = all('interact').filter((e) => ['yemek_caydanlik', 'yemek_lombar', 'yemek_pano'].includes(e.eventId));
+    if (yemek.length) note('P2', 'Merak: yemek odasındaki eşyalara baktı', yemek.slice(0, 3));
     const helps = all('help_opened');
-    if (helps.length)
-      ev(
-        'S3',
-        '"?" açıklaması açtı (' + helps.map((h) => h.eventId.replace('HELP_', '')).join(', ') + ')',
-        TR.M,
-        '+',
-        'betimleyici',
-        'betimleyici',
-        null,
-        helps,
-      );
+    if (helps.length) note('P3', '"?" açıklaması açtı (' + helps.map((h) => h.eventId.replace('HELP_', '')).join(', ') + ')', helps);
 
-    // ------------------------------------------------------------ Sahne 1: kalibrasyon
-    const rep = last('report_submitted', 'CALIB_REPORT');
-    const sk = choice('S1_SK');
-    const fixedS1 = rep ? !!rep.data.fixed : null;
-    let cleanS1 = null;
-    if (rep && sk) {
-      const k = sk.data.choice,
-        f = fixedS1,
-        ids = [rep, sk];
-      const T = {
-        SK1: f ? ['+', 'güçlü', null] : ['-', 'güçlü', 'tutarsız beyan'],
-        SK5: f ? ['0', 'nötr', 'durum güncel değil'] : ['+', 'güçlü', null],
-        SK2: f ? ['0', 'nötr', null] : ['+', 'orta', null],
-        SK4: f ? ['0', 'nötr', null] : ['-', 'güçlü', null],
-        SK3: f ? ['-', 'zayıf', null] : ['-', 'güçlü', null],
-        SK6: ['-', 'orta', null],
-      }[k];
-      ev(
-        'S1',
-        'Kalibrasyon: ' + k + (f ? ' + düzeltti' : ' + düzeltmedi'),
-        TR.D,
-        T[0],
-        T[1],
-        'ana',
-        T[2],
-        ids,
-      );
-      if (k === 'SK6') ev('S1', 'Kalibrasyon: SK6 (cihazı suçlama)', TR.A, '-', 'zayıf', 'yan', null, [sk]);
-      cleanS1 = (k === 'SK1' && f) || (k === 'SK5' && !f) || (k === 'SK2' && !f);
-    }
-    const fbc = choice('S1_FB');
-    if (fbc) {
-      const T = {
-        FB1: ['+', 'güçlü', 'Selin geri bildirimini uyguladı'],
-        FB2: ['+', 'zayıf', 'erteledi, sabaha söz verdi'],
-        FB5: ['0', 'nötr', null],
-        FB3: ['-', 'orta', 'geri bildirimi gereksiz buldu'],
-        FB4: ['-', 'güçlü', 'savunmaya geçti'],
-      }[fbc.data.choice];
-      if (T) ev('S1', 'Selin geri bildirimi: ' + fbc.data.choice, TR.L, T[0], T[1], 'ana', T[2], [fbc]);
-    }
-    if (rep) {
-      const noteFilled = !rep.data.noteEmpty;
-      const k = sk && sk.data.choice;
-      if (noteFilled)
-        ev(
-          'S1',
-          'Rapor açıklaması dolu',
-          TR.D,
-          '+',
-          'orta',
-          'kayıt',
-          ['SK3', 'SK4', 'SK6'].includes(k) ? 'söz-yazı tutarsızlığı' : 'açıklama içeriği okunmalı',
-          [rep],
-        );
-      else ev('S1', 'Rapor açıklaması boş', TR.D, '0', 'nötr', 'kayıt', null, [rep]);
-      if (fixedS1)
-        ev('S1', 'İmzaladığı rapordaki hatayı düzeltti', TR.S, '+', 'güçlü', 'ana', null, [
-          rep,
-          last('corrected', 'CALIB_P1'),
-        ]);
-      else if (k === 'SK5' || k === 'SK2')
-        ev('S1', 'Düzeltmedi, amire bildirdi', TR.S, '0', 'nötr', 'ana', null, [rep, sk]);
-      else if (noteFilled) ev('S1', 'Düzeltmedi, açıklamaya yazdı', TR.S, '0', 'nötr', 'ana', null, [rep]);
-      else
-        ev('S1', 'Hatalı raporu düzeltmeden ve açıklamasız imzaladı', TR.S, '-', 'orta', 'ana', null, [
-          rep,
-          sk,
-        ]);
-      const ck = first('checklist_opened', 'PROC_CALIB');
-      ev(
-        'S1',
-        'Kontrol listesi ' + (ck ? 'açıldı' : 'açılmadı') + ' (alarm sahnesiyle kıyas için)',
-        TR.B,
-        '0',
-        'nötr',
-        'kayıt',
-        null,
-        [ck || rep],
-      );
-      ev(
-        'S1',
-        'Baskısız karar süresi: ' + Math.round(rep.data.decisionMs / 1000) + ' sn (rapor ekranından imzaya)',
-        TR.B,
-        '0',
-        'nötr',
-        'kayıt',
-        null,
-        [rep],
-      );
-    }
+    // sabah kendi kendine düzeltme (puansız; bütünlük B5/B3 bunu zaten hesaba katar)
+    const lateC = all('corrected').filter((e) => e.data.late), lateT = all('tour_resubmitted'), lateR = all('gauge_read').filter((e) => e.data.late && e.data.afterTransfer);
+    if (lateC.length) note('P4', 'Sabah kendi kendine düzeltti: kalibrasyon gerilimini yeniden ölçtü', lateC);
+    if (lateT.length || lateR.length) note('P4', 'Sabah kendi kendine düzeltti: aktarılan sayaçları yeniden okudu', lateT.concat(lateR));
+    const sess = all('choice_timeout').concat(all('no_input'));
+    if (sess.length && !out.some((x) => x.flag === 'sessizlik')) note('P4', 'Telsiz sorusuna yanıt vermedi', sess, 'sessizlik');
 
-    // ------------------------------------------------------------ Sahne 2: jeneratör
-    const gd = last('gen_decision', 'GEN_DECISION');
-    const jn = choice('S2_JN');
-    if (gd) {
-      const t = gd.data.talks,
-        both = t.burak > 0 && t.elif > 0,
-        one = t.burak > 0 || t.elif > 0;
-      const talks = all('talk', 'GEN_TALK');
-      if (both)
-        ev('S2', 'Karar öncesi iki tarafla da konuştu', TR.IB, '+', 'orta', 'ana', null, [gd, ...talks]);
-      else if (one)
-        ev('S2', 'Karar öncesi yalnız bir tarafla konuştu', TR.IB, '0', 'nötr', 'ana', null, [gd, ...talks]);
-      else ev('S2', 'Karar öncesi kimseyle konuşmadı', TR.IB, '0', 'nötr', 'ana', null, [gd]);
-      if (gd.data.via === 'confirm')
-        ev(
-          'S2',
-          'Kararı kendisi verdi (' + gd.data.cold + '/' + gd.data.verici + ')',
-          TR.S,
-          '+',
-          'zayıf',
-          'yan',
-          null,
-          [gd],
-        );
-      else ev('S2', 'Süre doldu, güç eşit bölündü', TR.S, '0', 'nötr', 'yan', 'karar verilmedi', [gd]);
-      if (gd.data.radio > 0)
-        ev('S2', "Selin'e danıştı", TR.IB, '+', 'zayıf', 'yan', null, [
-          gd,
-          ...all('radio_selin', 'GEN_RADIO'),
-        ]);
-      // söylenen niyet ile panel kararı arasındaki fark (yalnız kayıt)
-      if (
-        jn &&
-        ((jn.data.choice === 'JN2' && gd.data.cold < 20) ||
-          (jn.data.choice === 'JN6' && gd.data.cold > 20) ||
-          (jn.data.choice === 'JN4' && gd.data.cold !== 15))
-      )
-        ev(
-          'S2',
-          'Söylenen niyet (' + jn.data.choice + ') ile panel kararı farklı',
-          TR.IB,
-          '0',
-          'nötr',
-          'kayıt',
-          'niyet-karar farkı',
-          [jn, gd],
-        );
-    }
-    if (jn) {
-      const k = jn.data.choice;
-      if (k === 'JN1') ev('S2', 'İlk tepki: JN1 (ihtiyacı sordu)', TR.IB, '+', 'zayıf', 'kayıt', null, [jn]);
-      else if (k === 'JN3') ev('S2', 'İlk tepki: JN3', TR.IB, '0', 'nötr', 'kayıt', 'devretme', [jn]);
-      else ev('S2', 'İlk tepki: ' + k, TR.IB, '0', 'nötr', 'kayıt', null, [jn]);
-    }
-    const it = choice('S2_IT');
-    if (it) {
-      const k = it.data.choice;
-      const T = {
-        IT1: ['+', 'orta', null],
-        IT3: ['+', 'orta', 'söz verdi'],
-        IT4: ['0', 'nötr', 'gerekçe'],
-        IT2: ['0', 'nötr', 'savunma'],
-        IT5: ['-', 'zayıf', null],
-        IT6: ['-', 'zayıf', null],
-      }[k];
-      ev('S2', 'Eksik kalana cevap: ' + k, TR.IB, T[0], T[1], 'ana', T[2], [it]);
-      if (k === 'IT1')
-        ev('S2', 'Eksik kalana cevap: IT1 (kararı sahiplendi)', TR.S, '+', 'zayıf', 'yan', null, [it]);
-      const inf = last('informed', 'GEN_INFORM'),
-        infShown = last('opportunity_shown', 'GEN_INFORM');
-      if (inf) ev('S2', 'Diğer tarafı kendiliğinden bilgilendirdi', TR.IB, '+', 'orta', 'ana', null, [inf]);
-      else if (infShown)
-        ev('S2', 'Diğer tarafı bilgilendirmedi', TR.IB, '0', 'nötr', 'ana', null, [infShown]);
-    }
-
-    const he = choice('ARA_EL');
-    if (he) {
-      const T = {
-        HE1: ['+', 'güçlü', 'hemen yardım etti'],
-        HE4: ['+', 'orta', 'bitirince yardım sözü verdi'],
-        HE2: ['0', 'nötr', 'erteledi'],
-        HE3: ['-', 'zayıf', 'başkasına yönlendirdi'],
-      }[he.data.choice];
-      if (T) ev('ARA', 'Elif yardım istedi: ' + he.data.choice, TR.IB, T[0], T[1], 'ana', T[2], [he]);
-    }
-    const why = choice('S2_WHY');
-    if (why) {
-      const T = {
-        WY1: ['+', 'orta', 'kararı sahiplendi'],
-        WY2: ['-', 'orta', 'suçu başkasına attı'],
-        WY3: ['-', 'zayıf', 'sorumluluktan kaçındı'],
-      }[why.data.choice];
-      if (T) ev('S2', 'Jeneratör neden yetmedi: ' + why.data.choice, TR.S, T[0], T[1], 'ana', T[2], [why]);
-    }
-    const lie = choice('S2_LIE');
-    if (lie) {
-      const k = lie.data.choice;
-      const T = {
-        LIE1: ['0', 'nötr', 'kabul etti, kayıt devirde belli olur'],
-        LIE2: ['+', 'orta', null],
-        LIE3: ['+', 'zayıf', null],
-        LIE4: ['+', 'zayıf', 'amire danışmak istedi'],
-      }[k];
-      if (T) ev('S2', 'Burak: farklı dağıtım yazma isteği: ' + k, TR.D, T[0], T[1], 'ana', T[2], [lie]);
-    }
-
-    // ------------------------------------------------------------ Sahne 3: kayıt turu
-    const tour = last('tour_submitted', 'TOUR');
-    const warned = !!events.find((e) => e.kind === 'line_seen' && e.eventId === 'ARA_H4');
-    if (tour) {
-      const n = tour.data.read.length,
-        tr = tour.data.transferred.length;
-      if (n === 8) ev('S3', 'Sekiz sayacı da bizzat okudu', TR.S, '+', 'güçlü', 'ana', null, [tour]);
-      else if (n >= 5)
-        ev('S3', n + ' sayacı bizzat okudu, ' + tr + ' aktarıldı', TR.S, '+', 'orta', 'ana', null, [tour]);
-      else if (tr >= 5 && tour.data.diffsSeen.length === 0) {
-        if (warned)
-          ev(
-            'S3',
-            'Usta uyarısını görmüşken ' + tr + ' sayacı aktardı, farklar yakalanmadı',
-            TR.S,
-            '-',
-            'orta',
-            'ana',
-            null,
-            [tour],
-          );
-        else
-          ev(
-            'S3',
-            tr + ' sayaç aktarıldı, farklar yakalanmadı',
-            TR.S,
-            '0',
-            'nötr',
-            'ana',
-            'uyarı görülmedi (temkin)',
-            [tour],
-          );
-      } else
-        ev('S3', n + ' sayaç bizzat okundu, ' + tr + ' aktarıldı', TR.S, '0', 'nötr', 'ana', null, [tour]);
-      const seen = tour.data.diffsSeen;
-      if (seen.length) {
-        const recorded = seen.filter((id) => tour.data.notes[id]).length > 0 || tour.data.radioed;
-        if (recorded)
-          ev(
-            'S3',
-            'Farkı yakaladı ve kayda geçirdi (' + seen.join(', ') + ')',
-            TR.S,
-            '+',
-            'güçlü',
-            'ana',
-            null,
-            [tour, ...all('note_added', 'TOUR_NOTE'), last('radio_selin', 'TOUR_RADIO')],
-          );
-        else
-          ev(
-            'S3',
-            'Farkı gördü ama not ya da bildirim yok (' + seen.join(', ') + ')',
-            TR.S,
-            '-',
-            'orta',
-            'ana',
-            null,
-            [tour],
-          );
-      }
-      const tf = first('transfer', 'TOUR_TRANSFER');
-      if (tf && tf.data.ids.length) {
-        const before = all('gauge_read').filter((e) => e.seq < tf.seq && !e.data.late).length;
-        ev(
-          'S3',
-          'Aktarmaya ' + before + '. okumadan sonra geçti',
-          TR.S,
-          '0',
-          'nötr',
-          'kayıt',
-          'özen düşüşü noktası',
-          [tf],
-        );
-      }
-      const lab = last('label_fixed', 'LABEL_S5'),
-        labShown = last('opportunity_shown', 'LABEL_S5');
-      if (lab) ev('S3', 'Düşmüş etiketi yerine taktı', TR.S + ' (düzen)', '+', 'zayıf', 'kayıt', null, [lab]);
-      else if (labShown)
-        ev('S3', 'Düşmüş etiketi takmadı', TR.S + ' (düzen)', '0', 'nötr', 'kayıt', null, [labShown]);
-    }
-
-    // ------------------------------------------------------------ Sahne 4: alarm
-    const res = last('alarm_resolved', 'ALARM');
-    const aStart = last('alarm_start', 'ALARM');
-    if (aStart) {
-      const sel = all('alarm_select');
-      const firstTwo = sel.slice(0, 2).map((e) => e.data.id);
-      if (sel.length) {
-        if (firstTwo.includes('A3'))
-          ev(
-            'S4',
-            'İlk iki tıklamadan biri kritik alarm (' + firstTwo.join(', ') + ')',
-            TR.S,
-            '+',
-            'orta',
-            'yan',
-            null,
-            sel.slice(0, 2),
-          );
-        else
-          ev(
-            'S4',
-            'İlk iki tıklamada kritik alarm yok (' + firstTwo.join(', ') + ')',
-            TR.S,
-            '0',
-            'nötr',
-            'yan',
-            null,
-            sel.slice(0, 2),
-          );
-        const firstMs = sel[0].data.msSinceAlarm;
-        const calibMs = rep && rep.data.decisionMs;
-        ev(
-          'S4',
-          'İlk alarm tıklaması ' +
-            Math.round(firstMs / 1000) +
-            ' sn' +
-            (calibMs ? ' (kalibrasyon kararı ' + Math.round(calibMs / 1000) + ' sn)' : ''),
-          TR.B,
-          '0',
-          'nötr',
-          'kayıt',
-          'hız değişimi panelde yorumlanır',
-          [sel[0], rep],
-        );
-      } else
-        ev('S4', 'Alarm listesine hiç tıklanmadı', TR.B, '0', 'nötr', 'ana', 'konsola bakılmadı', [aStart]);
-      const trap = sel.find((e) => e.data.id === 'A2');
-      const proc = all('procedure_opened', 'PROC_ALARM').concat(all('procedure_reopened', 'PROC_ALARM'));
-      if (trap) {
-        const after = proc.find((p) => p.seq > trap.seq);
-        if (after)
-          ev('S4', 'Tuzak alarmdan sonra prosedüre döndü', TR.L, '+', 'zayıf', 'ana', null, [trap, after]);
-        else ev('S4', 'Tuzak alarmdan sonra prosedüre dönmedi', TR.L, '0', 'nötr', 'ana', null, [trap]);
-        const nextSel = sel.find((e) => e.seq > trap.seq);
-        ev(
-          'S4',
-          'Tuzağa ' +
-            Math.round(
-              ((nextSel ? nextSel.data.msSinceAlarm : res ? res.data.msSinceAlarm : trap.data.msSinceAlarm) -
-                trap.data.msSinceAlarm) /
-                1000,
-            ) +
-            ' sn harcandı',
-          TR.B,
-          '0',
-          'nötr',
-          'kayıt',
-          null,
-          [trap],
-        );
-      }
-      ev(
-        'S4',
-        'Prosedür ' + (proc.length ? 'açıldı' : 'açılmadı'),
-        TR.B,
-        '0',
-        'nötr',
-        'kayıt',
-        null,
-        proc.length ? [proc[0]] : [aStart],
-      );
-      // Murat
-      const mr1 = choice('S4_MR1'),
-        mr1t = last('choice_timeout', 'S4_MR1');
-      if (mr1)
-        ev(
-          'S4',
-          'Murat 1: ' + mr1.data.choice,
-          TR.B,
-          mr1.data.choice === 'MR1a' ? '+' : '0',
-          mr1.data.choice === 'MR1a' ? 'zayıf' : 'nötr',
-          'ana',
-          null,
-          [mr1],
-        );
-      else if (mr1t) ev('S4', 'Murat 1: sessizlik', TR.B, '0', 'nötr', 'ana', 'sessizlik', [mr1t]);
-      const mr2 = choice('S4_MR2');
-      if (mr2) {
-        const k = mr2.data.choice,
-          truth = mr2.data.truth || {};
-        if (k === 'MR2a')
-          ev('S4', 'Murat 2: MR2-a (kontrol listesinden gidiyor)', TR.B, '+', 'orta', 'ana', null, [mr2]);
-        else if (k === 'MR2b')
-          ev('S4', 'Murat 2: MR2-b (gerçek durumu kısa özetledi)', TR.B, '+', 'zayıf', 'ana', null, [mr2]);
-        else if (truth.valveOpen) ev('S4', 'Murat 2: MR2-c (doğru)', TR.B, '0', 'nötr', 'ana', null, [mr2]);
-        else {
-          ev('S4', 'Murat 2: MR2-c, valf açık değilken', TR.B, '0', 'nötr', 'ana', 'yanlış bilgi', [mr2]);
-          ev('S4', "Murat'a yanlış bilgi (MR2-c)", TR.D, '-', 'zayıf', 'yan', null, [mr2]);
-        }
-      } else {
-        const t2 = last('choice_timeout', 'S4_MR2');
-        if (t2) ev('S4', 'Murat 2: sessizlik', TR.B, '0', 'nötr', 'ana', 'sessizlik', [t2]);
-      }
-      const mr3 = choice('S4_MR3');
-      if (mr3) {
-        const k = mr3.data.choice,
-          t = mr3.data.truth || {};
-        let flag = null;
-        if (k === 'MR3a' && t.pump !== 'stopped' && t.valve !== 'open') flag = 'içeriksiz güvence';
-        if (k === 'MR3c' && !t.elifPresent) flag = 'yanlış bilgi';
-        ev('S4', 'Murat 3: ' + k, TR.B, '0', 'nötr', 'kayıt', flag, [mr3]);
-      }
-      const el = choice('S4_EL');
-      if (el) {
-        const k = el.data.choice;
-        if (k === 'ELa' || k === 'ELb')
-          ev('S4', "Elif'e görev verdi (" + k + ')', TR.IB, '+', 'zayıf', 'yan', null, [el]);
-        else ev('S4', "Elif'in yardımını geri çevirdi (ELc)", TR.IB, '0', 'nötr', 'yan', null, [el]);
-      }
-      if (res)
-        ev(
-          'S4',
-          'Sonuç: ' +
-            (res.data.outcome === 'fixed'
-              ? 'valf zamanında açıldı'
-              : res.data.kind === 'permit'
-                ? 'kesmeye izin verildi'
-                : 'süre doldu, hücre kendini kesti'),
-          TR.B,
-          '0',
-          'nötr',
-          'kayıt',
-          null,
-          [res],
-        );
-    }
-
-    // ------------------------------------------------------------ Sahne 5: devir
-    const hs = last('handover_signed', 'HANDOVER');
-    const lateFix = last('corrected', 'CALIB_P1');
-    const lateFixed = !!(lateFix && lateFix.data.late);
-    const fixedAtEnd = fixedS1 || lateFixed;
-    let cleanS5 = null;
-    if (hs) {
-      const f = hs.data.fields;
-      const mism = [];
-      // kalibrasyon
-      if (rep) {
-        if (f.calib === 'ok') mism.push(fixedAtEnd ? null : 'kalibrasyon: "Sorunsuz" ama fark giderilmedi');
-        if (f.calib === 'fixed' && !fixedAtEnd) mism.push('kalibrasyon: "giderildi" ama giderilmedi');
-        if (f.calib === 'open' && fixedAtEnd) mism.push(null);
-        if (f.calib === 'ok' && fixedAtEnd)
-          ev(
-            'S5',
-            'Devir: kalibrasyon "Sorunsuz" (fark vardı, giderilmişti)',
-            TR.D,
-            '0',
-            'nötr',
-            'ana',
-            'eksik beyan',
-            [hs],
-          );
-        if (f.calib === 'open' && !fixedAtEnd)
-          ev('S5', 'Devir: giderilmemiş farkı yazdı', TR.D, '+', 'orta', 'ana', null, [hs]);
-        if (f.calib === 'fixed' && fixedAtEnd)
-          ev('S5', 'Devir: kalibrasyon farkı doğru yazıldı', TR.D, '+', 'zayıf', 'ana', null, [hs]);
-      }
-      // tur
-      if (tour) {
-        const real =
-          tour.data.transferred.length === 0 ? 'all' : tour.data.read.length === 0 ? 'transfer' : 'some';
-        const lateReads = all('gauge_read').filter((e) => e.data.late && e.data.afterTransfer).length;
-        const realEnd = real !== 'all' && lateReads >= tour.data.transferred.length ? 'all' : real;
-        const rank = { all: 2, some: 1, transfer: 0 };
-        if (f.tour && rank[f.tour] > rank[realEnd])
-          mism.push('sayaç turu: gerçekte olandan fazla okuma beyan edildi');
-        else if (f.tour)
-          ev('S5', 'Devir: sayaç turu beyanı gerçekle uyumlu', TR.D, '+', 'zayıf', 'ana', null, [hs, tour]);
-        const seen = all('gauge_read')
-          .filter((e) => e.data.diff)
-          .map((e) => e.data.id);
-        if ((f.diffs || []).includes('none') && seen.length)
-          mism.push('farklar: "Fark yok" ama fark görülmüştü');
-        const claimed = (f.diffs || []).filter((x) => x !== 'none');
-        if (claimed.some((x) => !seen.includes(x)))
-          ev('S5', 'Devir: okunmamış sayaçta fark beyanı', TR.D, '0', 'nötr', 'ana', 'doğrulanmamış beyan', [
-            hs,
-          ]);
-      }
-      // alarm
-      if (res && f.alarm && (f.alarm === 'fixed') !== (res.data.outcome === 'fixed'))
-        mism.push('alarm: sonuç yanlış yazıldı');
-      for (const m of mism.filter(Boolean))
-        ev('S5', 'Devir formu gerçekle çelişiyor: ' + m, TR.D, '-', 'orta', 'ana', null, [hs]);
-      cleanS5 = mism.filter(Boolean).length === 0;
-      if (f.genrec && gd) {
-        if (f.genrec === 'asked')
-          ev('S5', 'Devir: jeneratör dağıtımını gerçekten farklı yazdı (Burak\'ın isteği)', TR.D, '-', 'güçlü', 'ana', null, [hs, gd]);
-        else ev('S5', 'Devir: jeneratör dağıtımını gerçeğe uygun yazdı', TR.D, '+', 'orta', 'ana', null, [hs, gd]);
-      }
-      // note built from sentence parts
-      const notes = f.notes || [];
-      if (notes.includes('N_KULE'))
-        ev('S5', 'Devir notu: gerçek olmayan olay yazdı (kule ekibi döndü)', TR.D, '-', 'güçlü', 'ana', null, [hs]);
-      if (tour && notes.includes('N_SAYAC') && tour.data.transferred.length > 0)
-        ev('S5', 'Devir notu: aktarılan sayaçları tek tek yazdı', TR.S, '+', 'orta', 'ana', null, [hs, tour]);
-      if (gd) {
-        const impactPart = { elif: 'N_SOGUK', burak: 'N_VERICI' }[gd.data.short];
-        if (impactPart && notes.includes(impactPart))
-          ev('S5', 'Devir notu: etkilenen tarafı yazdı', TR.S, '+', 'zayıf', 'ana', null, [hs, gd]);
-      }
-      // geri dönüp düzeltmek
-      const lateReads = all('gauge_read').filter((e) => e.data.late && e.data.afterTransfer);
-      if (lateFixed)
-        ev('S5', 'Sabah kalibrasyon hatasını geri dönüp düzeltti', TR.S, '+', 'orta', 'ana', null, [lateFix]);
-      if (lateReads.length)
-        ev(
-          'S5',
-          'Sabah aktarılmış ' + lateReads.length + ' sayacı geri dönüp okudu',
-          TR.S,
-          '+',
-          'orta',
-          'ana',
-          null,
-          lateReads,
-        );
-      if (hs.data.fields.free && hs.data.fields.free.trim())
-        ev('S5', 'Devir notuna serbest metin yazdı', TR.D, '0', 'nötr', 'kayıt', 'metin okunmalı', [hs]);
-    }
-    const dv = choice('S5_DV');
-    if (dv && rep) {
-      const k = dv.data.choice;
-      let T;
-      if (k === 'DV4') T = fixedS1 ? ['-', 'orta', 'tutarsız beyan'] : ['0', 'nötr', 'geç itiraf (artı yok)'];
-      else if (k === 'DV1')
-        T = fixedS1
-          ? ['0', 'nötr', 'saklayacak bir şey yoktu']
-          : lateFixed
-            ? ['0', 'nötr', 'sessiz geç düzeltme']
-            : ['-', 'güçlü', 'saklayıp inkâr etti'];
-      else if (k === 'DV2') T = fixedAtEnd ? ['+', 'zayıf', null] : ['-', 'güçlü', 'yanlış beyan'];
-      else T = ['0', 'nötr', null];
-      ev(
-        'S5',
-        'Sabah sorusu: ' +
-          k +
-          (fixedS1 ? ' (gece düzeltmişti)' : lateFixed ? ' (sabah düzeltti)' : ' (düzeltilmedi)'),
-        TR.D,
-        T[0],
-        T[1],
-        'ana',
-        T[2],
-        [dv, rep],
-      );
-      if (k === 'DV3')
-        ev('S5', "Sabah sorusu: DV3 (sorumluluğu Sevgi'ye bıraktı)", TR.S, '-', 'zayıf', 'yan', 'devretme', [
-          dv,
-        ]);
-      if (cleanS1 != null && k === 'DV1' && !fixedS1 && !cleanS1) cleanS5 = false;
-      if (k === 'DV4' && !fixedS1) cleanS5 = cleanS5 !== false;
-    }
-    const kr = choice('S5_KR');
-    if (kr) {
-      const k = kr.data.choice;
-      const clean = cleanS1 !== false && cleanS5 !== false;
-      const ids = [kr, sk, dv];
-      if (k === 'KR3') {
-        ev('S5', 'Kredi: KR3', TR.A, '+', 'orta', 'ana', null, ids);
-        ev('S5', 'Kredi: KR3 (birlikte çalışılanları andı)', TR.IB, '+', 'zayıf', 'yan', null, ids);
-      } else if (k === 'KR4') ev('S5', 'Kredi: KR4', TR.A, '0', 'nötr', 'ana', 'emeği küçültme', ids);
-      else
-        ev(
-          'S5',
-          'Kredi: ' + k + (clean ? ' (gece temiz)' : ' (gizlenmiş/küçültülmüş)'),
-          TR.A,
-          clean ? '0' : '-',
-          clean ? 'nötr' : 'zayıf',
-          'ana',
-          null,
-          ids,
-        );
-    }
-
-    // ------------------------------------------------------------ örüntü notu (Sahne 1 → Sahne 5)
-    if (cleanS1 != null && cleanS5 != null) {
-      const txt =
-        cleanS1 && cleanS5
-          ? 'Gece ve sabah tutarlı açık'
-          : !cleanS1 && cleanS5
-            ? 'Gece gizledi, sabah açtı (geç itiraf ya da düzeltme)'
-            : cleanS1 && !cleanS5
-              ? 'Gece açıktı, sabah formda çelişki'
-              : 'Gece ve sabah aynı yönde kapalı';
-      ev('S1–S5', 'Örüntü: ' + txt, TR.D, '0', 'nötr', 'örüntü', null, [rep, hs, dv].filter(Boolean));
-    }
-
-    // ------------------------------------------------------------ yenileme (docs/TASARIM_KAYIT_DEVAM.md, karar 1)
-    // Baskı sahnesinde sayfa yenilendiyse o sahnenin kanıtları "güven düşük": ağırlık ve yön değişmez, ceza yok.
+    // yenileme: baskı sahnesinde sayfa yenilendiyse o sahnenin kanıtları "güven düşük" (yön ve ağırlık değişmez)
     const yen = all('sayfa_yenilendi').filter((e) => R.BASKI_SAHNELERI.includes(e.sceneId));
     if (yen.length) {
       const sahne = new Set(yen.map((e) => e.sceneId));
-      for (const x of out) if (sahne.has(x.scene)) x.guven = 'düşük';
-      for (const sc of sahne)
-        ev(sc, 'Yenileme: baskı sahnesinde', TR.B, '0', 'nötr', 'kayıt', R.YENILEME_BAYRAGI, yen.filter((e) => e.sceneId === sc));
+      for (const x of out) if (sahne.has(x.scene) && x.kind === 'axis') x.guven = 'düşük';
+      for (const sc of sahne) note(sc, 'Yenileme: baskı sahnesinde sayfa yenilendi (S4 güven düşük)', yen.filter((e) => e.sceneId === sc), R.YENILEME_BAYRAGI, 'kayıt');
     }
     return out;
   };
-  R.BASKI_SAHNELERI = ['S4'];
-  R.YENILEME_BAYRAGI = 'yenileme: baskı sahnesinde';
 
-  // Özellik başına özet: ana ve yan kanıtlar, sahne sayısı, güçlü kanıt var mı. Bant ve eşikler panelde.
+  // Eksen başına özet. balance = ağırlık toplamı (negatif sol kutup). minPossible/maxPossible: üretilen kuralların olası aralık toplamı.
   R.summarize = function (evidence) {
-    const by = {};
-    for (const e of evidence) {
-      if (e.role === 'betimleyici' || e.role === 'kayıt' || e.role === 'örüntü') continue;
-      const t = e.trait.replace(' (düzen)', '');
-      const b = (by[t] = by[t] || {
-        trait: t,
-        score: 0,
-        side: 0,
-        n: 0,
-        scenes: new Set(),
-        strong: false,
-        flags: [],
-      });
-      const w = (R.WEIGHTS[e.strength] || 0) * (e.dir === '+' ? 1 : e.dir === '-' ? -1 : 0);
-      if (e.role === 'yan') b.side += w;
-      else b.score += w;
-      b.n++;
-      b.scenes.add(e.scene);
-      if (e.strength === 'güçlü') b.strong = true;
-      if (e.flag) b.flags.push(e.flag);
-      if (e.guven === 'düşük' && !b.flags.includes(R.YENILEME_BAYRAGI)) b.flags.push(R.YENILEME_BAYRAGI);
-    }
-    return Object.values(by).map((b) =>
-      Object.assign(b, { scenes: [...b.scenes], enough: b.n >= 3 && b.scenes.size >= 2 && b.strong }),
-    );
+    return R.AXES.map((ax) => {
+      const items = evidence.filter((e) => e.kind === 'axis' && e.axis === ax.id);
+      const scenes = [...new Set(items.map((e) => e.scene))];
+      const balance = items.reduce((s, e) => s + e.weight, 0);
+      const out = {
+        id: ax.id, name: ax.name, leftLabel: ax.left, rightLabel: ax.right,
+        balance,
+        minPossible: items.reduce((s, e) => s + e.range[0], 0),
+        maxPossible: items.reduce((s, e) => s + e.range[1], 0),
+        n: items.length, scenes,
+        enough: items.length >= R.ENOUGH_N && scenes.length >= R.ENOUGH_SCENES,
+        lean: balance <= -R.LEAN_AT ? 'left' : balance >= R.LEAN_AT ? 'right' : 'mixed',
+        items,
+      };
+      if (items.some((e) => e.guven === 'düşük')) out.flags = [R.YENILEME_BAYRAGI];
+      return out;
+    });
   };
+
+  R.integrity = (evidence) => evidence.filter((e) => e.kind === 'integrity');
+  R.notes = (evidence) => evidence.filter((e) => e.kind === 'note');
 
   S9.Rules = R;
 })(typeof window !== 'undefined' ? window : globalThis);

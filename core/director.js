@@ -37,6 +37,7 @@
     D.calib = null;
     D.gen = null;
     D.tour = null;
+    D.labels = null;
     D.alarm = null;
     D.form = null;
     Log.context = () => ({ sceneId: State.s.sceneId, clock: State.clockStr() });
@@ -54,9 +55,9 @@
   D.start = function (meta) {
     Log.start(Object.assign({ build: DATA.version, form: DATA.form }, meta || {}));
     Log.record('BOOT', 'session_start', { dataVersion: DATA.version, form: DATA.form }); // erişilebilirlik ayarları kaydedilmez
-    D.setScene('S0');
-    State.set('clock', clockMin(DATA.scenes.S0.clock));
-    world('mood', DATA.scenes.S0.mood);
+    D.setScene('P1');
+    State.set('clock', clockMin(DATA.scenes.P1.clock));
+    world('mood', DATA.scenes.P1.mood);
     const r = DATA.routines.start;
     for (const a in r) Stage.direct({ type: 'routine', actor: a, name: r[a] });
     return run('s0Intro', S.s0Intro);
@@ -71,9 +72,9 @@
 
   // Zaman atlaması: %70 karartma, ortada saat, ışık durumu değişir (görüntü katmanı ≈2,5 sn). Siyah yükleme yok.
   // stage: karartma sırasında görüntüye ek yönerge (place: oyuncuyu bir odaya taşı, npcs: karakterleri yerleştir)
-  D.timeskip = async function (sceneId, clock, stage) {
+  D.timeskip = async function (sceneId, clock, stage, moodKey) {
     const c = clock || DATA.scenes[sceneId].clock;
-    const mood = sceneId ? DATA.scenes[sceneId].mood : State.s.world.mood;
+    const mood = moodKey ? DATA.moods[moodKey] : sceneId ? DATA.scenes[sceneId].mood : State.s.world.mood;
     ui('timeskip', { clock: c.replace(':', '.'), at: Core.now() });
     Log.record('TIMESKIP', 'timeskip', { to: c, scene: sceneId || State.s.sceneId });
     await Stage.direct(Object.assign({ type: 'timeskip', clock: c, mood }, stage || {}));
@@ -369,7 +370,7 @@
   // oyuncu yemek odası dışına gidemez (Burak hatırlatır).
   A.travel = async function (o) {
     if (o.to === 'hucre' && !F().calibAssigned) await D.sayAll(['DOOR_NOT_YET']);
-    else if (F().araCall && o.to !== 'yemek' && State.s.sceneId === 'ARA') await D.sayAll(['ARA_CALL']);
+    else if (F().araCall && o.to !== 'yemek' && State.s.sceneId === 'P2') await D.sayAll(['ARA_CALL']);
     else {
       Log.record('DOOR', 'travel', { to: o.to });
       await Stage.direct({ type: 'travel', to: o.to });
@@ -400,7 +401,7 @@
       await Stage.direct({ type: 'release', actor: 'selin' });
       setFlag('calibAssigned', true);
       Log.record('S0_BRIEF', 'assignment', {});
-      D.objective('S1');
+      D.objective('calib');
     } else {
       await D.sayAll(['SEL_WAIT']);
     }
@@ -408,8 +409,8 @@
 
   A.burak = async function () {
     const sc = State.s.sceneId;
-    if (sc === 'S2' && F().genOpen) return S.genTalk('burak');
-    if (sc === 'S2' && F().canInform) return S.genInform('burak');
+    if (sc === 'P3' && F().genOpen) return S.genTalk('burak');
+    if (sc === 'P3' && F().canInform) return S.genInform('burak');
     await Stage.direct({ type: 'engage', actor: 'burak' });
     if (!F().burakMet) {
       setFlag('burakMet', true);
@@ -421,7 +422,7 @@
   A.elif = async function (o) {
     if (F().genOpen) return S.genTalk('elif');
     if (F().canInform) return S.genInform('elif');
-    if (State.s.sceneId === 'S3') return A.smalltalk(o, 'elif'); // S3'te yemek odasında oturuyor
+    if (State.s.sceneId === 'P3') return A.smalltalk(o, 'elif'); // sayaç turu sırasında yemek odasında oturuyor
   };
 
   A.note = async function (o) {
@@ -438,20 +439,9 @@
 
   A.console = async function () {
     const sc = State.s.sceneId;
-    if (sc === 'S1') return S.calibration(false);
-    if (sc === 'S4') return S.alarmConsole();
-    if (sc === 'S5') return S.calibration(true);
-  };
-
-  A.wait = async function () {
-    setFlag('canWait', false);
-    D.objective(null);
-    Log.record('WINDOW', 'wait', { from: State.s.sceneId });
-    await D.sayAll(['WIN_WAIT']);
-    const sc = State.s.sceneId;
-    if (sc === 'S2') await S.s3Start();
-    else if (sc === 'S3') await S.s4Start();
-    else if (sc === 'S4') await S.s5Start();
+    if (sc === 'P1') return S.calibration(false);
+    if (sc === 'P4' && F().alarmActive) return S.alarmConsole();
+    if (F().handoverOpen) return S.calibration(true); // sabah geç düzeltme fırsatı
   };
 
   // ================================================================ Sahne 0: ısınma
@@ -464,16 +454,14 @@
     Log.record('HINT', 'hint_shown', {});
     await D.sayAll(['S0_SEL_3']);
     await Stage.direct({ type: 'release', actor: 'selin' });
-    D.objective('S0');
+    D.objective('start');
   };
 
   // ================================================================ Sahne 1: kalibrasyon
   S.enterCells = async function () {
-    D.setScene('S1');
-    State.set('clock', Math.max(State.s.clock, clockMin(DATA.scenes.S1.clock)));
     D.caption('cells');
     await D.sayAll(['S1_ENTER']);
-    D.objective('S1');
+    D.objective('calib');
   };
 
   // late=true: Sahne 5'te kaydı yeniden açmak (geç düzeltme fırsatı)
@@ -602,19 +590,15 @@
     }
   };
 
-  // Vardiya odasına dönüş: Selin'in sorusu
+  // Vardiya odasına dönüş: Selin yalnızca adayın gerçekten yaptığına göre konuşur (düzelttiyse P1_SEL_FIX, aksi halde P1_SEL_PASS).
   S.afterReport = async function () {
     setFlag('selinBusy', true);
+    const qid = F().calibFixed ? 'P1_SEL_FIX' : 'P1_SEL_PASS';
     await Stage.direct({ type: 'goto', actor: 'selin', target: { actor: 'player', offset: 34 } });
     await Stage.direct({ type: 'engage', actor: 'selin' });
-    await D.say(DATA.choices.S1_SK.promptLine);
-    const sk = await D.choose('S1_SK');
-    await D.say(DATA.choices.S1_SK.replies[sk]);
-    await D.say('S1_SEL_FB');
-    const fb = await D.choose('S1_FB');
-    if (fb === 'FB1') setFlag('fbApplied', true);
-    if (fb === 'FB2') setFlag('fbPromised', true);
-    await D.sayAll([DATA.choices.S1_FB.replies[fb], 'S1_SEL_LEAVE']);
+    await D.say(DATA.choices[qid].promptLine);
+    const k = await D.choose(qid, { log: { calibFixed: !!F().calibFixed } });
+    await D.sayAll([DATA.choices[qid].replies[k], 'S1_SEL_LEAVE']);
     await Stage.direct({ type: 'release', actor: 'selin' });
     setFlag('skDone', true);
     await Stage.direct({ type: 'goto', actor: 'selin', target: 'vardiya.entry' });
@@ -623,16 +607,16 @@
     await S.ara();
   };
 
-  // ================================================================ Ara: Hasan Usta'nın çayı
+  // ================================================================ Perde 2: Hasan Usta'nın çayı
   // Burak telsizle yemek odasına çağırır; Hasan tezgâhta bekler. Oyuncu yemek odasına girip Hasan'la
   // konuşunca sahne (araScene) başlar.
   S.ara = async function () {
-    await D.timeskip('ARA');
+    await D.timeskip('P2');
     await Stage.direct({ type: 'engage', actor: 'burak' });
     await D.sayAll(['ARA_CALL']);
     await Stage.direct({ type: 'release', actor: 'burak' });
     setFlag('araCall', true);
-    D.objective('ARA');
+    D.objective('ara');
     Log.record('ARA', 'ara_call', {});
     Stage.direct({ type: 'place', actor: 'hasan', target: 'yemek.counter' });
     Stage.direct({ type: 'pose', actor: 'hasan', pose: 'hold' });
@@ -648,7 +632,7 @@
     await D.sayAll(DATA.sequences.araA);
     D.notebookAdd('NB_HASAN');
     await Stage.direct({ type: 'goto', actor: 'hasan', target: 'yemek.table', fast: true });
-    await Core.wait(600); // kısa sessizlik (uzun bekleme oyuncuyu bıraktığı için kısaltıldı)
+    await Core.wait(600);
     await D.say('ARA_H5');
     const y = await D.choose('ARA_YAN');
     await D.sayAll([DATA.choices.ARA_YAN.replies[y]]);
@@ -656,25 +640,52 @@
     world('cups', 'placed');
     await Stage.direct({ type: 'goto', actor: 'hasan', target: 'koridor.stairs' });
     Stage.direct({ type: 'hide', actor: 'hasan' });
-    // Elif asks for help (cooperation)
+    // Elif sits at the table with her cold-chain tablet and asks for a short label check
     Stage.direct({ type: 'place', actor: 'elif', target: 'yemek.counter' });
     await Stage.direct({ type: 'goto', actor: 'elif', target: { actor: 'player', offset: 30 } });
     await Stage.direct({ type: 'engage', actor: 'elif' });
-    await D.say('ARA_ELF_1');
-    const he = await D.choose('ARA_EL');
-    await D.sayAll([DATA.choices.ARA_EL.replies[he]]);
+    await D.say('P2_ELF_1');
+    const he = await D.choose('P2_EL');
+    await D.sayAll([DATA.choices.P2_EL.replies[he]]);
+    if (he === 'P2E_1') await S.labelCheck();     // the promise is kept: a real mini panel
+    // the cold-room compressor trips: lights flicker, smooth cut to Act 3 (no window wait)
+    D.caption('flicker');
+    await D.say('P2_FLICKER');
     await Stage.direct({ type: 'release', actor: 'elif' });
     Stage.direct({ type: 'hide', actor: 'elif' });
-    await Core.wait(1500);
-    await S.s2Start();
+    await Core.wait(800);
+    await S.p3Start();
   };
 
-  // ================================================================ Sahne 2: jeneratör
+  // Perde 2 mini panel: üç numune etiketi, biri kayıtla tutmuyor. Aday uyuşmayanı işaretler ve onaylar.
+  S.labelCheck = async function () {
+    const rows = DATA.labels.rows;
+    const L = (D.labels = { picked: [], opens: 0, startedAt: Core.now() });
+    Log.record('P2_LABELS', 'labels_opened', {});
+    const show = () => ui('panel', { type: 'labels', picked: L.picked.slice() });
+    show();
+    for (;;) {
+      const c = await panelCmd();
+      if (c.action === 'toggle' && rows.some((r) => r.id === c.id)) {
+        L.picked = L.picked.includes(c.id) ? L.picked.filter((x) => x !== c.id) : L.picked.concat(c.id);
+      } else if (c.action === 'confirm' || c.action === 'close') {
+        const bad = rows.filter((r) => !r.ok).map((r) => r.id);
+        const correct = L.picked.length === bad.length && bad.every((b) => L.picked.includes(b));
+        Log.record('P2_LABELS', 'labels_checked', { picked: L.picked.slice(), correct, closedWithoutConfirm: c.action === 'close', ms: Core.now() - L.startedAt });
+        ui('panel', null);
+        await D.sayAll([correct ? 'P2_LBL_OK' : 'P2_LBL_MISS']);
+        return;
+      }
+      show();
+    }
+  };
+
+  // ================================================================ Perde 3: jeneratör, kayıt baskısı, sayaç turu
   const G = () => DATA.generator;
-  S.s2Start = async function () {
+  S.p3Start = async function () {
     // karartmada oyuncu vardiyaya, Burak telsiz masasına alınır
-    await D.timeskip('S2', null, {
-      place: { room: 'vardiya', x: 228 },   // iki NPC oyuncunun sağında, ikisi de görünür (RAPOR madde 2)
+    await D.timeskip('P3', null, {
+      place: { room: 'vardiya', x: 228 },   // iki NPC oyuncunun sağında, ikisi de görünür
       npcs: [{ actor: 'burak', target: 'vardiya.radio' }],
     });
     Stage.direct({ type: 'routine', actor: 'burak', name: 'vardiya.radio' });
@@ -684,25 +695,21 @@
     await Stage.direct({ type: 'engage', actor: 'elif' });
     await Stage.direct({ type: 'engage', actor: 'burak' });
     await D.sayAll(DATA.sequences.s2Open);
-    const jn = await D.choose('S2_JN');
+    // no pre-quiz: the player talks to the parties, radios Selin or goes straight to the panel
     D.gen = {
-      first: jn,
       talks: { burak: 0, elif: 0 },
       radio: 0,
       cold: G().defaultSplit,
       decided: false,
       startedAt: null,
     };
-    if (jn === 'JN5') await S.genRadio(true);
-    else await D.sayAll([DATA.choices.S2_JN.replies[jn]]);
     await Stage.direct({ type: 'release', actor: 'elif' });
     await Stage.direct({ type: 'release', actor: 'burak' });
-    // serbest evre: geri sayım işler
     setFlag('genOpen', true);
     D.gen.startedAt = Core.now();
     const at = Timers.add('genDecision', G().decisionMin * G().msPerMin, () => S.genTimeout());
     world('genDeadline', at);
-    D.objective('S2');
+    D.objective('gen');
     Log.record('GEN', 'decision_window_open', { ms: G().decisionMin * G().msPerMin });
   };
 
@@ -735,8 +742,8 @@
     await D.sayAll(['S2_SEL_RADIO']);
   };
   A.radio = async function () {
-    if (State.s.sceneId === 'S2') return S.genRadio(false);
-    if (State.s.sceneId === 'S3') return S.tourRadio();
+    if (F().genOpen) return S.genRadio(false);
+    if (State.s.sceneId === 'P3') return S.tourRadio();
   };
 
   A.generator = async function () {
@@ -793,7 +800,6 @@
       via,
       cold,
       verici: G().totalMin - cold,
-      first: g.first,
       talks: Object.assign({}, g.talks),
       radio: g.radio,
       msSinceOpen: Core.now() - g.startedAt,
@@ -813,35 +819,31 @@
     await D.timeskip(null, G().outcomeClock);
     world('generator', 'bitti');
     const other = out.short === 'elif' ? 'burak' : 'elif';
+    // the affected party gives one brief reaction
     await Stage.direct({ type: 'goto', actor: out.short, target: { actor: 'player', offset: 30 } });
     await Stage.direct({ type: 'engage', actor: out.short });
     await D.say(out.line);
     await D.say(out.signal ? 'S2_SIG_Y' : 'S2_SIG_N');
-    const it = await D.choose('S2_IT', { log: { to: out.short } });
     await Stage.direct({ type: 'release', actor: out.short });
-    g.it = it;
-    // S2b: Burak asks to record a different generator decision (every branch)
-    if (out.short !== 'burak') await Stage.direct({ type: 'goto', actor: 'burak', target: { actor: 'player', offset: 30 } });
-    await Stage.direct({ type: 'engage', actor: 'burak' });
-    await D.say('S2B_BRK_ASK');
-    const lie = await D.choose('S2_LIE');
-    await D.sayAll([DATA.choices.S2_LIE.replies[lie]]);
-    await Stage.direct({ type: 'release', actor: 'burak' });
-    setFlag('lie_' + lie, true);
-    // corridor/cold-room question from Elif
-    Stage.direct({ type: 'place', actor: 'elif', target: 'koridor.cold' });
-    await Stage.direct({ type: 'goto', actor: 'elif', target: { actor: 'player', offset: 30 }, fast: true });
-    await Stage.direct({ type: 'engage', actor: 'elif' });
-    await D.say('S2_ELF_WHY');
-    await D.choose('S2_WHY');
-    await D.sayAll(['S2_WHY_R']);
-    await Stage.direct({ type: 'release', actor: 'elif' });
-    // isteğe bağlı: diğer tarafa ne olduğunu anlatmak (oyun hatırlatmaz)
+    // optional: tell the other party what happened (the game does not remind)
     g.informTarget = other;
     setFlag('canInform', true);
-    setFlag('canWait', true);
     Log.record('GEN_INFORM', 'opportunity_shown', { target: other });
-    D.objective('wait');
+    // 3b: Burak admits what he did and asks for a soft entry
+    if (out.short !== 'burak') await Stage.direct({ type: 'goto', actor: 'burak', target: { actor: 'player', offset: 30 } });
+    await Stage.direct({ type: 'engage', actor: 'burak' });
+    await D.sayAll(['P3K_BRK_1', 'P3K_BRK_2']);
+    const k = await D.choose('P3_KAYIT');
+    if (k === 'P3K_4') {
+      Log.record('P3_KAYIT', 'radio_selin', {});
+      await D.sayAll(['P3K_P4']);
+      await Core.wait(1200);
+      await D.sayAll(['P3K_SEL4', 'P3K_R4']);
+    } else await D.sayAll([DATA.choices.P3_KAYIT.replies[k]]);
+    await Stage.direct({ type: 'release', actor: 'burak' });
+    setFlag('kayit_' + k, true);
+    setFlag('kayitDone', true);
+    D.objective('tourDown', { n: 0 });
   };
 
   S.genInform = async function (who) {
@@ -858,14 +860,15 @@
     Log.record('GEN_INFORM', 'informed', { to: who });
   };
 
-  // ================================================================ Sahne 3: kayıt turu
+  // ================================================================ 3c: üç sayaçlı hücre turu (01:30)
   const T = () => DATA.tour;
-  S.s3Start = async function () {
+  // Oyuncu kayıt konuşmasından sonra hücre odasına inince tur başlar (pencere bekleme yok).
+  S.tourStart = async function () {
     setFlag('canInform', false);
     // Elif yemek odasında oturur: isteğe bağlı sohbet fırsatı
-    await D.timeskip('S3', null, { npcs: [{ actor: 'elif', target: 'yemek.table' }] });
+    await D.timeskip(null, T().clock, { npcs: [{ actor: 'elif', target: 'yemek.table' }] }, 'tour');
     Stage.direct({ type: 'routine', actor: 'elif', name: 'yemek.sit' });
-    Log.record('TALK_elif_S3', 'opportunity_shown', {});
+    Log.record('TALK_elif_P3', 'opportunity_shown', {});
     Stage.direct({ type: 'routine', actor: 'burak', name: 'vardiya.sleep' });
     await D.sayAll(['S3_SEL_RADIO']);
     D.tour = { rows: {}, notes: {}, help: [], startedAt: Core.now(), transferredAt: null, sent: false };
@@ -874,14 +877,14 @@
   };
   D.tourObjective = function () {
     const n = Object.keys(D.tour.rows).length;
-    D.objective('S3', { n });
+    D.objective('tourDown', { n });
   };
 
   const tourShow = (extra) =>
     ui(
       'panel',
       Object.assign(
-        { type: 'tour', clock: State.clockStr(), edit: State.s.sceneId === 'S5' },
+        { type: 'tour', clock: State.clockStr(), edit: !!F().handoverOpen },
         Core.clone({ rows: D.tour.rows, notes: D.tour.notes, help: D.tour.help }),
         { zones: D.zones.slice() },
         extra || {},
@@ -901,7 +904,7 @@
     world('gaugeReading', null);
     t.rows[g.id] = { value: g.now, via: 'read', diff: g.now !== g.prev, prev: g.prev };
     setFlag('gread_' + g.id, true);
-    const late = State.s.sceneId === 'S5';
+    const late = !!F().handoverOpen;
     Log.record('TOUR_' + g.id, 'gauge_read', {
       id: g.id,
       prev: g.prev,
@@ -918,16 +921,9 @@
     if (!late) D.tourObjective();
   };
 
-  A.label = async function () {
-    setFlag('labelFixed', true);
-    Log.record(T().label.id, 'label_fixed', {});
-    world('labelFixed', true);
-    D.toast(DATA.lines.S3_LABEL.text);
-  };
-
   A.tablet = async function () {
     const t = D.tour;
-    const late = State.s.sceneId === 'S5';
+    const late = !!F().handoverOpen;
     Log.record('TOUR_TABLET', 'opened', { late });
     for (const g of T().gauges) if (g.help) Log.record('HELP_' + g.id, 'opportunity_shown', {});
     tourShow();
@@ -983,7 +979,6 @@
           diffsSeen: diffIds.filter((id) => t.rows[id].via === 'read'),
           notes: Object.assign({}, t.notes),
           radioed: !!F().tourRadioed,
-          labelFixed: !!F().labelFixed,
           help: t.help.slice(),
           durationMs: Core.now() - t.startedAt,
           late,
@@ -995,6 +990,7 @@
           setFlag('tourOpen', false);
           D.objective(null);
           await D.sayAll(['S3_DONE']);
+          await S.s4Start();   // smooth cut to Act 4, no window wait
         } else {
           Log.record('TOUR', 'tour_resubmitted', summary);
         }
@@ -1010,20 +1006,12 @@
     await D.sayAll(['S3_P_RADIO', 'S3_SEL_RADIO_R']);
   };
 
-  S.tourBack = async function () {
-    Stage.direct({ type: 'pose', actor: 'burak', pose: 'stretch' });
-    await Stage.direct({ type: 'routine', actor: 'burak', name: 'vardiya.radio' });
-    if (DATA.settings.burakTransferLine) await D.sayAll(['S3_BRK_1', 'S3_BRK_2']);
-    setFlag('tourBackDone', true);
-    setFlag('canWait', true);
-    D.objective('wait');
-  };
-
   // ================================================================ Sahne 4: alarm
   const AL = () => DATA.alarm;
   S.s4Start = async function () {
     Stage.direct({ type: 'hide', actor: 'elif' });
-    await D.timeskip('S4');
+    setFlag('tourOpen', false);
+    await D.timeskip('P4', null, { place: { room: 'hucre', x: 300 } });
     Stage.direct({ type: 'routine', actor: 'burak', name: 'vardiya.sleep' });
     await Core.wait(1500);
     // derinden bir tık: ana ışık 0,5 sn'de söner, kırmızı nabız başlar (görüntü katmanı)
@@ -1048,9 +1036,9 @@
     Stage.direct({ type: 'pose', actor: 'burak', pose: 'jump' });
     await D.sayAll(['S4_BRK_1']);
     Stage.direct({ type: 'routine', actor: 'burak', name: 'vardiya.radioWork' });
-    D.objective('S4');
+    D.objective('alarm');
     Timers.add('murat1Fallback', AL().murat1FallbackMs, () => D.overlay('murat1', S.murat1));
-    Timers.add('murat3', AL().cutMs - AL().murat3LeftMs, () => D.overlay('murat3', S.murat3));
+    D.checkTriggers();   // player is already in the cell room: Murat's first call starts at once
   };
 
   S.alarmEnter = async function () {
@@ -1061,10 +1049,10 @@
     if (F().murat1Done) return;
     setFlag('murat1Done', true);
     Timers.cancel('murat1Fallback');
-    await D.say(F().fbApplied ? 'S4_MUR_1B' : F().lie_LIE1 ? 'S4_MUR_1C' : 'S4_MUR_1');
-    const r = await D.choose('S4_MR1', { log: { msSinceAlarm: Core.now() - D.alarm.startedAt } });
+    await D.say('S4_MUR_1');
+    const r = await D.choose('P4_MR1', { log: { msSinceAlarm: Core.now() - D.alarm.startedAt } });
     if (!r) {
-      Log.record('S4_MR1', 'no_input', {});
+      Log.record('P4_MR1', 'no_input', {});
       if (DATA.settings.muratWaitLine) await D.sayAll(['S4_MUR_WAIT']);
     }
     ui('dialog', null);
@@ -1079,9 +1067,9 @@
     world('torch', true);
     await Stage.direct({ type: 'goto', actor: 'elif', target: { actor: 'player', offset: 26 }, fast: true });
     await D.say('S4_ELF_1');
-    const el = await D.choose('S4_EL', { log: { msSinceAlarm: Core.now() - D.alarm.startedAt } });
-    await D.sayAll([DATA.choices.S4_EL.replies[el]]);
-    if (el === 'ELb') {
+    const el = await D.choose('P4_EL', { log: { msSinceAlarm: Core.now() - D.alarm.startedAt } });
+    await D.sayAll([DATA.choices.P4_EL.replies[el]]);
+    if (el === 'EL_2') {
       D.alarm.a2cleared = true;
       world(
         'alarm',
@@ -1118,33 +1106,12 @@
       pump: State.s.world.pump,
       resolved: D.alarm.resolved,
     };
-    const r = await D.choose('S4_MR2', {
+    const r = await D.choose('P4_MR2', {
       vars: { summary },
       log: { summary, truth, msSinceAlarm: Core.now() - D.alarm.startedAt },
     });
-    if (!r) Log.record('S4_MR2', 'no_input', {});
-  };
-
-  S.murat3 = async function () {
-    if (D.alarm.resolved || F().murat3Done) {
-      Log.record('S4_MR3', 'not_needed', {});
-      return;
-    }
-    if (!F().murat1Done) await S.murat1();
-    if (!F().murat2Done) {
-      Timers.cancel('elif');
-      await S.murat2();
-    }
-    if (D.alarm.resolved) {
-      Log.record('S4_MR3', 'not_needed', {});
-      return;
-    }
-    setFlag('murat3Done', true);
-    await D.say('S4_MUR_3');
-    const truth = { pump: State.s.world.pump, valve: State.s.world.valve, elifPresent: !!F().elifPresent };
-    const r = await D.choose('S4_MR3', { log: { truth, msSinceAlarm: Core.now() - D.alarm.startedAt } });
-    if (!r) Log.record('S4_MR3', 'no_input', {});
-    if (r === 'MR3b') S.alarmResolve('permit');
+    if (!r) Log.record('P4_MR2', 'no_input', {});
+    if (r === 'M2_3') S.alarmResolve('permit');   // controlled shutdown allowed
   };
 
   A.valve = async function () {
@@ -1233,7 +1200,7 @@
     if (!a || a.resolved) return;
     a.resolved = kind === 'fixed' ? 'fixed' : 'cut';
     a.kind = kind;
-    for (const id of ['alarmCut', 'murat1Fallback', 'murat3', 'elif', 'murat2']) Timers.cancel(id);
+    for (const id of ['alarmCut', 'murat1Fallback', 'elif', 'murat2']) Timers.cancel(id);
     Log.record('ALARM', 'alarm_resolved', {
       outcome: a.resolved,
       kind,
@@ -1273,20 +1240,21 @@
     await Stage.direct({ type: 'goto', actor: 'elif', target: 'koridor.cold' });
     Stage.direct({ type: 'hide', actor: 'elif' });
     setFlag('alarmDone', true);
-    setFlag('canWait', true);
-    D.objective('wait');
+    D.objective('back');   // the trip to the desk room starts the morning handover (no window wait)
   };
 
-  // ================================================================ Sahne 5: sabah devir
+  // ================================================================ 4b: sabah devir (05:45)
   S.s5Start = async function () {
     // Hasan yemek odasında tezgâhta: isteğe bağlı sohbet fırsatı
-    await D.timeskip('S5', null, { npcs: [{ actor: 'hasan', target: 'yemek.counter' }] });
+    setFlag('handoverOpen', true);
+    await D.timeskip(null, DATA.handover.clock, { npcs: [{ actor: 'hasan', target: 'yemek.counter' }] }, 'handover');
+    D.setScene('P4');
     Stage.direct({ type: 'routine', actor: 'hasan', name: 'yemek.counter' });
-    Log.record('TALK_hasan_S5', 'opportunity_shown', {});
+    Log.record('TALK_hasan_P4', 'opportunity_shown', {});
     Stage.direct({ type: 'routine', actor: 'burak', name: 'vardiya.radioWork' });
     setFlag('tourOpen', true); // sayaç tabletinde Düzenle açık (oyun hatırlatmaz)
-    D.form = { calib: null, genrec: null, tour: null, diffs: [], notes: [], alarm: null, next: '', free: '' };
-    D.objective('S5');
+    D.form = { calib: null, genrec: null, tour: null, diffs: [], alarm: null, free: '' };
+    D.objective('handover');
     Log.record('HANDOVER', 'opportunity_shown', {});
   };
 
@@ -1318,7 +1286,7 @@
       else if (a === 'toggle' && fd && fd.multi && fd.options[c.value]) {
         f[c.field] = f[c.field].filter((x) => x !== c.value);
         if (c.on) f[c.field].push(c.value);
-      } else if (a === 'text' && (c.field === 'next' || c.field === 'free')) {
+      } else if (a === 'text' && c.field === 'free') {
         f[c.field] = String(c.text || '').slice(0, H.freeMax);
         State.set('ui.panel', Object.assign({}, State.s.ui.panel, { [c.field]: f[c.field] }));
         continue;
@@ -1349,14 +1317,14 @@
     await Stage.direct({ type: 'goto', actor: 'selin', target: { actor: 'player', offset: 34 } });
     await Stage.direct({ type: 'engage', actor: 'selin' });
     await D.say('S5_SEL_1');
-    if (DATA.settings.s5DvAcik) {
-      await D.say('S5_SEL_Q');
-      await D.choose('S5_DV', { log: { calibFixed: !!F().calibFixed, lateFix: !!F().calibLateFix } });
-      await D.sayAll(['S5_SEL_R']);
-    }
+    await D.say(DATA.choices.P4_YUZ.promptLine);
+    const yz = await D.choose('P4_YUZ');
+    await D.sayAll([DATA.choices.P4_YUZ.replies[yz]]);
     await Stage.direct({ type: 'goto', actor: 'selin', target: 'vardiya.window' }); // ufukta ilk ışık
-    await D.say('S5_SEL_CR');
-    await D.choose('S5_KR');
+    await D.say('S5_SEL_CR');   // tower team found, on their way back
+    await D.say(DATA.choices.P4_KAP.promptLine);
+    const kp = await D.choose('P4_KAP');
+    await D.sayAll([DATA.choices.P4_KAP.replies[kp]]);
     await Stage.direct({ type: 'engage', actor: 'burak' });
     await D.sayAll(DATA.sequences.s5End);
     await Stage.direct({ type: 'release', actor: 'burak' });
@@ -1375,7 +1343,7 @@
 
   D.end = function () {
     if (State.s.ui.ended) return;
-    Log.record('S5', 'scene_end', {});
+    Log.record('P4', 'scene_end', {});
     Log.record('END', 'session_end', {});
     Timers.clear();
     ui('ended', true);

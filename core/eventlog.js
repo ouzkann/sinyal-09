@@ -25,7 +25,7 @@
       const ev = {
         seq: this.events.length + 1,
         ts: new Date().toISOString(),
-        t: Math.round(now() - this._t0),
+        t: Math.max(0, Math.round(now() - this._t0)),   // never negative, even if _t0 was rebuilt after a reload
         eventId,
         sceneId: ctx.sceneId || null,
         kind,
@@ -59,19 +59,47 @@
     opts = opts || {};
     const queue = [];
     let timer = null;
+    let backoff = 0;                         // 0 = no failure pending; else next retry delay in ms (3s -> 6s -> 12s, cap 30s)
+    const BACKOFF_FIRST = 3000, BACKOFF_CAP = 30000;
+    const arm = (ms) => { if (!timer) timer = setTimeout(() => { timer = null; sink.flush(); }, ms); };
+    const headers = () => Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
     const sink = {
-      write(ev) { queue.push(ev); if (!timer) timer = setTimeout(() => { timer = null; sink.flush(); }, opts.batchMs || 3000); },
+      write(ev) { queue.push(ev); arm(backoff || opts.batchMs || 3000); },
       async flush(log) {
         if (!queue.length || typeof fetch === 'undefined') return;
         const batch = queue.splice(0, queue.length);
         try {
-          const res = await fetch(url, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {}),
+          const res = await fetch(url, { method: 'POST', headers: headers(),
             body: JSON.stringify({ session: (log || EventLog).session, events: batch }) });
           if (!res.ok) throw new Error('HTTP ' + res.status);
-        } catch (e) { queue.unshift.apply(queue, batch); }
+          backoff = 0;
+        } catch (e) {
+          queue.unshift.apply(queue, batch);
+          // Never strand a failed final batch: always schedule another attempt with exponential backoff.
+          backoff = backoff ? Math.min(backoff * 2, BACKOFF_CAP) : BACKOFF_FIRST;
+          if (timer) { clearTimeout(timer); timer = null; }
+          arm(backoff);
+        }
+      },
+      // Last-chance delivery when the page is going away (keepalive fetch, then sendBeacon).
+      flushBeacon(log) {
+        if (!queue.length) return false;
+        const body = JSON.stringify({ session: (log || EventLog).session, events: queue.slice() });
+        let ok = false;
+        try {
+          if (typeof fetch !== 'undefined') { fetch(url, { method: 'POST', headers: headers(), body, keepalive: true }).catch(() => {}); ok = true; }
+        } catch (e) { ok = false; }
+        if (!ok && typeof navigator !== 'undefined' && navigator.sendBeacon) {
+          try { ok = navigator.sendBeacon(url, new Blob([body], { type: 'application/json' })); } catch (e) { ok = false; }
+        }
+        if (ok) queue.length = 0;
+        return ok;
       },
       pending: () => queue.length,
     };
+    if (typeof addEventListener === 'function' && typeof document !== 'undefined') {
+      addEventListener('pagehide', () => sink.flushBeacon());
+    }
     return sink;
   };
 

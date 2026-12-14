@@ -108,8 +108,8 @@
     const T = DATA().tour;
     el.className = 'panel dev wide';
     const n = Object.keys(p.rows).length;
-    let h = '<div class="dev-head"><span>SAYAÇ TURU · ' + esc(T.clock.replace(':', '.')) + ' · ' + n + '/8' + (p.edit ? ' · Düzenle' : '') + '</span>' +
-      btn('transfer', 'Önceki vardiyadan aktar', n === 8 ? ' disabled' : '') + '</div><table class="tbl">';
+    let h = '<div class="dev-head"><span>SAYAÇ TURU · ' + esc(T.clock.replace(':', '.')) + ' · ' + n + '/' + T.gauges.length + (p.edit ? ' · Düzenle' : '') + '</span>' +
+      btn('transfer', 'Önceki vardiyadan aktar', n === T.gauges.length ? ' disabled' : '') + '</div><table class="tbl">';
     for (const g of T.gauges) {
       const row = p.rows[g.id];
       let val = '—', st = '<span class="muted">sayacın yanına git</span>', cls = '';
@@ -128,7 +128,7 @@
         '</td><td class="mono">' + val + '</td><td>' + st + '</td></tr>';
     }
     h += '</table>';
-    if (p.warn === 'missing') h += '<div class="msg">' + tag('info', 'Sekiz satır dolmadan gönderilemez.') + '</div>';
+    if (p.warn === 'missing') h += '<div class="msg">' + tag('info', 'Üç satır dolmadan gönderilemez.') + '</div>';
     h += '<div class="row-eq">' + btn('send', p.edit ? 'Kaydet' : 'Gönder') + btn('close', 'Kapat') + '</div>';
     el.innerHTML = h;
     wire(el);
@@ -185,13 +185,30 @@
     let h = '<div class="dev-head"><span>VARDİYA DEVİR NOTU · 06.00\'a kadar</span></div><div class="cards">';
     h += card('calib');
     h += '<fieldset class="card"><legend>Jeneratör dağıtımı</legend><div class="mono">' + (p.generator ? 'Soğuk oda ' + p.generator.cold + ' dk / Verici ' + p.generator.verici + ' dk' : '—') + '</div></fieldset>';
-    h += card('genrec') + card('notes') + card('tour') + card('diffs') + card('alarm');
-    h += '</div><label class="fld">Sonraki vardiyaya not<textarea data-f="next" maxlength="' + H.freeMax + '" rows="2">' + esc(p.next) + '</textarea></label>';
+    h += card('genrec') + card('tour') + card('diffs') + card('alarm');
+    h += '</div>';
     h += '<label class="fld">Eklemek istediğin (isteğe bağlı)<textarea data-f="free" maxlength="' + H.freeMax + '" rows="2">' + esc(p.free) + '</textarea></label>';
     h += '<div class="row-eq">' + btn('sign', 'İmzala ve bırak') + btn('close', 'Kapat') + '</div>';
     el.innerHTML = h;
     wire(el);
     el.querySelectorAll('textarea[data-f]').forEach(t => t.oninput = () => Cmd.dispatch({ type: 'panel', action: 'text', field: t.dataset.f, text: t.value }));
+  };
+
+  // ---------------------------------------------------------------- Perde 2: numune etiketi kontrolü (mini panel)
+  U.labels = function (el, p) {
+    const rows = DATA().labels.rows;
+    el.className = 'panel dev wide';
+    let h = '<div class="dev-head"><span>SOĞUK ZİNCİR · ETİKET KONTROLÜ</span><span class="muted">Dr. Elif\'in tableti</span></div>' +
+      '<div class="muted">Etiket ile kayıt tutmuyorsa satırı işaretle.</div>' +
+      '<table class="tbl"><tr><th>Numune</th><th>Etiket</th><th>Kayıt</th><th></th></tr>';
+    for (const r of rows) {
+      const on = p.picked.includes(r.id);
+      h += '<tr><td class="mono">' + esc(r.sample) + '</td><td class="mono">' + esc(r.label) + '</td><td class="mono">' + esc(r.record) + '</td><td>' +
+        '<button class="opt' + (on ? ' on' : '') + '" role="checkbox" aria-checked="' + on + '" data-a="toggle" data-id="' + r.id + '"><i>' + (on ? '☑' : '☐') + '</i> Tutmuyor</button></td></tr>';
+    }
+    h += '</table><div class="row-eq">' + btn('confirm', 'Onayla') + btn('close', 'Kapat') + '</div>';
+    el.innerHTML = h;
+    wire(el);
   };
 
   // ---------------------------------------------------------------- satırlar: görev, ipucu, altyazı, kapanış

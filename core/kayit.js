@@ -30,6 +30,7 @@
     n: 0,                   // güncedeki kayıt sayısı
     wn: 0, sn: 0,           // Core.wait ve Stage.direct çağrı sayaçları
     bekW: new Map(), bekS: new Map(),
+    bekTimerler: [],        // live setTimeout handles created by canli() for pending waits; cleared in durdur()
     firsat: {},             // opportunityVisible: kimlik başına bir kez
     yonergeler: [],         // oynatmada verilen tüm sahne yönergeleri (görüntü bunları anında uygulayıp sahneyi kurar)
     besle: false,           // oynatıcı komut veriyor (canlı girdi değil)
@@ -119,7 +120,7 @@
       if (!Log.sinks.includes(this._sink)) Log.addSink(this._sink);
     },
     _sifirla() {
-      this.n = 0; this.wn = 0; this.sn = 0; this.bekW = new Map(); this.bekS = new Map(); this.firsat = {}; this.yonergeler = [];
+      this.n = 0; this.wn = 0; this.sn = 0; this.bekW = new Map(); this.bekS = new Map(); this.bekTimerler.forEach(clearTimeout); this.bekTimerler = []; this.firsat = {}; this.yonergeler = [];
       this._str = { gunce: '', olaylar: '' }; this.yazilamadi = false;
     },
     _nabizKur() {
@@ -138,6 +139,18 @@
       this.bas.oturum = Log.session; this._basYaz();
       this._nabizKur();
       return p;
+    },
+
+    // Drain until settled: run macro ticks until several consecutive ticks pass with no new journal activity
+    // (no new log events, waits or directs registered). One tick is not enough when awaits are nested.
+    async _sakin() {
+      const imzaDurum = () => Log.events.length + ':' + this.bekW.size + ':' + this.bekS.size + ':' + Object.keys(Timers.list).length;
+      let sakin = 0, onceki = imzaDurum();
+      for (let i = 0; i < 50 && sakin < 2; i++) {
+        await new Promise(makro);
+        const simdi = imzaDurum();
+        if (simdi === onceki) sakin++; else { sakin = 0; onceki = simdi; }
+      }
     },
 
     // ------------------------------------------------------------ yeniden oynatma (görüntüsüz)
@@ -168,7 +181,7 @@
             M.delete(e.n); B.r();
           }
           this.n++;
-          await new Promise(makro);
+          await this._sakin();
         }
       } catch (err) { neden = 'hata: ' + (err && err.message || err); }
       this.besle = false;
@@ -186,7 +199,10 @@
       // saklanan olaylar (özgün ts/t) geri konur; oturum aynı
       Log.events = kayit.olaylar;
       Log.session = kayit.bas.oturum;
-      if (Log.session && Log.session.started) Log._t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - (Date.now() - Date.parse(Log.session.started));
+      if (Log.session && Log.session.started) {
+        const gecen = Math.max(0, Date.now() - Date.parse(Log.session.started));   // guard: clock skew must not yield a negative duration
+        Log._t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - gecen;
+      }
       this._str = { gunce: kayit._g != null ? kayit._g : kayit.gunce.map((x) => JSON.stringify(x)).join(','), olaylar: kayit._o != null ? kayit._o : kayit.olaylar.map((x) => JSON.stringify(x)).join(',') };
       this._manualOnce = manualOnce;
       return { ok: true, kayit: this.n, bitti: !!kayit.bas.bitti };
@@ -207,7 +223,7 @@
       const bekleyen = { bekleme: this.bekW.size, yonerge: this.bekS.size };
       Log.recordExternal('KAYIT', 'sayfa_yenilendi', { boslukMs: bosluk, kalanSayaclar: kalan, bekleyen, guncedekiKayit: this.n });
       if (!Timers.manual) Timers.canlandir();
-      for (const [n, B] of this.bekW) setTimeout(() => { this._yaz({ k: 'w', n }); B.r(); }, Math.max(0, B.bitis - sonT));
+      for (const [n, B] of this.bekW) this.bekTimerler.push(setTimeout(() => { this._yaz({ k: 'w', n }); B.r(); }, Math.max(0, B.bitis - sonT)));
       this.bekW = new Map();
       const p = Stage.presenter;
       for (const [n, B] of this.bekS) Promise.resolve(p && p.direct ? p.direct(B.d) : undefined).then(() => { this._yaz({ k: 's', n }); B.r(); });
@@ -232,6 +248,7 @@
     durdur() {
       this.kip = 'kapali'; Core.kanca = null; Log.external = null; this.depo = null;
       if (this._nabiz) { clearInterval(this._nabiz); this._nabiz = null; }
+      this.bekTimerler.forEach(clearTimeout); this.bekTimerler = [];
     },
   };
 
