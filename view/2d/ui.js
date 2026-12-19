@@ -16,6 +16,7 @@
     UI.dlg = $('#dialog'); UI.name = $('#dlg-name'); UI.txt = $('#dlg-text'); UI.more = $('#dlg-more');
     UI.choices = $('#choices'); UI.panel = $('#panel');
     UI.dlg.addEventListener('pointerdown', (e) => { e.stopPropagation(); UI.advance(); });
+    UI.initPanelDrag();
   };
 
   UI.onState = function (path, s) {
@@ -117,7 +118,7 @@
     setTimeout(() => g.remove(), 220);
   }
   UI.renderPanel = function (p) {
-    if (!p) { ghostOf(UI.panel); UI.panel.classList.add('hidden'); UI.panelSig = null; S9.Screens.stop(); S9.audio.stopSpeak(); return; }
+    if (!p) { ghostOf(UI.panel); UI.panel.classList.add('hidden'); UI.panel.style.translate = ''; UI.panelSig = null; S9.Screens.stop(); S9.audio.stopSpeak(); return; }
     // yalnızca yazı alanı değiştiyse yeniden çizme (yazı imleci kaybolmasın)
     const sig = JSON.stringify(Object.assign({}, p, { note: undefined, clock: undefined, next: undefined, free: undefined }));
     if (sig === UI.panelSig) return;
@@ -131,6 +132,30 @@
       UI.panel.classList.add('boot');
       clearTimeout(UI.bootT); UI.bootT = setTimeout(() => UI.panel.classList.remove('boot'), 700);
     }
+  };
+  // cihaz paneli başlığından sürüklenir (yalnız görünüm: konum durumu/olay kaydını etkilemez); ekran dışına çıkmaz, panel kapanınca sıfırlanır
+  UI.initPanelDrag = function () {
+    const el = UI.panel; if (!el || el.dataset.drag) return; el.dataset.drag = '1';
+    let st = null;
+    el.addEventListener('pointerdown', (e) => {
+      const h = e.target.closest && e.target.closest('.dev-head');
+      if (!h || e.button !== 0 || e.target.closest('button,input,textarea')) return;
+      const m = /(-?[\d.]+)px\s+(-?[\d.]+)px/.exec(el.style.translate || '');
+      st = { x: e.clientX, y: e.clientY, dx: m ? +m[1] : 0, dy: m ? +m[2] : 0 };
+      el.classList.add('dragging'); try { h.setPointerCapture(e.pointerId); } catch (_) {}
+      e.preventDefault(); e.stopPropagation();
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!st) return;
+      const wr = el.offsetParent ? el.offsetParent.getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+      const r = el.getBoundingClientRect(), cur = { x: st.curX == null ? st.dx : st.curX, y: st.curY == null ? st.dy : st.curY };
+      let ddx = st.dx + (e.clientX - st.x) - cur.x, ddy = st.dy + (e.clientY - st.y) - cur.y;
+      ddx = Math.max(wr.left - r.left, Math.min(wr.right - r.right, ddx)); ddy = Math.max(wr.top - r.top, Math.min(wr.bottom - r.bottom, ddy));
+      st.curX = cur.x + ddx; st.curY = cur.y + ddy;
+      el.style.translate = st.curX.toFixed(1) + 'px ' + st.curY.toFixed(1) + 'px';
+    });
+    const end = () => { if (st) { st = null; el.classList.remove('dragging'); } };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
   };
   UI.closePanel = () => { if (State.s.ui.panel) send({ action: 'close' }); };
 
