@@ -562,7 +562,7 @@
    "bakisKare0": 41
   },
   "player": {
-   "frames": 61,
+   "frames": 63,
    "w": 252,
    "h": 480,
    "pivotX": 111,
@@ -617,8 +617,9 @@
      18
     ],
     "work": [
-     47,
-     48
+     61,
+     62,
+     61
     ],
     "hold": [
      49
@@ -681,6 +682,10 @@
     ],
     "d5": [
      53
+    ],
+    "work_eski": [
+     47,
+     48
     ]
    },
    "gorunum": {
@@ -700,7 +705,7 @@
     "walk": 19.0,
     "idle": 2.2,
     "talk": 5,
-    "work": 6,
+    "work": 3,
     "hold": 2.2,
     "point": 2.2,
     "cross": 2.2,
@@ -715,10 +720,12 @@
     "d2": 2.2,
     "d3": 2.2,
     "d4": 2.2,
-    "d5": 2.2
+    "d5": 2.2,
+    "work_eski": 6
    },
    "araKare": true,
-   "donus": true
+   "donus": true,
+   "gorevKare0": 61
   },
   "selin_eski": {
    "frames": 33,

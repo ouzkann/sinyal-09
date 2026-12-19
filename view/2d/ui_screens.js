@@ -13,8 +13,15 @@
   const U = S9.Screens = {};
   let tick = null;
   const stopTick = () => { if (tick) { clearInterval(tick); tick = null; } };
+  // yeni değişen öğeler (data-key) bir kez amber süpürmeyle belirir; panelin ilk çizimi süpürme yapmaz
+  let seen = null;
+  function markFresh(root) {
+    const first = seen === null; if (first) seen = new Set();
+    root.querySelectorAll('[data-key]').forEach(n => { const k = n.dataset.key; if (!seen.has(k)) { seen.add(k); if (!first) n.classList.add('fresh'); } });
+  }
 
   function wire(root) {
+    markFresh(root);
     root.querySelectorAll('[data-a]').forEach(b => b.onclick = (e) => {
       e.stopPropagation();
       if (b.disabled) return;
@@ -45,7 +52,7 @@
       h += '<table class="tbl"><tr><th>Nokta</th><th>Beklenen</th><th>Kayıtlı</th></tr>';
       for (const pt of C.points) {
         const v = p.entries[pt.id];
-        h += '<tr><td>' + esc(pt.name) + '</td><td class="mono">' + esc(pt.expected) + ' ' + esc(pt.unit) + '</td><td class="mono">' + esc(v) + ' ' + esc(pt.unit) +
+        h += '<tr data-key="rep-' + pt.id + '-' + esc(v) + '"><td>' + esc(pt.name) + '</td><td class="mono">' + esc(pt.expected) + ' ' + esc(pt.unit) + '</td><td class="mono">' + esc(v) + ' ' + esc(pt.unit) +
           (p.by[pt.id] === 'aday' && pt.id === 'P1' && p.redone ? ' <span class="muted">· düzelten: sen</span>' : '') + '</td></tr>';
       }
       h += '</table>';
@@ -63,7 +70,7 @@
         const v = p.entries[pt.id];
         const status = v == null ? (p.busy && next === pt ? '<span class="mono rolling" data-final="' + esc(pt.expected) + '">' + esc(pt.expected.slice(0, -1)) + '0</span>' : '<span class="muted">bekliyor</span>')
           : (p.by[pt.id] === 'aday' ? 'ölçüldü' : 'kaydedildi (' + esc(p.by[pt.id]) + ')');
-        h += '<tr><td class="mono">' + (i + 1) + '</td><td>' + esc(pt.name) + '</td><td class="mono">' + (v == null ? '—' : esc(v) + ' ' + esc(pt.unit)) + '</td><td class="mono">' + esc(pt.expected) + ' ' + esc(pt.unit) + '</td><td>' + status + '</td></tr>';
+        h += '<tr data-key="cal-' + pt.id + '-' + (v == null ? 'w' : 'd') + '"><td class="mono">' + (i + 1) + '</td><td>' + esc(pt.name) + '</td><td class="mono">' + (v == null ? '—' : esc(v) + ' ' + esc(pt.unit)) + '</td><td class="mono">' + esc(pt.expected) + ' ' + esc(pt.unit) + '</td><td>' + status + '</td></tr>';
       });
       h += '</table>';
       h += '<div class="row-eq">' + btn('openChecklist', 'Prosedür') + btn('measure', 'Ölç', !next || p.busy ? ' disabled' : '') + btn('redo', 'Gerilimi yeniden ölç', C.points.every(pt => p.entries[pt.id] === pt.expected) || p.busy ? ' disabled' : '') + btn('toReport', 'Rapor', next || p.busy ? ' disabled' : '') + '</div>';
@@ -104,6 +111,7 @@
   };
 
   // ---------------------------------------------------------------- sayaç tableti
+  const note0 = (p, g) => !!(p.notes && p.notes[g.id]);
   U.tour = function (el, p) {
     const T = DATA().tour;
     el.className = 'panel dev wide';
@@ -124,7 +132,7 @@
         } else st = tag('ok', 'okundu');
       } else if (row && row.via === 'transfer') { val = '<i>' + esc(row.value) + ' ' + esc(g.unit) + '</i>'; st = '<i class="muted">aktarıldı</i>'; cls = ' class="xfer"'; }
       const help = g.help ? ' <button class="qmark" data-a="help" data-id="' + g.id + '" aria-label="Açıklama">?</button>' : '';
-      h += '<tr' + cls + '><td class="mono">' + g.id + '</td><td>' + esc(g.name) + help + (g.help && p.help.includes(g.id) ? '<div class="help">' + esc(g.help) + '</div>' : '') +
+      h += '<tr data-key="tur-' + g.id + '-' + (row ? row.via : 'w') + (note0(p, g) ? 'n' : '') + '"' + cls + '><td class="mono">' + g.id + '</td><td>' + esc(g.name) + help + (g.help && p.help.includes(g.id) ? '<div class="help">' + esc(g.help) + '</div>' : '') +
         '</td><td class="mono">' + val + '</td><td>' + st + '</td></tr>';
     }
     h += '</table>';
@@ -147,7 +155,7 @@
     }
     h += '</div>';
     if (p.selected) {
-      h += '<div class="detail"><div class="muted">seçili: ' + esc(p.selected) + '</div><div>' + esc(AL.detail[p.selected]) + '</div>';
+      h += '<div class="detail" data-key="sel-' + esc(p.selected) + '"><div class="muted">seçili: ' + esc(p.selected) + '</div><div>' + esc(AL.detail[p.selected]) + '</div>';
       if (p.selected === 'A3') {
         h += '<div class="row-eq">' + btn('pumpStop', '1 Pompayı durdur', p.pump === 'stopped' ? ' disabled' : '') +
           '<button class="sbtn" disabled>2 Valfi elle aç (kol)</button>' + btn('pumpStart', '3 Pompayı başlat') + '</div>';
@@ -239,5 +247,5 @@
     e.classList.remove('hidden');
     document.getElementById('end-close').onclick = () => { e.querySelector('.t-card').innerHTML = '<p class="muted">Pencereyi kapatabilirsin.</p>'; };
   };
-  U.stop = stopTick;
+  U.stop = () => { stopTick(); seen = null; };
 })(window.S9);

@@ -153,6 +153,47 @@ body { display: flex; align-items: center; justify-content: center; }
 .panel.dev .side-paper { right: -2em; }
 .panel.dev .side-paper .sbtn { background: #d9c79c; color: #2a2119; border: 1px solid #9e8f7b; box-shadow: none; }
 
+/* ================= Gelecek tableti katmanı (yalnız görünüm; durum/veri okunmaz) =================
+   Köşe işaretleri + sabit tarama çizgisi + iç parıltı. Hiçbir öğe yanıp sönmez; hareket tek seferlik (açılış, yeni satır). */
+.panel.dev { background-image: linear-gradient(180deg, rgba(232,176,74,.05), rgba(232,176,74,0) 3.2em), linear-gradient(180deg, #111822, var(--bg));
+  box-shadow: inset 0 0 0 1px var(--edge-hi), inset 0 0 2.2em rgba(138,160,196,.07), 0 0 0 2px #05070b, 0 1em 2.5em rgba(0,0,0,.6), 0 0 2.4em rgba(232,176,74,.07); }
+.panel.dev::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  background:
+    linear-gradient(var(--amber), var(--amber)) left 5px top 5px / 10px 2px no-repeat, linear-gradient(var(--amber), var(--amber)) left 5px top 5px / 2px 10px no-repeat,
+    linear-gradient(var(--amber), var(--amber)) right 5px top 5px / 10px 2px no-repeat, linear-gradient(var(--amber), var(--amber)) right 5px top 5px / 2px 10px no-repeat,
+    linear-gradient(var(--amber), var(--amber)) left 5px bottom 5px / 10px 2px no-repeat, linear-gradient(var(--amber), var(--amber)) left 5px bottom 5px / 2px 10px no-repeat,
+    linear-gradient(var(--amber), var(--amber)) right 5px bottom 5px / 10px 2px no-repeat, linear-gradient(var(--amber), var(--amber)) right 5px bottom 5px / 2px 10px no-repeat,
+    repeating-linear-gradient(180deg, rgba(255,255,255,.028) 0 1px, transparent 1px 3px); }
+.panel.dev .dev-head { cursor: grab; touch-action: none; user-select: none; }
+.panel.dev.dragging .dev-head { cursor: grabbing; }
+.panel.dev .dev-head::before { box-shadow: 0 0 .6em var(--amber); }
+.panel.dev .sbtn { transition: border-color .12s, background-color .12s, transform .06s; }
+.panel.dev .sbtn:hover:not([disabled]) { background: #1b2533; }
+.panel.dev .sbtn:active:not([disabled]) { transform: translateY(1px); background: #223044; }
+.panel.dev .sbtn:focus-visible, .panel.dev .opt:focus-visible, .panel.dev .arow:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+.panel.dev .opt, .panel.dev .arow { transition: border-color .12s, background-color .15s, color .15s; }
+.panel.dev .opt.on { background: rgba(232,176,74,.10); }
+.panel.dev .arow.on { background: rgba(232,176,74,.08); }
+/* açılış: ekran "uyanır" (yalnız opacity/clip-path; yerleşim dönüşümüne dokunmaz) */
+.panel.dev.boot { animation: dev-boot .26s steps(7, end) both; }
+.panel.dev.boot .tbl tr, .panel.dev.boot .gen-row, .panel.dev.boot .card, .panel.dev.boot .arow { animation: dev-row .22s ease-out both; animation-delay: calc(.08s + var(--i, 0) * .045s); }
+@keyframes dev-boot { from { opacity: 0; clip-path: inset(46% 0 46% 0); } to { opacity: 1; clip-path: inset(0); } }
+@keyframes dev-row { from { opacity: 0; } to { opacity: 1; } }
+/* yeni değişen öğe: bir kez amber süpürme */
+.fresh { animation: dev-fresh .7s ease-out both; }
+@keyframes dev-fresh { 0% { background-color: rgba(232,176,74,.34); } 100% { background-color: transparent; } }
+tr.fresh td { animation: dev-fresh .7s ease-out both; }
+/* kapanış hayaleti: panel kapanınca bir an sönerek kaybolur */
+.panel.ghost { pointer-events: none; animation: dev-off .16s ease-in both; }
+@keyframes dev-off { from { opacity: 1; clip-path: inset(0); } to { opacity: 0; clip-path: inset(48% 0 48% 0); } }
+/* sayaçlı ölçüm: tamamlanan değer yeşil ışıkla oturur */
+.panel.dev .st-ok i { text-shadow: 0 0 .5em currentColor; }
+.bar .fill { box-shadow: 0 0 .5em rgba(138,160,196,.45); }
+.bar .fill.late { box-shadow: 0 0 .5em rgba(232,176,74,.55); }
+.gen-row input[type=range] { height: 1.6em; }
+@media (prefers-reduced-motion: reduce) { .panel.dev.boot, .panel.dev.boot *, .fresh, tr.fresh td, .panel.ghost { animation: none !important; } }
+body.azalt .panel.dev.boot, body.azalt .panel.dev.boot *, body.azalt .fresh, body.azalt tr.fresh td, body.azalt .panel.ghost { animation: none !important; }
+
 .gen-row { display: grid; grid-template-columns: 9em 1fr 7em; gap: .6em; align-items: center; margin: .35em 0; }
 .gen-row span:last-child { text-align: right; }
 .gen-row input[type=range] { width: 100%; accent-color: var(--amber); }

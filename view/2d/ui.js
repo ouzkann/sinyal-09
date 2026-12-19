@@ -16,6 +16,7 @@
     UI.dlg = $('#dialog'); UI.name = $('#dlg-name'); UI.txt = $('#dlg-text'); UI.more = $('#dlg-more');
     UI.choices = $('#choices'); UI.panel = $('#panel');
     UI.dlg.addEventListener('pointerdown', (e) => { e.stopPropagation(); UI.advance(); });
+    UI.initPanelDrag();
   };
 
   UI.onState = function (path, s) {
@@ -106,15 +107,55 @@
 
   // ---------------------------------------------------------------- cihaz ekranları
   const send = (o) => { S9.audio.ui(); Cmd.dispatch(Object.assign({ type: 'panel' }, o)); };
+  // kapanış hayaleti: panel kapanınca kopyası bir an sönerek kaybolur (yalnız görünüm; kimlik ve olaylar kopyalanmaz)
+  function ghostOf(el) {
+    if (!el || el.classList.contains('hidden') || !el.classList.contains('dev') || !el.parentNode) return;
+    const g = el.cloneNode(true);
+    g.removeAttribute('id'); g.classList.add('ghost'); g.setAttribute('aria-hidden', 'true');
+    g.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+    g.querySelectorAll('button,input,textarea').forEach(n => { n.tabIndex = -1; n.disabled = true; });
+    el.parentNode.appendChild(g);
+    setTimeout(() => g.remove(), 220);
+  }
   UI.renderPanel = function (p) {
-    if (!p) { UI.panel.classList.add('hidden'); UI.panelSig = null; S9.Screens.stop(); S9.audio.stopSpeak(); return; }
+    if (!p) { ghostOf(UI.panel); UI.panel.classList.add('hidden'); UI.panel.style.translate = ''; UI.panelSig = null; S9.Screens.stop(); S9.audio.stopSpeak(); return; }
     // yalnızca yazı alanı değiştiyse yeniden çizme (yazı imleci kaybolmasın)
     const sig = JSON.stringify(Object.assign({}, p, { note: undefined, clock: undefined, next: undefined, free: undefined }));
     if (sig === UI.panelSig) return;
+    const opening = UI.panelSig == null;
     UI.panelSig = sig;
     UI.panel.classList.remove('hidden');
     if (p.type === 'archive') renderArchive(p);
     else if (S9.Screens[p.type]) S9.Screens[p.type](UI.panel, p);
+    if (opening && UI.panel.classList.contains('dev')) {
+      UI.panel.querySelectorAll('.tbl tr, .gen-row, .card, .arow').forEach((n, i) => n.style.setProperty('--i', Math.min(i, 8)));
+      UI.panel.classList.add('boot');
+      clearTimeout(UI.bootT); UI.bootT = setTimeout(() => UI.panel.classList.remove('boot'), 700);
+    }
+  };
+  // cihaz paneli başlığından sürüklenir (yalnız görünüm: konum durumu/olay kaydını etkilemez); ekran dışına çıkmaz, panel kapanınca sıfırlanır
+  UI.initPanelDrag = function () {
+    const el = UI.panel; if (!el || el.dataset.drag) return; el.dataset.drag = '1';
+    let st = null;
+    el.addEventListener('pointerdown', (e) => {
+      const h = e.target.closest && e.target.closest('.dev-head');
+      if (!h || e.button !== 0 || e.target.closest('button,input,textarea')) return;
+      const m = /(-?[\d.]+)px\s+(-?[\d.]+)px/.exec(el.style.translate || '');
+      st = { x: e.clientX, y: e.clientY, dx: m ? +m[1] : 0, dy: m ? +m[2] : 0 };
+      el.classList.add('dragging'); try { h.setPointerCapture(e.pointerId); } catch (_) {}
+      e.preventDefault(); e.stopPropagation();
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!st) return;
+      const wr = el.offsetParent ? el.offsetParent.getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+      const r = el.getBoundingClientRect(), cur = { x: st.curX == null ? st.dx : st.curX, y: st.curY == null ? st.dy : st.curY };
+      let ddx = st.dx + (e.clientX - st.x) - cur.x, ddy = st.dy + (e.clientY - st.y) - cur.y;
+      ddx = Math.max(wr.left - r.left, Math.min(wr.right - r.right, ddx)); ddy = Math.max(wr.top - r.top, Math.min(wr.bottom - r.bottom, ddy));
+      st.curX = cur.x + ddx; st.curY = cur.y + ddy;
+      el.style.translate = st.curX.toFixed(1) + 'px ' + st.curY.toFixed(1) + 'px';
+    });
+    const end = () => { if (st) { st = null; el.classList.remove('dragging'); } };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
   };
   UI.closePanel = () => { if (State.s.ui.panel) send({ action: 'close' }); };
 
