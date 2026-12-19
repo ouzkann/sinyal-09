@@ -16,6 +16,14 @@ body { display: flex; align-items: center; justify-content: center; }
 #game { width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
 .hidden { display: none !important; }
 
+/* Esc menüsü (view/2d/menu.js) */
+#menu { position: absolute; inset: 0; z-index: 7; display: flex; align-items: center; justify-content: center; background: rgba(5,7,11,.6); }
+#menu .t-card h2 { font-family: 'Pixelify Sans', 'Segoe UI', system-ui, sans-serif; letter-spacing: .12em; }
+#btn-menu { position: absolute; top: 2.5%; right: 2%; z-index: 4; font: inherit; font-size: max(14px, .78em); background: var(--bg); color: var(--text); border: 2px solid var(--edge); box-shadow: inset 0 0 0 1px var(--edge-hi); border-radius: 0; padding: .3em .8em; cursor: pointer; }
+#btn-menu:hover, #btn-menu:focus-visible { border-color: var(--amber); outline: none; }
+#menu .m-btns { display: flex; flex-direction: column; gap: .5em; align-items: stretch; }
+#menu p { max-width: 24em; margin: .4em auto .9em; }
+
 /* açılış sineması (view/2d/sinematik.js) */
 #sinematik { position: absolute; inset: 0; background: #05070b; z-index: 6; cursor: pointer; }
 #sin-cv { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
@@ -195,8 +203,8 @@ body { display: flex; align-items: center; justify-content: center; }
 .opt { font: inherit; text-align: left; background: none; border: none; color: var(--text); cursor: pointer; padding: .1em 0; }
 .opt i { font-style: normal; color: var(--muted); } .opt.on i { color: var(--warm); }
 /* kapanış */
-#whiteout { position: absolute; inset: 0; background: #f4efe6; opacity: 0; pointer-events: none; }
-#endcard { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #2c3350 0%, #4a4a6a 28%, #8d6f7c 52%, #d9966a 74%, #f1c58e 100%); }
+#whiteout { position: absolute; inset: 0; z-index: 5; background: #f4efe6; opacity: 0; pointer-events: none; }
+#endcard { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #2c3350 0%, #4a4a6a 28%, #8d6f7c 52%, #d9966a 74%, #f1c58e 100%); }
 #endcard .t-card { background: var(--bg); color: var(--text); }
 #endcard .t-card { text-align: left; max-width: 34em; font-size: .9em; line-height: 1.55; }
 #endcard .t-card h2 { font-family: 'Pixelify Sans', 'Segoe UI', system-ui, sans-serif; }
@@ -225,7 +233,7 @@ body { display: flex; align-items: center; justify-content: center; }
         <label><input type="checkbox" id="opt-sound" checked> Ses</label>
       </div>
       <button id="btn-start">Başla</button>
-      <p class="t-keys">Tıkla: yürü / etkileş · A D W S: yürü · E / Boşluk: etkileş, ilerle · H: konuşma geçmişi</p>
+      <p class="t-keys">Tıkla: yürü / etkileş · A D W S: yürü · E / Boşluk: etkileş, ilerle · H: konuşma geçmişi · Esc: ayarlar</p>
     </div>
   </div>
 
@@ -235,6 +243,8 @@ body { display: flex; align-items: center; justify-content: center; }
     <button id="sin-gec" type="button">Geç ▸</button>
     <div id="sin-ipucu">Boşluk / tıkla: ilerle · Esc: geç</div>
   </div>
+  <button id="btn-menu" class="hidden" type="button" aria-label="Ayarlar ve menü">☰ Menü</button>
+  <div id="menu" class="hidden" role="dialog" aria-label="Ayarlar"><div class="t-card"></div></div>
   <div id="curtain" class="hidden"></div>
   <div id="timeskip" class="hidden"><div class="ts-clock"></div></div>
   <div id="toast"></div>
@@ -298,6 +308,7 @@ body { display: flex; align-items: center; justify-content: center; }
 <!-- 5) Sunucu: hepsini bağlar -->
 <script src="view/2d/presenter.js"></script>
 <script src="view/2d/sinematik.js"></script>
+<script src="view/2d/menu.js"></script>
 <script src="view/2d/devam.js"></script>
 <script src="view/2d/pilot.js"></script>
 <script src="view/2d/gelistirici.js"></script>

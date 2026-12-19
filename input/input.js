@@ -29,6 +29,13 @@
         });
       };
       const on = (e, down) => {
+        // Esc menu (view/2d/menu.js) and the opening cinematic take the keyboard while they are open
+        if (S9.Sinematik && S9.Sinematik.aktif()) return;
+        if (S9.Menu && S9.Menu.acik()) {
+          if (down && e.code === 'Escape') S9.Menu.kapat();
+          if (this.keys) for (const k in this.keys) if (this.keys[k]) { this.keys[k] = false; sendDir(); }
+          return;
+        }
         const tag = e.target && e.target.tagName;
         if ((tag === 'TEXTAREA' || tag === 'INPUT') && e.code !== 'Escape') return;
         const k = map[e.code];
@@ -53,7 +60,9 @@
           return;
         }
         if (e.code === 'Escape') {
-          if (!S9.UI.closeOverlay()) S9.UI.closePanel();
+          if (S9.UI.closeOverlay()) return;
+          if (State.s.ui.panel) S9.UI.closePanel();
+          else if (S9.Menu) S9.Menu.ac();
           return;
         }
         if (e.code === 'KeyH' && !State.s.ui.panel) {

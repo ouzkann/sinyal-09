@@ -207,18 +207,22 @@
     if (S9.audio && S9.audio.setBed) ['disari', 'vardiya', 'hucre', 'yemek'].forEach((b) => S9.audio.setBed(b, 0, 0.6));
     const c = document.getElementById('curtain');
     c.style.transition = 'none'; c.style.opacity = 1; c.classList.remove('hidden');
+    if (r.tekrar) {   // watched again from the Esc menu: no door intro follows, lift the curtain here
+      void c.offsetWidth; c.style.transition = 'opacity .8s ease-out'; c.style.opacity = 0;
+      setTimeout(() => { if (!run) c.classList.add('hidden'); }, 850);
+    }
     el.classList.add('hidden'); txt.innerHTML = '';
     Sin.son = { izlendi: !r.atlandi };
     r.done();
   }
 
   // Plays the cinematic; resolves when it ends or is skipped. settings: { reduced }
-  Sin.oynat = function (settings) {
+  Sin.oynat = function (settings, opts) {
     const data = window.S9DATA && window.S9DATA.ui && window.S9DATA.ui.sinematik;
     ensureDom();
     if (!data || !el) return Promise.resolve();
     return new Promise((done) => {
-      const r = run = { data, plans: data.planlar.filter((p) => PLAN[p.id]), reduced: !!(settings && settings.reduced), snow: makeSnow(150), done };
+      const r = run = { data, plans: data.planlar.filter((p) => PLAN[p.id]), reduced: !!(settings && settings.reduced), snow: makeSnow(150), done, tekrar: !!(opts && opts.tekrar) };
       r.onKey = (e) => {
         if (e.key === 'Escape') { r.atlandi = true; end(r); }
         else if (e.key === ' ' || e.key === 'Enter' || e.key === 'e' || e.key === 'E') next(r, performance.now());
