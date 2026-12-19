@@ -46,16 +46,23 @@
     const pic = !d.inner && !d.radio && S9.IMAGES && S9.IMAGES['portre_' + d.who];
     const pe = document.getElementById('dlg-portrait');
     if (pe) { if (pic) { if (pe.src !== pic) pe.src = pic; UI.dlg.classList.add('has-portrait'); } else UI.dlg.classList.remove('has-portrait'); }
+    // a line may come in beats (d.beats): one page per beat, the last press sends 'advance' (one log entry per line)
+    UI.beats = d.beats && d.beats.length > 1 ? d.beats : null;
+    UI.beatI = 0;
+    if (UI.view.settings.tts && !d.choice) S9.audio.speak(d.text, { pitch: d.who === 'selin' ? 1.05 : 1 });
+    UI.typeText(UI.beats ? UI.beats[0] : d.text, d.who);
+  };
+  UI.typeText = function (text, who) {
+    clearTimeout(UI.timer);
     UI.more.style.visibility = 'hidden';
-    UI.full = d.text; UI.typing = true;
+    UI.full = text; UI.typing = true;
     let i = 0;
-    const pitch = { selin: 330, burak: 240, player: 280, elif: 360, hasan: 190, murat: 220 }[d.who] || 300;
+    const pitch = { selin: 330, burak: 240, player: 280, elif: 360, hasan: 190, murat: 220 }[who] || 300;
     const tick = () => {
       i++; UI.txt.textContent = UI.full.slice(0, i);
       if (i % 3 === 0) S9.audio.voiceTick(pitch + Math.random() * 30);
       if (i >= UI.full.length) UI.finishTyping(); else UI.timer = setTimeout(tick, UI.view.settings.reduced ? 18 : 26);
     };
-    if (UI.view.settings.tts && !d.choice) S9.audio.speak(d.text, { pitch: d.who === 'selin' ? 1.05 : 1 });
     tick();
   };
   UI.finishTyping = function () {
@@ -67,6 +74,7 @@
   UI.advance = function () {
     if (!State.s.ui.dialog || State.s.ui.choice) return;
     if (UI.typing) { UI.finishTyping(); return; }
+    if (UI.beats && UI.beatI < UI.beats.length - 1) { S9.audio.ui(); UI.beatI++; UI.typeText(UI.beats[UI.beatI], State.s.ui.dialog.who); return; }
     S9.audio.ui(); S9.audio.stopSpeak();
     Cmd.dispatch({ type: 'advance' });
   };

@@ -45,7 +45,7 @@ assert.ok(alG.gorev.some((x) => /Kritik alarmı \(A3\) açmadı/.test(x)) && alG
 assert.ok(alG.soyledi.some((x) => x.sessiz), 'concealing: silence to Murat shown');
 assert.ok(alG.soyledi.some((x) => x.id === 'M2_4' && /kapalıydı/.test(x.gercek)), 'concealing: M2_4 with the real valve state');
 const p1 = kart(R.metodik, 'Hücre 03 kalibrasyonu');
-assert.ok(p1.yazdi.some((x) => /4,82/.test(x.metin)) && p1.soyledi[0].id === 'P1F_1' && /Yeniden ölçtüm/.test(p1.soyledi[0].metin), 'own note and chosen line quoted');
+assert.ok(p1.yazdi.some((x) => /4,82/.test(x.metin)) && p1.soyledi[0].id === 'P1F_1' && /yeniden ölçtüm/i.test(p1.soyledi[0].metin), 'own note and chosen line quoted');
 const ho = kart(R.gizleyen, 'Sabah devir formu');
 assert.ok(ho.yazdi.some((x) => x.yer === 'Alarm' && /giderildi/.test(x.metin) && /kendini kesti/.test(x.gercek)), 'handover alarm vs reality');
 assert.ok(kart(R.yumusatan, 'Sabah devir formu').yapti.some((x) => /kendi fark edip/.test(x)) && kart(R.yumusatan, 'Sayaç turu').yapti.some((x) => /Sabah kendi fark edip/.test(x)), 'morning self-correction visible');

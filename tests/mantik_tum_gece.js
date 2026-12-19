@@ -102,6 +102,9 @@ async function settle(_S9, n = 400) {
     await tick();
     if (YEN && await YEN.kontrol()) { i = 0; continue; }
     const S9 = S9g(), D = S9.Director;
+    // speech bubbles (NPC to NPC) wait on a timer: the bot waits exactly the bubble's reading time
+    const bk = Object.keys(S9.Timers.list).find((k) => k.startsWith('bubble:'));
+    if (bk) { await S9.Timers.advance(S9.Timers.left(bk)); i = 0; continue; }
     if (!D.busy && !D.ovBusy && !D.liveBusy && !D.queue.length && !S9.State.s.ui.dialog && !S9.State.s.ui.choice) {
       await tick(); await tick();
       if (YEN && YEN.istek) continue;

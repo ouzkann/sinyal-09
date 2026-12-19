@@ -11,6 +11,8 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: #05070b; overflow: hidden; font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; color: #e8edf3; }
 body { display: flex; align-items: center; justify-content: center; }
+#balon { position: absolute; transform: translate(-50%, -100%); pointer-events: none; z-index: 3; max-width: 30%; width: max-content; background: var(--bg); color: #e9eef5; border: 2px solid var(--edge-hi); padding: .3em .7em .35em; font-size: 1em; line-height: 1.3; text-align: center; text-shadow: 0 1px 0 #000; margin-top: -.6em; box-shadow: 0 0 0 2px #05070b; }
+#balon::after { content: ""; position: absolute; left: var(--kuyruk, 50%); bottom: -.5em; transform: translateX(-50%); border-left: .45em solid transparent; border-right: .45em solid transparent; border-top: .5em solid var(--edge-hi); }
 #etiket { position: absolute; transform: translate(-50%, -100%); pointer-events: none; z-index: 3; background: var(--bg); color: #ffe9b0; border: 2px solid var(--edge); border-radius: 0; padding: .05em .55em .1em; font-size: .8em; font-weight: 600; letter-spacing: .04em; white-space: nowrap; text-shadow: 0 1px 0 #000; }
 #wrap { position: relative; font-size: calc(var(--px) * 4.4px); }
 #game { width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
@@ -268,6 +270,7 @@ body { display: flex; align-items: center; justify-content: center; }
 <script src="view/2d/layout.js"></script>
 <script src="view/2d/ui.js"></script>
 <script src="view/2d/ui_screens.js"></script>
+<script src="view/2d/balon.js"></script>
 <script src="view/2d/log-export.js"></script>
 <!-- 4) GİRDİ: cihaz olayları → komutlar -->
 <script src="input/input.js"></script>

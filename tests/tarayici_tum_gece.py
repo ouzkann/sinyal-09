@@ -23,8 +23,14 @@ def S(pg, js): return pg.evaluate(js)
 
 def drain(pg, limit=80):
     """diyaloğu ilerlet; seçim çıkınca kişiliğin cevabının numarasına bas"""
-    for _ in range(limit):
-        st = S(pg, "() => ({ d: !!S9.State.s.ui.dialog, c: S9.State.s.ui.choice && { q: S9.State.s.ui.choice.qid, o: S9.State.s.ui.choice.options.map(x=>x.id) }, busy: S9.Director.busy || S9.Director.ovBusy, p: !!S9.State.s.ui.panel })")
+    # since 2026-12-19 a line can have several beats and NPC-to-NPC talk runs as timed speech bubbles:
+    # those steps do not count against the limit (the limit only stops an idle-but-busy wait)
+    k = 0
+    for _ in range(limit * 25):   # hard cap
+        if k >= limit: break
+        st = S(pg, "() => ({ b: !!S9.State.s.ui.bubble, d: !!S9.State.s.ui.dialog, c: S9.State.s.ui.choice && { q: S9.State.s.ui.choice.qid, o: S9.State.s.ui.choice.options.map(x=>x.id) }, busy: S9.Director.busy || S9.Director.ovBusy, p: !!S9.State.s.ui.panel })")
+        if not (st['b'] or st['d'] or st['c']): k += 1
+        if st['b'] and not st['d'] and not st['c']: pg.wait_for_timeout(250); continue
         if st['c']:
             q = st['c']['q']; i = st['c']['o'].index(ANS.get(q, st['c']['o'][0])) + 1
             pg.wait_for_timeout(300); pg.keyboard.press(f'Digit{i}'); pg.wait_for_timeout(350)

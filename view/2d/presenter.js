@@ -495,6 +495,7 @@
     for (const z in LAY().subzones) { const Z = LAY().subzones[z]; if (Z.room === R.id && pl.x > R.x0 + Z.fromX) zones.push(z); }
     const key = zones.join('|');
     if (key !== V.lastZones) { V.lastZones = key; Cmd.dispatch({ type: 'zones', zones }); }
+    if (S9.Balon) S9.Balon.update(dt, V);   // NPC-to-NPC speech bubbles (view only)
     // fırsat görünürlüğü
     for (const id in LAY().opportunities) {
       const p = V.objectPos(LAY().opportunities[id]);
@@ -593,6 +594,7 @@
     if (V.focus && (V.player.sink || V.player.view === 'back')) V.focus = null;   // merdiven inerken etiket ve elmas karakterin üstünü kapatmasın
     if (V.focus) drawMarker(g, Math.round(V.focus.x - camX), V.focus.my, W.t);
     etiket(V.focus, camX);
+    if (S9.Balon) S9.Balon.ciz(V, camX);
     S9.Mood.finish(g);   // birleştirici renk notu + yumuşak kenar kararması (Faz 3)
     g.imageSmoothingEnabled = true; g.drawImage(V.vignette.c, 0, 0); g.imageSmoothingEnabled = false;
   };

@@ -100,6 +100,7 @@
   const DIYALOG_ILK = { lines: 1, locked: 1, selin: 1, burak: 1, elif: 1, smalltalk: 1, note: 1, wait: 1, radio: 1, gauge: 1, label: 1 };
   D.isAvailable = function (objectId) {
     const o = DATA.objects[objectId];
+    if (o && D.bubbleCut && D.bubbleCut.includes(objectId)) return true;   // E on a speaker ends their bubble talk
     if (!o || !cond(o.when)) return false;
     // Üst katman (telsiz, Elif) sürerken ilk işi diyalog olan etkileşimler kapalı: ikinci bir diyalog akışı açılmaz.
     // Panel açanlar (konsol, tablet) ve yürüyüşler açık kalır; panel ayrı komut kuyruğunu bekler, diyalogla çakışmaz.
@@ -231,13 +232,17 @@
   };
 
   // ================================================================ diyalog
+  // text may be a list of beats (data): the view pages through them, one 'advance' at the end, one log entry.
+  const metin = (t) => (Array.isArray(t) ? t.join(' ') : t);
+  D.text = metin;
   D.say = async function (lineId) {
     const L = D.line(lineId);
     const entry = {
       lineId,
       who: L.who,
       speaker: L.speaker,
-      text: L.text,
+      text: metin(L.text),
+      beats: Array.isArray(L.text) ? L.text.slice() : undefined,
       sceneId: State.s.sceneId,
       radio: !!L.radio,
       inner: !!L.inner,
@@ -253,6 +258,46 @@
   D.sayAll = async function (ids) {
     for (const id of ids) await D.say(id);
     ui('dialog', null);
+  };
+
+  // NPC-to-NPC talk as speech bubbles over the speaker's head (2026-12-19 revision). No dialogue box, the player
+  // keeps moving. Each beat stays up for a reading time, then the next one opens (never several at once).
+  // opts.log: write line_seen (only for lines that carry task information, e.g. the generator conflict).
+  // opts.cut: actor ids; pressing E on one of them ends the talk early (the director then starts the real dialogue).
+  // Ambient lines (amb: true) are never logged.
+  D.bubbleMs = (t) => Math.min(6000, 1500 + 55 * String(t).length);
+  D.bubbles = async function (ids, opts) {
+    opts = opts || {};
+    const cut = opts.cut || [];
+    let kesildi = false;
+    if (State.s.ui.dialog) ui('dialog', null);   // a line said with D.say stays up until the next one: close it, bubbles are not a dialogue
+    D.bubbleCut = cut.length ? cut : null;   // makes the speakers selectable with E (D.isAvailable)
+    for (const id of ids) {
+      const L = D.line(id);
+      const beats = Array.isArray(L.text) ? L.text : [L.text];
+      if (opts.log && !L.amb) Log.record(id, 'line_seen', { who: L.who, via: 'bubble' });
+      // no 'speaking' cue: in the view that turns the speaker toward the player and walks them over
+      for (let i = 0; i < beats.length && !kesildi; i++) {
+        ui('bubble', { lineId: id, who: L.who, text: beats[i], n: i });
+        const ms = D.bubbleMs(beats[i]);
+        const key = 'bubble:' + id + ':' + i;
+        kesildi = await new Promise((resolve) => {
+          const w = {
+            pred: (c) => c.type === 'interact' && cut.includes(c.objectId),
+            resolve: () => { Timers.cancel(key); resolve(true); },
+          };
+          if (cut.length) Cmd.waiters.push(w);
+          Timers.add(key, ms, () => {
+            Cmd.waiters = Cmd.waiters.filter((x) => x !== w);
+            resolve(false);
+          });
+        });
+      }
+      if (kesildi) break;
+    }
+    ui('bubble', null);
+    D.bubbleCut = null;
+    return !kesildi;
   };
 
   // Seçim: sabit sıra, kimlikle kayıt. timeoutMs verilirse süre dolunca null döner (sessizlik de kayıttır).
@@ -602,8 +647,10 @@
     await Stage.direct({ type: 'release', actor: 'selin' });
     setFlag('skDone', true);
     // pacing: Selin leaves on her own; the next act starts after a short beat instead of waiting for her to reach the door
-    Stage.direct({ type: 'goto', actor: 'selin', target: 'vardiya.entry' }).then(() => Stage.direct({ type: 'hide', actor: 'selin' }));
-    await Core.wait(1200);
+    const cikis = Stage.direct({ type: 'goto', actor: 'selin', target: 'vardiya.entry' });
+    await D.bubbles(DATA.sequences.s1Leave);
+    cikis.then(() => Stage.direct({ type: 'hide', actor: 'selin' }));
+    await Core.wait(600);
     await S.ara();
   };
 
@@ -626,6 +673,7 @@
   S.araScene = async function () {
     setFlag('araCall', false);
     D.objective(null);
+    await D.bubbles(DATA.sequences.p2Hasan, { cut: ['hasan', 'burak'] });
     await Stage.direct({ type: 'goto', actor: 'hasan', target: { actor: 'player', offset: 30 } });
     await Stage.direct({ type: 'engage', actor: 'hasan' });
     world('cups', 'tray');
@@ -638,10 +686,11 @@
     await D.sayAll([DATA.choices.ARA_YAN.replies[y]]);
     await Stage.direct({ type: 'release', actor: 'hasan' });
     world('cups', 'placed');
-    // pacing: Hasan walks out while Elif already comes in; the player never watches a long slow walk
-    Stage.direct({ type: 'goto', actor: 'hasan', target: 'koridor.stairs', fast: true }).then(() => Stage.direct({ type: 'hide', actor: 'hasan' }));
-    // Elif sits at the table with her cold-chain tablet and asks for a short label check
+    // Elif comes in with her cold-chain tablet; a short exchange with Hasan and Burak (bubbles), then Hasan goes
+    // back down and Elif asks the player for a label check. Pacing: no long slow walks to watch.
     Stage.direct({ type: 'place', actor: 'elif', target: 'yemek.counter' });
+    await D.bubbles(DATA.sequences.p2Elif, { cut: ['elif', 'hasan', 'burak'] });
+    Stage.direct({ type: 'goto', actor: 'hasan', target: 'koridor.stairs', fast: true }).then(() => Stage.direct({ type: 'hide', actor: 'hasan' }));
     await Stage.direct({ type: 'goto', actor: 'elif', target: { actor: 'player', offset: 30 } });
     await Stage.direct({ type: 'engage', actor: 'elif' });
     await D.say('P2_ELF_1');
@@ -691,9 +740,10 @@
     });
     Stage.direct({ type: 'routine', actor: 'burak', name: 'vardiya.radio' });
     world('generator', 'bekliyor');
+    // the two of them argue with each other (bubbles); logged as seen so every candidate's record shows the conflict
+    await D.bubbles(DATA.sequences.s2Open, { log: true });
     await Stage.direct({ type: 'engage', actor: 'elif' });
     await Stage.direct({ type: 'engage', actor: 'burak' });
-    await D.sayAll(DATA.sequences.s2Open);
     // no pre-quiz: the player talks to the parties, radios Selin or goes straight to the panel
     D.gen = {
       talks: { burak: 0, elif: 0 },
