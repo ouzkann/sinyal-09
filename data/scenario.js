@@ -35,7 +35,7 @@
     passages: [],
     lines: {
       // ---------------------------------------------------------------- Perde 1
-      S0_SEL_1: { who: 'selin', src: 'taslak', text: 'Geldin, iyi. İki haftadır masa ve kayıt defteri desteğisin, bu gece de oradasın.' },
+      S0_SEL_1: { who: 'selin', src: 'taslak', text: 'Geldin, iyi. Gündüz masasını biliyorsun; gece masası da aynı masa, yalnızca daha sessiz.' },
       S0_SEL_2: {
         who: 'selin',
         src: 'taslak',
@@ -838,6 +838,20 @@
           'Pilot sürüm (temsili metin): kayıtlar yalnızca bu tarayıcıda tutulur, hiçbir yere gönderilmez. Gerçek uygulamada burada KVKK aydınlatma metni yer alacak.',
         ],
         consent: 'Okudum, onaylıyorum.',   // Başla stays locked until checked (Oğuzkan 2026-12-13)
+      },
+      // Opening cinematic (view/2d/sinematik.js), shown once after Başla, before the night starts.
+      // Story context only: where, why, who. Must not hint at what is observed. Draft for Damla (2026-12-19).
+      // Shot ids (dag, istasyon, kule, sen) pick the image and camera in the view; order is the same for everyone.
+      sinematik: {
+        src: 'taslak',
+        planlar: [
+          { id: 'dag', satirlar: ['Kuzey sırtları. En yakın kasaba üç saat aşağıda.', 'Kış bastırınca yolu kar kapatır. Buraya o zaman yalnızca telsiz ulaşır.'] },
+          { id: 'istasyon', satirlar: ['SİNYAL 09 araştırma istasyonu.', 'Yıllardır üç deney hücresi burada gece gündüz izleniyor. Ekip bir zamanlar on dört kişiydi; bu gece içeride bir avuç insan var.'] },
+          { id: 'kule', satirlar: ['Sırtın öbür ucunda eski kule duruyor: istasyonun dışarıyla tek bağı.', 'Kemal ile Ferit hattı onarmak için kuleye çıktı. Henüz dönmediler.'] },
+          { id: 'sen', satirlar: ['İki haftadır burada, gündüz masasında stajyersin.', 'Bu gece ilk gece vardiyan. Amir Selin; masa ve kayıt defteri seninle.'] },
+        ],
+        saat: '22.00',
+        alt: 'İlk gece vardiyası',
       },
       debrief: {
         // Closing card: must not reveal that choices were evaluated or what is measured (Advisor, 2026-12-13).

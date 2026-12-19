@@ -16,6 +16,24 @@ body { display: flex; align-items: center; justify-content: center; }
 #game { width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
 .hidden { display: none !important; }
 
+/* açılış sineması (view/2d/sinematik.js) */
+#sinematik { position: absolute; inset: 0; background: #05070b; z-index: 6; cursor: pointer; }
+#sin-cv { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+#sin-metin { position: absolute; left: 9%; right: 9%; bottom: 10.5%; text-align: center; color: #e8edf3; font-size: max(18px, 2.1em); line-height: 1.45; text-shadow: 0 2px 0 #000, 0 0 .6em rgba(0,0,0,.8); pointer-events: none; }
+#sin-metin p { margin: .25em 0; }
+#sin-metin p.yeni { animation: sinGir .9s ease-out; }
+#sin-metin.ust { bottom: auto; top: 10%; }
+#sin-metin.orta { bottom: auto; top: 50%; transform: translateY(-50%); }
+#sin-metin.saat { bottom: auto; top: 50%; transform: translateY(-50%); animation: sinGir 1.2s ease-out; }
+#sin-metin .s-saat { font-family: 'Pixelify Sans', 'Segoe UI', system-ui, sans-serif; font-size: 3em; letter-spacing: .2em; color: #eef3f8; }
+#sin-metin.saat p { color: var(--amber); letter-spacing: .15em; }
+#sin-gec { position: absolute; top: 2.2%; right: 2%; font: inherit; font-size: max(14px, .8em); background: rgba(13,18,25,.8); color: #e8edf3; border: 2px solid #4a586b; border-radius: 0; padding: .3em .9em; cursor: pointer; }
+#sin-gec:hover, #sin-gec:focus-visible { border-color: #e8b04a; outline: none; }
+#sin-ipucu { position: absolute; bottom: 2.2%; right: 2%; color: #9aa8ba; font-size: max(14px, .7em); pointer-events: none; }
+@keyframes sinGir { from { opacity: 0; transform: translateY(.3em); } to { opacity: 1; transform: none; } }
+#sin-metin.orta p.yeni, #sin-metin.saat { animation-name: sinGirOrta; }
+@keyframes sinGirOrta { from { opacity: 0; } to { opacity: 1; } }
+
 #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #8f9caf; letter-spacing: .1em; background: #05070b; }
 
 /* başlık */
@@ -211,6 +229,12 @@ body { display: flex; align-items: center; justify-content: center; }
     </div>
   </div>
 
+  <div id="sinematik" class="hidden" role="region" aria-label="Açılış">
+    <canvas id="sin-cv"></canvas>
+    <div id="sin-metin" aria-live="polite"></div>
+    <button id="sin-gec" type="button">Geç ▸</button>
+    <div id="sin-ipucu">Boşluk / tıkla: ilerle · Esc: geç</div>
+  </div>
   <div id="curtain" class="hidden"></div>
   <div id="timeskip" class="hidden"><div class="ts-clock"></div></div>
   <div id="toast"></div>
@@ -273,6 +297,7 @@ body { display: flex; align-items: center; justify-content: center; }
 <script src="input/input.js"></script>
 <!-- 5) Sunucu: hepsini bağlar -->
 <script src="view/2d/presenter.js"></script>
+<script src="view/2d/sinematik.js"></script>
 <script src="view/2d/devam.js"></script>
 <script src="view/2d/pilot.js"></script>
 <script src="view/2d/gelistirici.js"></script>
