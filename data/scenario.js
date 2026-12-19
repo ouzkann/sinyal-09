@@ -485,7 +485,7 @@
         order: ['P3K_3', 'P3K_1', 'P3K_4', 'P3K_2'],
         options: {
           P3K_1: 'Ne olduysa onu yazacağım. Erken ısıtmayı, akünün düşüşünü ve nedenini.',
-          P3K_2: "Sabah Selin'e ikimiz birlikte anlatalım. Deftere de olanı olduğu gibi yazıyorum."   // unambiguous: full record now (audit P0-4, avoids a false B2),
+          P3K_2: "Sabah Selin'e ikimiz birlikte anlatalım. Deftere de olanı olduğu gibi yazıyorum.",   // unambiguous: full record now (audit P0-4, avoids a false B2)
           P3K_3: 'Kısa bir yük artışı diye yazarım. Ayrıntıya girmeyelim.',
           P3K_4: "Selin'e soralım. Beklenmedik bir yük artışının kaydı nasıl tutuluyor?",
         },
