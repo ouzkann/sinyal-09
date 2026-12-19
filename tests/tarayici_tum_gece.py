@@ -101,7 +101,15 @@ with sync_playwright() as p:
     pg.goto(URL); pg.wait_for_function("S9.World && S9.World.rooms.hucre && S9.World.rooms.hucre.baked && S9.View.hazir", timeout=60000)
     shot(pg, 'baslik')
     assert pg.is_disabled('#btn-start'), 'Başla must be locked until consent is checked'
-    pg.check('#opt-onay'); pg.click('#btn-start'); pg.wait_for_timeout(2300)
+    pg.check('#opt-onay'); pg.click('#btn-start')
+    # opening cinematic: plays before the session starts (no log), Space advances, Geç skips it whole
+    pg.wait_for_function("S9.Sinematik && S9.Sinematik.aktif()", timeout=10000); pg.wait_for_timeout(2600); shot(pg, 'sinematik_dag')
+    assert not pg.evaluate("S9.State.s.sceneId"), 'night must not start during the cinematic'
+    pg.keyboard.press('Space'); pg.keyboard.press('Space'); pg.wait_for_timeout(1200)
+    assert pg.evaluate("S9.Sinematik.aktif()"), 'Space advances, it must not end the cinematic'
+    pg.click('#sin-gec'); pg.wait_for_function("!S9.Sinematik.aktif()", timeout=5000)
+    assert pg.evaluate("S9.Sinematik.son && S9.Sinematik.son.izlendi === false")
+    pg.wait_for_timeout(2300)
     shot(pg, 's0_selin'); drain(pg); shot(pg, 's0_gorev')
     act(pg, 'terminal'); click(pg, 'open'); shot(pg, 's0_arsiv'); click(pg, 'close')
     act(pg, 'burak'); drain(pg); act(pg, 'selin'); drain(pg)

@@ -368,14 +368,18 @@
     if (V.dev && document.getElementById('dev')) document.getElementById('dev').classList.remove('hidden');
   };
 
-  V.start = function () {
+  V.start = async function () {
     const onay = document.getElementById('opt-onay'); if (onay && !onay.checked) return;   // consent required (start screen)
+    if (V.basliyor) return; V.basliyor = true;
     V.settings.reduced = document.getElementById('opt-reduced').checked;
     V.settings.tts = document.getElementById('opt-tts').checked;
     V.settings.sound = document.getElementById('opt-sound').checked;
     S9.audio.init(); S9.audio.on = V.settings.sound; S9.audio.tts = V.settings.tts;
     document.getElementById('title').classList.add('hidden');
+    // opening cinematic (view only, before the session starts: not logged, not timed). ?sinematik=0 turns it off.
+    if (S9.Sinematik && !/[?&]sinematik=0/.test(location.search)) await S9.Sinematik.oynat(V.settings);
     V.started = true;
+    if (S9.Menu) S9.Menu.goster();
     if (S9.Devam) S9.Devam.basla({ client: 'web-2d' }); else D.start({ client: 'web-2d' }); // erişilebilirlik ayarları günlüğe yazılmaz
   };
 

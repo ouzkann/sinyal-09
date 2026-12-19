@@ -82,6 +82,14 @@
       loop(ctx, this.brown).connect(f); f.connect(fg); fg.connect(g);
       osc(ctx, 'triangle', 110, 0.018, g); osc(ctx, 'sine', 55, 0.025, g);
     });
+    // dışarı: opening cinematic only (view/2d/sinematik.js): open mountain wind, slow gusts, no room tone
+    bed('disari', g => {
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = 0.8; lfo(ctx, 0.09, 260, f.frequency);
+      const m = ctx.createGain(); m.gain.value = 0.9; lfo(ctx, 0.05, 0.35, m.gain);
+      loop(ctx, this.brown).connect(f); f.connect(m); m.connect(g);
+      const h = ctx.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 1800; const hg = ctx.createGain(); hg.gain.value = 0.05;
+      loop(ctx, this.white).connect(h); h.connect(hg); hg.connect(g);
+    });
     // alarm nabzı için ayrı bara: anında kesilebilir
     this.alarmBus = ctx.createGain(); this.alarmBus.gain.value = 0; this.alarmBus.connect(this.master);
     this._apply();

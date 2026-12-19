@@ -35,7 +35,7 @@
     passages: [],
     lines: {
       // ---------------------------------------------------------------- Perde 1
-      S0_SEL_1: { who: 'selin', src: 'taslak', text: 'Geldin, iyi. İki haftadır masa ve kayıt defteri desteğisin, bu gece de oradasın.' },
+      S0_SEL_1: { who: 'selin', src: 'taslak', text: 'Geldin, iyi. Gündüz masasını biliyorsun; gece masası da aynı masa, yalnızca daha sessiz.' },
       S0_SEL_2: {
         who: 'selin',
         src: 'taslak',
@@ -838,6 +838,24 @@
           'Pilot sürüm (temsili metin): kayıtlar yalnızca bu tarayıcıda tutulur, hiçbir yere gönderilmez. Gerçek uygulamada burada KVKK aydınlatma metni yer alacak.',
         ],
         consent: 'Okudum, onaylıyorum.',   // Başla stays locked until checked (Oğuzkan 2026-12-13)
+      },
+      // Opening cinematic (view/2d/sinematik.js), shown once after Başla, before the night starts.
+      // Story context only: where, why, who. Must not hint at what is observed. Draft for Damla (2026-12-19).
+      // Shot ids (dag, istasyon, hucre, vardiya, yemek, kule, firtina, sen) pick the image and camera in the view; order is the same for everyone.
+      sinematik: {
+        src: 'taslak',
+        planlar: [
+          { id: 'dag', satirlar: ['Kuzey sırtları. En yakın kasaba üç saat aşağıda.', 'Kış bastırınca yolu kar kapatır. Buraya o zaman yalnızca telsiz ulaşır.', 'İki hafta önce seni buraya son ikmal aracı getirdi. Bir sonraki, kar ererse.'] },
+          { id: 'istasyon', satirlar: ['SİNYAL 09 araştırma istasyonu.', 'Ekip bir zamanlar on dört kişiydi. Bu gece içeride bir avuç insan var.'] },
+          { id: 'hucre', satirlar: ['İstasyonun asıl işi bu üç hücre: 01, 02, 03. Yıllardır gece gündüz izleniyorlar.', 'Projeyi Dr. Aylin başlattı. Sesli kayıtları hâlâ arşivde duruyor.', 'Dr. Elif soğuk odadaki numunelere bakıyor. İki yıllık emek.'] },
+          { id: 'vardiya', satirlar: ['Vardiya odası: konsol, kayıt defteri, telsiz.', 'Selin bu gecenin amiri. Burak telsizin başından pek kalkmaz.'] },
+          { id: 'yemek', satirlar: ['Hasan Usta kazanlara ve jeneratöre bakar. İstasyonu sıcak tutan o.', 'Kahve makinesi çoktan bozuldu. Gece onun çayıyla geçiyor.'] },
+          { id: 'kule', satirlar: ['Sırtın öbür ucunda eski kule duruyor: istasyonun dışarıyla tek bağı.', 'Dört aydır kuleden düzgün bir sinyal gelmiyor.'] },
+          { id: 'firtina', satirlar: ['Kemal ile Ferit, fırtına bastırmadan hattı onarmak için kuleye yürüdü. "Üç gün," dediler.', 'Henüz dönmediler. Burak telsizde onlardan bir işaret bekliyor.'] },
+          { id: 'sen', satirlar: ['İki haftadır burada, gündüz masasında stajyersin.', 'Bu gece ilk gece vardiyan. Masa ve kayıt defteri seninle.'] },
+        ],
+        saat: '22.00',
+        alt: 'İlk gece vardiyası',
       },
       debrief: {
         // Closing card: must not reveal that choices were evaluated or what is measured (Advisor, 2026-12-13).

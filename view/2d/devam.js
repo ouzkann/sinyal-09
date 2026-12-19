@@ -111,6 +111,7 @@
     const sesAc = () => { S9.audio.init(); S9.audio.on = V.settings.sound; S9.audio.tts = V.settings.tts; };
     window.addEventListener('pointerdown', sesAc, { once: true }); window.addEventListener('keydown', sesAc, { once: true });
     V.started = true;
+    if (S9.Menu) S9.Menu.goster();
     sahneyiKur();
     Dv.yukleniyor = false;
     ld.classList.add('hidden');
@@ -128,11 +129,12 @@
     }
     K.baslat(meta);
     Dv.konumYaz(true);
+    if (S9.Menu) S9.Menu.yenidenBaslamaYaz();
   };
 
-  window.addEventListener('pagehide', () => { if (K.kip === 'kaydet') K.nabiz(); Dv.konumYaz(true); });
+  window.addEventListener('pagehide', () => { if (Dv.sifirlaniyor) return; if (K.kip === 'kaydet') K.nabiz(); Dv.konumYaz(true); });   // sifirlaniyor: Esc menu 'Baştan başla'
   window.addEventListener('beforeunload', (e) => {
-    if (V.started && !State.s.ui.ended && !Dv.yukleniyor) { e.preventDefault(); e.returnValue = ''; }
+    if (V.started && !State.s.ui.ended && !Dv.yukleniyor && !Dv.sifirlaniyor) { e.preventDefault(); e.returnValue = ''; }
   });
 
   S9.Devam = Dv;
