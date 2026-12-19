@@ -370,7 +370,7 @@
 
   V.start = function () {
     const onay = document.getElementById('opt-onay'); if (onay && !onay.checked) return;   // consent required (start screen)
-    V.settings.reduced = document.getElementById('opt-reduced').checked;
+    V.settings.reduced = document.getElementById('opt-reduced').checked; document.body.classList.toggle('azalt', V.settings.reduced);
     V.settings.tts = document.getElementById('opt-tts').checked;
     V.settings.sound = document.getElementById('opt-sound').checked;
     S9.audio.init(); S9.audio.on = V.settings.sound; S9.audio.tts = V.settings.tts;

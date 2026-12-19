@@ -106,15 +106,31 @@
 
   // ---------------------------------------------------------------- cihaz ekranları
   const send = (o) => { S9.audio.ui(); Cmd.dispatch(Object.assign({ type: 'panel' }, o)); };
+  // kapanış hayaleti: panel kapanınca kopyası bir an sönerek kaybolur (yalnız görünüm; kimlik ve olaylar kopyalanmaz)
+  function ghostOf(el) {
+    if (!el || el.classList.contains('hidden') || !el.classList.contains('dev') || !el.parentNode) return;
+    const g = el.cloneNode(true);
+    g.removeAttribute('id'); g.classList.add('ghost'); g.setAttribute('aria-hidden', 'true');
+    g.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+    g.querySelectorAll('button,input,textarea').forEach(n => { n.tabIndex = -1; n.disabled = true; });
+    el.parentNode.appendChild(g);
+    setTimeout(() => g.remove(), 220);
+  }
   UI.renderPanel = function (p) {
-    if (!p) { UI.panel.classList.add('hidden'); UI.panelSig = null; S9.Screens.stop(); S9.audio.stopSpeak(); return; }
+    if (!p) { ghostOf(UI.panel); UI.panel.classList.add('hidden'); UI.panelSig = null; S9.Screens.stop(); S9.audio.stopSpeak(); return; }
     // yalnızca yazı alanı değiştiyse yeniden çizme (yazı imleci kaybolmasın)
     const sig = JSON.stringify(Object.assign({}, p, { note: undefined, clock: undefined, next: undefined, free: undefined }));
     if (sig === UI.panelSig) return;
+    const opening = UI.panelSig == null;
     UI.panelSig = sig;
     UI.panel.classList.remove('hidden');
     if (p.type === 'archive') renderArchive(p);
     else if (S9.Screens[p.type]) S9.Screens[p.type](UI.panel, p);
+    if (opening && UI.panel.classList.contains('dev')) {
+      UI.panel.querySelectorAll('.tbl tr, .gen-row, .card, .arow').forEach((n, i) => n.style.setProperty('--i', Math.min(i, 8)));
+      UI.panel.classList.add('boot');
+      clearTimeout(UI.bootT); UI.bootT = setTimeout(() => UI.panel.classList.remove('boot'), 700);
+    }
   };
   UI.closePanel = () => { if (State.s.ui.panel) send({ action: 'close' }); };
 
