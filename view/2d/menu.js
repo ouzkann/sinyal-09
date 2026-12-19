@@ -1,8 +1,10 @@
 // SİNYAL 09 — Esc menu (view only): settings, watch the opening again, start over.
 // Opens with Esc when no history/panel is open (input/input.js). The night keeps running while it is open
 // (pressure timers run on real time), and the menu says so. Settings are accessibility settings: not logged.
-// "Baştan başla" clears this browser's saved run and reloads; the restart count survives the wipe and the next
-// session records it once (KAYIT/yeniden_basladi), so a restarted run is visible in the HR log.
+// "Baştan başla" is for the team only (Oğuzkan 2026-12-19: candidates must not start over): it shows when the
+// scoring module is loaded (repo index.html, HR build) or with ?dev=1, never in the pilot/site packages.
+// It clears this browser's saved run and reloads; the restart count survives the wipe and the next session
+// records it once (KAYIT/yeniden_basladi).
 (function (S9) {
   'use strict';
   const SAYAC = 'sinyal09.yenidenBaslatma';
@@ -23,7 +25,7 @@
       (onay
         ? '<p>Bu gecedeki bütün ilerlemen silinir ve oyun en baştan başlar. Emin misin?</p>' +
           '<div class="m-btns"><button id="m-evet" type="button">Evet, baştan başla</button><button id="m-vazgec" type="button">Vazgeç</button></div>'
-        : '<div class="m-btns"><button id="m-kapat" type="button">Devam et</button><button id="m-acilis" type="button">Açılışı yeniden izle</button><button id="m-bastan" type="button">Baştan başla</button></div>') +
+        : '<div class="m-btns"><button id="m-kapat" type="button">Devam et</button><button id="m-acilis" type="button">Açılışı yeniden izle</button>' + (M.bastanVar() ? '<button id="m-bastan" type="button">Baştan başla</button>' : '') + '</div>') +
       '<p class="t-keys">Menü açıkken oyun durmaz. Esc: kapat</p>';
     const V2 = S9.View;
     const bag = (id, f) => { const b = document.getElementById(id); if (b) b.onclick = f; };
@@ -41,6 +43,7 @@
     bag('m-evet', M.bastan);
   }
 
+  M.bastanVar = () => !!S9.Rules || !!(S9.View && S9.View.dev);
   M.acik = () => !!el && !el.classList.contains('hidden');
   M.ac = function () {
     const V = S9.View;
@@ -56,6 +59,7 @@
 
   // start over: wipe this browser's saved run (the restart counter stays), then reload without the leave prompt
   M.bastan = function () {
+    if (!M.bastanVar()) return;
     const d = depo();
     if (d) {
       const n = (+d.getItem(SAYAC) || 0) + 1;

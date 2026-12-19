@@ -1,0 +1,37 @@
+{
+ "vardiya": {
+  "w": 1120,
+  "kisiler": {
+   "selin": {
+    "ayakX": 440,
+    "ayakY": 441,
+    "boy": 211
+   },
+   "burak": {
+    "ayakX": 576,
+    "ayakY": 389,
+    "boy": 160
+   }
+  }
+ },
+ "hucre": {
+  "w": 1120,
+  "kisiler": {
+   "elif": {
+    "ayakX": 792,
+    "ayakY": 429,
+    "boy": 199
+   }
+  }
+ },
+ "yemek": {
+  "w": 1120,
+  "kisiler": {
+   "hasan": {
+    "ayakX": 648,
+    "ayakY": 400,
+    "boy": 194
+   }
+  }
+ }
+}
