@@ -41,6 +41,12 @@ with sync_playwright() as p:
     assert hr.inner_text('#kodHata') == '', 'pasted code decodes'
     hr.fill('#kod', 'bozuk'); hr.click('#kodEkle'); assert 'Kod' in hr.inner_text('#kodHata')
     hr.click('tr.sec >> nth=0'); assert 'Alarm sahnesinde takıldım' in hr.inner_text('#detay'), 'feedback shown in detail'
+    # 2026-12-19 audit: observation cards, no axis scores, no consistency badge, no signed numbers anywhere visible
+    import re as _re
+    gorunen = hr.inner_text('main')
+    assert 'Yüksek Tutarlılık' not in gorunen and not _re.search(r'\bdenge\b', gorunen) and 'Davranış eksenleri' not in gorunen, 'no axis verdict on the page'
+    assert hr.locator('.gozlem').count() == 6 and 'Söz-eylem farkı · B6' in gorunen and 'Görev sonucu' in hr.text_content('main'), 'six scene cards, B6, task outcomes'
+    assert not _re.search(r'(^|\s)[+−-]\d+(\s|$)', hr.inner_text('#liste')), 'comparison table has no signed numbers'
     hr.screenshot(path=str(OUT / '2_ik_raporu.png'), full_page=True)
     with hr.expect_download() as c: hr.click('#csv')
     assert 'Deneme Arkadaş' in pathlib.Path(c.value.path()).read_text(encoding='utf-8-sig')
@@ -58,4 +64,4 @@ with sync_playwright() as p:
     assert p2.evaluate("!document.getElementById('title').classList.contains('hidden')"), 'fresh start shows the title screen after recovery'
     b.close()
 assert not errs, errs
-print('✓ pilot: no scoring in build, save step blocks early close, file has no scores, HR page loads 2 files + feedback + CSV, failed resume recovers')
+print('✓ pilot: HR page shows scene cards without axis scores; no scoring in build, save step blocks early close, file has no scores, HR page loads 2 files + feedback + CSV, failed resume recovers')

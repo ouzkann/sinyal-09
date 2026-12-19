@@ -22,14 +22,13 @@
   .serit{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
   .chip{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fafbfc;min-width:110px}
   .chip b{display:block;font-size:17px} .chip span{font-size:12px;color:var(--mut)} .chip.dikkat{background:#fff6e0;border-color:#e0a100}
-  /* 2 · spectrum bars: neutral colours, no good/bad */
-  .eks{margin:14px 0 18px} .eks .bas{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
-  .cubuk{position:relative;height:16px;border-radius:8px;background:linear-gradient(90deg,#dbe6fb,#f1f2f6 50%,#e6dcf7);border:1px solid #c6ccd8;margin:6px 0 2px}
-  .cubuk::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:#9aa3b5}
-  .isaret{position:absolute;top:-3px;width:10px;height:20px;margin-left:-5px;border-radius:3px;background:var(--ink);border:2px solid #fff;box-shadow:0 0 0 1px var(--ink)}
-  .kutup{display:flex;justify-content:space-between;font-size:13px} .kutup .s{color:#2c4f9e} .kutup .r{color:#5b35a3}
-  /* 3 · consistency card */
-  .tutarli{border-left:6px solid #5a7a99;background:#f2f6fa} .celiski{border-left:6px solid #c27c00;background:#fff9ec;margin:8px 0;padding:10px 12px;border-radius:6px}
+  /* 2 · observation cards: facts only, no colour judgment */
+  .gozlem{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;break-inside:avoid;background:#fff}
+  .gozlem h4{margin:0 0 4px;font-size:15px} .gozlem .olan{font-size:13px;color:#3d4657;margin:2px 0 6px}
+  .gozlem ul{margin:2px 0 6px 18px;padding:0} .gozlem li{margin:1px 0} .gozlem .etk{font-size:12px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.03em;margin-top:6px}
+  .alinti{font-style:italic} .gercek{font-size:13px;color:#3d4657}
+  /* 3 · word-action gaps */
+  .farkyok{border-left:6px solid #5a7a99;background:#f2f6fa} .celiski{border-left:6px solid #c27c00;background:#fff9ec;margin:8px 0;padding:10px 12px;border-radius:6px}
   .rozet{display:inline-block;border-radius:12px;padding:2px 10px;font-size:13px;font-weight:600;background:#dde7f2;color:#244463}
   /* 4 · STAR questions */
   .soru{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;break-inside:avoid;background:#fff}
@@ -37,13 +36,13 @@
   details{margin:12px 0} summary{cursor:pointer;font-weight:600}
   @media print{
     header,#birak,#araclar,#kodKutu,#liste,button{display:none!important} body{background:#fff;font-size:12px}
-    .kutu{border:0;padding:0;margin:8px 0} details{display:block} details>*{display:block} details:not([open])>table{display:table}
-    .soru,.celiski,.eks{break-inside:avoid} main{max-width:none;padding:0}
+    .kutu{border:0;padding:0;margin:8px 0}
+    .soru,.celiski,.gozlem{break-inside:avoid} main{max-width:none;padding:0} #ham{display:none!important}
   }
 </style></head>
 <body>
 <header><h1>SİNYAL 09 · İK mülakat hazırlık rehberi</h1>
-<p>Yalnızca İK içi kullanım. Adaya gösterilmez ve tek başına karar vermez; mülakatı hazırlar. Eksenler iyi/kötü değil, davranış eğilimidir; ağırlıklar yer tutucudur (uzman paneli belirleyecek).</p></header>
+<p>Yalnızca İK içi kullanım. Adaya gösterilmez ve tek başına karar vermez; mülakatı hazırlar. Rapor puan vermez: her sahnede adayın ne yaptığını, ne söylediğini ve ne yazdığını gösterir; söz ile eylem arasındaki farkları mülakatta netleştirmek için işaretler.</p></header>
 <main>
   <div class="kutu" id="birak">Oturum dosyalarını (.json) buraya bırak ya da tıkla ve seç. Birden çok dosya seçebilirsin.<input id="dosya" type="file" accept=".json,application/json" multiple hidden></div>
   <div class="kutu" id="kodKutu"><b>Ya da oyuncunun gönderdiği kodu yapıştır</b> <small>(S9K1:… ile başlar; birden çok kod peş peşe eklenebilir)</small><br>
@@ -59,17 +58,18 @@
   const R = []; const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const dk = (r) => r.sureDk + ' dk';
-  const yet = (a) => '<span class="' + (a.enough ? 'yet' : 'az') + '">' + (a.enough ? 'Kanıt yeterli' : 'Kanıt sınırlı') + '</span>';
+  const sonuc = (r, baslik) => { const k = (r.gozlemler || []).find((x) => x.baslik === baslik); const t = k && k.gorev.find((x) => /^Sonuç/.test(x)); return t ? t.replace(/^Sonuç: /, '') : '—'; };
 
+  // comparison: facts and gaps only, no axis numbers (axes live only in the CSV as a research field)
   function listele() {
     $('araclar').hidden = !R.length; $('sayac').textContent = R.length + ' oturum';
-    let h = '<div class="kutu"><h2>Karşılaştırma</h2><table><tr><th>Etiket</th><th>Süre</th><th>Durum</th>' + S9.Rules.AXES.map((a) => '<th>' + esc(a.id) + '</th>').join('') + '<th>Tutarlılık</th></tr>';
+    let h = '<div class="kutu"><h2>Oturumlar</h2><table><tr><th>Etiket</th><th>Süre</th><th>Durum</th><th>Jeneratör</th><th>Alarm</th><th>Söz-eylem farkı</th></tr>';
     R.forEach((r, i) => {
-      h += '<tr class="sec" data-i="' + i + '"><td>' + esc(r.etiket || r.id || '(adsız)') + '</td><td>' + dk(r) + '</td><td>' + (r.bitti ? 'bitti' : '<span class="neg">yarım</span>') + (r.uyari.length > (r.bitti ? 0 : 1) ? ' ⚠' : '') + '</td>' +
-        r.eksenler.map((a) => '<td>' + (a.balance > 0 ? '+' : '') + a.balance + (a.enough ? '' : ' <span class="az">sınırlı</span>') + '</td>').join('') +
-        '<td>' + (r.tutarli ? '<span class="rozet">Yüksek</span>' : '<span class="az">' + r.bayraklar.map((b) => esc(b.id)).join(' ') + '</span>') + '</td></tr>';
+      h += '<tr class="sec" data-i="' + i + '"><td>' + esc(r.etiket || r.id || '(adsız)') + '</td><td>' + dk(r) + '</td><td>' + (r.bitti ? 'bitti' : '<span class="neg">yarım</span>') + (r.surum.destekli ? '' : ' <span class="az">sürüm</span>') + (r.uyari.length > (r.bitti ? 0 : 1) + (r.surum.destekli ? 0 : 1) ? ' <span class="az">uyarı</span>' : '') + '</td>' +
+        '<td><small>' + esc(sonuc(r, 'Jeneratör gücü kararı')) + '</small></td><td><small>' + esc(sonuc(r, 'Gece alarmı')) + '</small></td>' +
+        '<td>' + (r.farkYok ? '<small>görülmedi</small>' : '<span class="az">' + esc([...new Set(r.farklar.map((b) => b.id))].join(' ')) + '</span>') + '</td></tr>';
     });
-    $('liste').innerHTML = h + '</table><p class="not">Satıra tıkla: mülakat rehberi. Aynı kişiyi iki kez oynatırsan iki satır olur; etiketle ayırt et.</p></div>';
+    $('liste').innerHTML = h + '</table><p class="not">Satıra tıkla: mülakat rehberi. Bu tablo adayları sıralamak için değildir.</p></div>';
     for (const tr of document.querySelectorAll('tr.sec')) tr.onclick = () => ayrinti(+tr.dataset.i);
     if (R.length) ayrinti(R.length - 1);
   }
@@ -81,31 +81,35 @@
       chip(dk(r), 'süre', false) + chip(r.tamamlanma, 'tamamlanma', !r.bitti) +
       chip(c.sekmeGizlendi + ' kez · ' + c.sekmeGizliSn + ' sn', 'sekme gizlendi', c.sekmeGizlendi > 0) +
       chip(c.sayfaYenilendi, 'sayfa yenilendi', c.sayfaYenilendi > 0) + chip(c.altAdimSiniri, 'yavaş kare (cihaz)', c.altAdimSiniri > 0) +
-      chip(c.betikHatasi, 'betik hatası', c.betikHatasi > 0) + '</div>';
+      chip(c.betikHatasi, 'betik hatası', c.betikHatasi > 0) + chip(r.surum.oyun || '?', 'oyun sürümü · kurallar ' + r.surum.kurallar, !r.surum.destekli) + '</div>';
   }
 
-  // 2 · four spectrum bars: neutral, balance between the two poles, never a red/green score
-  function eksen(a) {
-    const N = Math.max(Math.abs(a.minPossible), Math.abs(a.maxPossible), 1);
-    const pos = Math.max(0, Math.min(100, 50 + 50 * a.balance / N));
-    const egilim = a.lean === 'left' ? a.leftLabel + ' yönünde eğilim' : a.lean === 'right' ? a.rightLabel + ' yönünde eğilim' : 'Belirgin eğilim yok (dengeli)';
-    return '<div class="eks"><div class="bas"><b>' + esc(a.id) + ' · ' + esc(a.name) + '</b><span>' + yet(a) + ' <small>' + a.n + ' kanıt · ' + esc(a.scenes.join(', ')) + '</small></span></div>' +
-      '<div class="cubuk" role="img" aria-label="' + esc(a.name + ': ' + egilim) + '"><div class="isaret" style="left:' + pos.toFixed(1) + '%"></div></div>' +
-      '<div class="kutup"><span class="s">◀ ' + esc(a.leftLabel) + '</span><span class="muted">' + esc(egilim) + ' · denge ' + (a.balance > 0 ? '+' : '') + a.balance + '</span><span class="r">' + esc(a.rightLabel) + ' ▶</span></div></div>';
+  // 2 · one observation card per scene
+  function gozlem(k, r) {
+    const li = (a) => a.length ? '<ul>' + a.join('') + '</ul>' : '';
+    let h = '<div class="gozlem"><h4>' + esc(k.sahne) + ' · ' + esc(k.baslik) + '</h4><div class="olan">' + esc(k.olan) + '</div>';
+    if (k.yapti.length) h += '<div class="etk">Ne yaptı</div>' + li(k.yapti.map((x) => '<li>' + esc(x) + '</li>'));
+    if (k.gorev.length) h += '<div class="etk">Görev sonucu <small>(gözlem, puan değil)</small></div>' + li(k.gorev.map((x) => '<li>' + esc(x) + '</li>'));
+    if (k.soyledi.length) h += '<div class="etk">Ne söyledi</div>' + li(k.soyledi.map((x) => '<li>' + esc(x.kim) + ': ' + (x.sessiz ? '<i>yanıt vermedi</i>' : '<span class="alinti">"' + esc(x.metin || x.id) + '"</span>') + (x.gercek ? ' <span class="gercek">· ' + esc(x.gercek) + '</span>' : '') + '</li>'));
+    if (k.yazdi.length) h += '<div class="etk">Ne yazdı <small>(kendi cümleleriyle)</small></div>' + li(k.yazdi.map((x) => '<li><b>' + esc(x.yer) + ':</b> ' + (x.metin == null ? '<i>boş bıraktı</i>' : (x.form ? esc(x.metin) : '<span class="alinti">"' + esc(x.metin) + '"</span>')) + (x.anlamsiz ? ' <small>(açıklama içermiyor)</small>' : '') + (x.gercek ? ' <span class="gercek">· kayıttaki gerçek: ' + esc(x.gercek) + '</span>' : '') + '</li>'));
+    for (const b of k.farklar) h += '<div class="celiski"><b>Söz-eylem farkı · ' + esc(b.id) + ' · ' + esc(b.title) + '</b><div>' + esc(b.detail) + '</div></div>';
+    const sor = k.sorular.map((id) => r.sorular.findIndex((q) => q.id === id) + 1).filter((n) => n > 0);
+    if (sor.length) h += '<div class="m"><small>Mülakatta: ' + sor.map((n) => 'soru ' + n).join(', ') + '</small></div>';
+    return h + '</div>';
   }
 
-  // 3 · word–action consistency card
-  function tutarlilik(r) {
-    if (r.tutarli) return '<div class="kutu tutarli" id="tutarlilik"><h2>Söz–Eylem Tutarlılığı <span class="rozet">Yüksek Tutarlılık</span></h2><p>Oyunda söylenen ile yapılan arasında çelişki görülmedi (B1–B5 tetiklenmedi).</p></div>';
-    return '<div class="kutu" id="tutarlilik"><h2>Söz–Eylem Tutarlılığı <span class="az">' + r.bayraklar.length + ' tutarsızlık</span></h2>' +
-      '<p class="not">Aşağıdakiler davranışsal tutarsızlıklardır; kişilik yargısı değildir. Mülakatta açıklama istemek içindir.</p>' +
-      r.bayraklar.map((b) => '<div class="celiski"><b>' + esc(b.id) + ' · ' + esc(b.title) + '</b><div>' + esc(b.detail) + '</div></div>').join('') + '</div>';
+  // 3 · word-action gaps summary
+  function farklar(r) {
+    if (r.farkYok) return '<div class="kutu farkyok" id="farklar"><h2>Mülakatta netleştirilecek söz-eylem farkları</h2><p>Tanımlı farklardan hiçbiri görülmedi. <small class="muted">Bu, adayın tutarlı olduğunun kanıtı değildir: yalnız oyunda tanımlı altı karşılaştırmada fark çıkmadığını söyler.</small></p></div>';
+    return '<div class="kutu" id="farklar"><h2>Mülakatta netleştirilecek söz-eylem farkları <span class="az">' + r.farklar.length + '</span></h2>' +
+      '<p class="not">Söylenen ya da yazılan ile kayıttaki eylem arasında fark. Kişilik yargısı değildir; yorgunluk ya da yanlış anlama da olabilir. Mülakatta açıklama istemek içindir.</p>' +
+      r.farklar.map((b) => '<div class="celiski"><b>' + esc(b.id) + ' · ' + esc(b.title) + '</b><div>' + esc(b.detail) + '</div></div>').join('') + '</div>';
   }
 
-  // 4 · generated STAR questions
+  // 4 · STAR questions: core set for everyone + one follow-up per gap
   function sorular(r) {
     return '<div class="kutu" id="sorular"><h2>Mülakat soruları <small>(STAR · ' + r.sorular.length + ' soru)</small></h2>' +
-      '<p class="not">Önce tetiklenen tutarsızlıklar, sonra en belirgin eğilimler. Sorular adaya oyundaki seçimi değil, gerçek hayattaki deneyimi sorar.</p>' +
+      '<p class="not">İlk üç soru her adaya aynıdır; ardından görülen her söz-eylem farkı için bir takip sorusu gelir. Sorular adaya oyundaki seçimi değil, gerçek hayattaki deneyimi sorar.</p>' +
       r.sorular.map((q, i) => '<div class="soru"><h4>' + (i + 1) + '. ' + esc(q.baslik) + '</h4><div class="q">' + esc(q.soru) + '</div>' +
         '<div class="m"><b>Neden soruluyor?</b> ' + esc(q.neden) + '</div><div class="m"><b>İK Dinleme İpucu:</b> ' + esc(q.ipucu) + '</div></div>').join('') + '</div>';
   }
@@ -115,13 +119,14 @@
     let h = '<div class="kutu"><h2>' + esc(r.etiket || r.id || '(adsız)') + ' <small>· ' + esc(r.id || '') + ' · ' + esc(r.baslangic || '') + ' · form ' + esc(r.form || '?') + ' · ' + r.olaySayisi + ' olay</small></h2>';
     h += '<h3>Veri sağlığı</h3>' + saglik(r);
     for (const u of r.uyari) h += '<div class="uyari">' + esc(u) + '</div>';
-    h += '<h3>Davranış eksenleri <small>(iki kutuplu; hiçbir kutup iyi ya da kötü değildir)</small></h3><div id="eksenler">' + r.eksenler.map(eksen).join('') + '</div></div>';
-    h += tutarlilik(r) + sorular(r);
+    h += '<h3>Sahne sahne gözlemler</h3><div id="gozlemler">' + r.gozlemler.map((k) => gozlem(k, r)).join('') + '</div></div>';
+    h += farklar(r) + sorular(r);
     h += '<div class="kutu">';
-    if (r.notlar.length) h += '<h3>Betimleyici notlar <small>(puana girmez)</small></h3><ul>' + r.notlar.map((x) => '<li>' + esc(x.rule) + ' <small>' + esc(x.scene) + (x.flag ? ' · ' + esc(x.flag) : '') + '</small></li>').join('') + '</ul>';
+    if (r.notlar.length) h += '<h3>Betimleyici notlar</h3><ul>' + r.notlar.map((x) => '<li>' + esc(x.rule) + ' <small>' + esc(x.scene) + (x.flag ? ' · ' + esc(x.flag) : '') + '</small></li>').join('') + '</ul>';
     if (r.geri) { h += '<h3>Oyuncunun geri bildirimi</h3><table>'; for (const [s, c] of Object.entries(r.geri)) if (c) h += '<tr><td><b>' + esc(s) + '</b></td><td>' + esc(c) + '</td></tr>'; h += '</table>'; }
-    h += '<details id="ham"><summary>Ham kanıt günlüğü (' + r.kanit.length + ' kayıt)</summary><table class="ev"><tr><th>Perde</th><th>Eksen</th><th>Ağırlık</th><th>Kural</th></tr>';
-    for (const k of r.kanit) h += '<tr><td>' + esc(k.scene) + '</td><td>' + esc(k.axis || k.kind) + '</td><td>' + (k.kind === 'axis' ? (k.weight > 0 ? '+' : '') + k.weight : '—') + '</td><td>' + esc(k.rule) + (k.guven ? ' <small>(güven ' + esc(k.guven) + ')</small>' : '') + (k.flag ? ' <small>[' + esc(k.flag) + ']</small>' : '') + '</td></tr>';
+    // raw evidence: kept for research and audit; axis weights are a research field (not a judgment), never printed
+    h += '<details id="ham"><summary>Ham kanıt günlüğü · araştırma alanı (' + r.kanit.length + ' kayıt)</summary><p class="not">Eksen ağırlıkları yer tutucudur ve yapısal olarak yanlıdır (bağımsız denetim, 19 Aralık 2026). Aday hakkında yargı olarak okunmaz; yalnız araştırma içindir.</p><table class="ev"><tr><th>Perde</th><th>Tür</th><th>Kural</th></tr>';
+    for (const k of r.kanit) h += '<tr><td>' + esc(k.scene) + '</td><td>' + esc(k.axis || k.kind) + '</td><td>' + esc(k.rule) + (k.guven ? ' <small>(güven ' + esc(k.guven) + ')</small>' : '') + '</td></tr>';
     h += '</table></details></div>';
     $('detay').innerHTML = h;
   }

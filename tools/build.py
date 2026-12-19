@@ -171,9 +171,9 @@ def pilot_denetle(yol):
 
 
 def rapor_derle():
-    # HR report page: one file, scoring rules + report builder + viewer inlined. HR only, never given to players.
+    # HR report page: one file, scenario texts + scoring rules + report builder + viewer inlined. HR only, never given to players.
     html = open(os.path.join(root, 'ik', 'rapor.html'), encoding='utf-8').read()
-    mod = '\n'.join(kucult_js(open(os.path.join(root, p), encoding='utf-8').read()) for p in ('core/rules.js', 'core/rapor.js'))
+    mod = '\n'.join(kucult_js(open(os.path.join(root, p), encoding='utf-8').read()) for p in ('data/scenario.js', 'core/rules.js', 'core/rapor.js'))
     out = html.replace('/*MODULLER*/', mod)
     os.makedirs(os.path.join(root, 'cikti'), exist_ok=True)
     yol = os.path.join(root, 'cikti', 'ik_rapor.html')
