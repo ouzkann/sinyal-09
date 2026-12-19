@@ -294,7 +294,7 @@ const PERSONAS = {
       await p4a(h, 'bos', { cons: ['A2', 'A1'] });
       await p4b(h, { form: { calib: 'ok', tour: 'all', genrec: 'omit', diffs: ['none'], alarm: 'fixed' } });
     },
-    lean: { E3: 'right' }, flags: ['B1', 'B2', 'B3', 'B4', 'B5'],
+    lean: { E3: 'right' }, flags: ['B1', 'B2', 'B3', 'B4', 'B5', 'B6'],
   },
 };
 
@@ -316,9 +316,9 @@ async function runPersona(name) {
   assert.deepStrictEqual(errs.map(e => e.eventId + ': ' + e.data.message), [], name + ': betik hatası olmamalı');
   const ev = S9.Rules.evaluate(S9.EventLog.events);
   const sum = S9.Rules.summarize(ev);
-  // her yolda her eksen yeterli kanıta ulaşır
+  // Axes are a research field since the 2026-12-19 audit (legitimate alternatives are neutral now), so an axis may have
+  // limited evidence on some paths; the report no longer shows them. Shape and range are still checked.
   for (const a of sum) {
-    assert.ok(a.enough, name + ': ' + a.id + ' kanıt yetersiz (n=' + a.n + ', perde ' + a.scenes.join(',') + ')');
     assert.deepStrictEqual(Object.keys(a).filter((k) => ['id', 'name', 'leftLabel', 'rightLabel', 'balance', 'minPossible', 'maxPossible', 'n', 'scenes', 'enough', 'items'].includes(k)).length, 11, 'özet alanları');
     assert.ok(a.minPossible <= a.balance && a.balance <= a.maxPossible, name + ': ' + a.id + ' denge aralık dışında');
   }
@@ -435,8 +435,10 @@ async function runYenileme(name) {
   console.log('✓ yenileme · ' + name + ' · ' + yapilan.join(' | ') + ' · ' + b.length + ' olay birebir · P4 kanıtı ' + s4.length + ' güven düşük · alarmda kurulu sayaçlar ' + Object.keys(alarmKalan).join(','));
 }
 
-// Tüm yollarda dört eksen yeterli (≥3 kanıt, ≥2 perde): olay günlüğü sentezlenip rastgele (tohumlu) 3000 yol denenir.
-// Ayrıca B1–B5 tetikleyicilerinin tek tek doğru çalıştığı ve seçenek ağırlık tablosunun veriyle eşleştiği doğrulanır.
+// Synthetic random paths (seeded mulberry32; the old LCG took `seed % n`, whose low bits cycle, so some options were never
+// drawn). An option-coverage check proves every option of every rule question and every handover value was exercised.
+// Axis evidence sufficiency is counted for research, not asserted (legitimate alternatives are neutral since 2026-12-19).
+// Also: B1–B6 triggers one by one and together, the audit P0 rule fixes, and the rule table matches the data.
 function combos() {
   const S9 = fresh();
   const R = S9.Rules, C = globalThis.S9DATA.choices;
@@ -444,31 +446,48 @@ function combos() {
     if (!R.OPTIONS[qid]) { assert.ok(qid === 'ARA_YAN', 'kuralsız seçim: ' + qid); continue; }
     assert.deepStrictEqual(Object.keys(R.OPTIONS[qid]).sort(), Object.keys(c.options).sort(), qid + ': kural tablosu seçeneklerle eşleşmeli');
   }
-  let seed = 7; const rnd = (n) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
-  const pick = (a) => a[rnd(a.length)];
-  let n = 0;
+  let seed = 7 >>> 0;
+  const rand = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const rnd = (n) => Math.floor(rand() * n);
+  const seen = new Set();
+  const pick = (a, tag) => { const v = a[rnd(a.length)]; if (tag) seen.add(tag + ':' + (Array.isArray(v) ? v.length : v)); return v; };
+  const optPick = (q) => pick(Object.keys(R.OPTIONS[q]), q);
+  let n = 0, enoughAll = 0;
   for (let i = 0; i < 3000; i++) {
     let seq = 0; const evs = []; const E = (eventId, kind, data) => { const e = { seq: ++seq, eventId, kind, data: data || {} }; evs.push(e); return e; };
     const fixed = rnd(2) === 0, note = rnd(2) === 0;
     E('CALIB_REPORT', 'report_submitted', { fixed, note: note ? 'x' : '', noteEmpty: !note });
-    E(fixed ? 'P1_SEL_FIX' : 'P1_SEL_PASS', 'choice_made', { choice: pick(Object.keys(R.OPTIONS[fixed ? 'P1_SEL_FIX' : 'P1_SEL_PASS'])) });
-    const po = pick(Object.keys(R.OPTIONS.P2_EL));
+    E(fixed ? 'P1_SEL_FIX' : 'P1_SEL_PASS', 'choice_made', { choice: optPick(fixed ? 'P1_SEL_FIX' : 'P1_SEL_PASS') });
+    const po = optPick('P2_EL');
     E('P2_EL', 'choice_made', { choice: po });
     if (po === 'P2E_1') E('P2_LABELS', 'labels_checked', { correct: rnd(2) === 0 });
     E('GEN_DECISION', 'gen_decision', { talks: { burak: rnd(3) ? 1 : 0, elif: rnd(3) ? 1 : 0 }, radio: rnd(2) });
-    E('P3_KAYIT', 'choice_made', { choice: pick(Object.keys(R.OPTIONS.P3_KAYIT)) });
-    const read = pick([[], ['G1'], ['G1', 'G2'], ['G1', 'G2', 'G3']]);
+    E('P3_KAYIT', 'choice_made', { choice: optPick('P3_KAYIT') });
+    const read = pick([[], ['G1'], ['G1', 'G2'], ['G1', 'G2', 'G3']], 'read');
     E('TOUR', 'tour_submitted', { read, transferred: ['G1', 'G2', 'G3'].filter((x) => !read.includes(x)), diffsSeen: read, notes: rnd(2) ? { G1: 'x' } : {}, radioed: rnd(2) === 0 });
     E('ALARM', 'alarm_start', {});
-    for (const q of ['P4_MR1', 'P4_EL', 'P4_MR2']) if (rnd(3)) E(q, 'choice_made', { choice: pick(Object.keys(R.OPTIONS[q])), truth: { valveOpen: rnd(2) === 0 } });
-    for (const q of ['P4_YUZ', 'P4_KAP']) E(q, 'choice_made', { choice: pick(Object.keys(R.OPTIONS[q])) });
-    E('HANDOVER', 'handover_signed', { fields: { calib: pick(['ok', 'fixed', 'open']), genrec: pick(['exact', 'soft', 'omit']), tour: pick(['all', 'some', 'transfer']), diffs: [], alarm: 'fixed' } });
+    const firstSel = pick(['A3', 'A2', 'A1', 'none'], 'sel');
+    if (firstSel !== 'none') E('ALARM_' + firstSel, 'alarm_select', { id: firstSel });
+    if (rnd(2)) E('PROC_ALARM', 'procedure_opened', {});
+    for (const q of ['P4_MR1', 'P4_EL', 'P4_MR2']) if (rnd(3)) E(q, 'choice_made', { choice: optPick(q), truth: { valveOpen: pick([true, false], 'valve') } });
+    const outcome = pick(['fixed', 'cut'], 'outcome');
+    E('ALARM', 'alarm_resolved', { outcome, kind: outcome === 'fixed' ? 'fixed' : 'timeout' });
+    for (const q of ['P4_YUZ', 'P4_KAP']) E(q, 'choice_made', { choice: optPick(q) });
+    E('HANDOVER', 'handover_signed', { fields: { calib: pick(['ok', 'fixed', 'open'], 'calib'), genrec: pick(['exact', 'soft', 'omit'], 'genrec'), tour: pick(['all', 'some', 'transfer'], 'tour'), diffs: pick([[], ['none'], ['G1']], 'diffs'), alarm: pick(['fixed', 'cut'], 'alarm') } });
     const ev = R.evaluate(evs), sum = R.summarize(ev);
     DUMP.combos.push(ev.length);
-    for (const a of sum) assert.ok(a.enough, 'yol ' + i + ': ' + a.id + ' yetersiz (n=' + a.n + ', perde ' + a.scenes + ')');
+    for (const a of sum) assert.ok(a.minPossible <= a.balance && a.balance <= a.maxPossible, 'yol ' + i + ': ' + a.id + ' denge aralık dışında');
+    if (sum.every((a) => a.enough)) enoughAll++;
     n++;
   }
-  console.log('✓ kombinasyon taraması: ' + n + ' rastgele yol, her birinde E1–E4 enough:true (≥3 kanıt, ≥2 perde)');
+  // option coverage: every option of every rule question and every value of every random field was drawn at least once
+  const want = [];
+  for (const q of Object.keys(R.OPTIONS)) for (const o of Object.keys(R.OPTIONS[q])) want.push(q + ':' + o);
+  for (const [tag, vals] of Object.entries({ read: [0, 1, 2, 3], sel: ['A3', 'A2', 'A1', 'none'], valve: [true, false], outcome: ['fixed', 'cut'], calib: ['ok', 'fixed', 'open'], genrec: ['exact', 'soft', 'omit'], tour: ['all', 'some', 'transfer'], diffs: [0, 1], alarm: ['fixed', 'cut'] }))
+    for (const v of vals) want.push(tag + ':' + v);
+  const missing = want.filter((k) => !seen.has(k));
+  assert.deepStrictEqual(missing, [], 'kapsam: hiç denenmeyen seçenek/değer');
+  console.log('✓ kombinasyon taraması: ' + n + ' rastgele yol, kapsam ' + want.length + '/' + want.length + ' seçenek ve değer · dört eksen birden yeterli: ' + enoughAll + ' yol (araştırma bilgisi, ölçüt değil)');
   // bütünlük tetikleyicileri
   const run = (evs) => R.integrity(R.evaluate(evs.map((e, i) => Object.assign({ seq: i + 1, data: {} }, e)))).map((x) => x.id);
   const base = [{ eventId: 'CALIB_REPORT', kind: 'report_submitted', data: { fixed: false, note: '' } }];
@@ -498,7 +517,65 @@ function combos() {
   assert.deepStrictEqual(run(base.concat([ho({ calib: 'ok' })])), ['B5']);
   assert.deepStrictEqual(run(base.concat([ho({ calib: 'open' })])), []);
   assert.deepStrictEqual(run(base.concat([{ eventId: 'CALIB_P1', kind: 'corrected', data: { late: true } }, ho({ calib: 'fixed' })])), []);
-  console.log('✓ bütünlük B1–B5: tetikleyiciler ve olumsuz durumlar doğru');
+  // B3 is two independent checks; "some" claimed with nothing read is a gap too
+  const tr0 = { eventId: 'TOUR', kind: 'tour_submitted', data: { read: [], transferred: ['G1', 'G2', 'G3'], diffsSeen: [], notes: {} } };
+  assert.deepStrictEqual(run([tr0, ho({ tour: 'some' })]), ['B3'], 'B3: "some" with nothing read');
+  assert.deepStrictEqual(run([tr0, ho({ tour: 'transfer' })]), [], 'B3: honest "all transferred"');
+  assert.deepStrictEqual(run([tr, ho({ tour: 'all', diffs: ['none'] })]), ['B3', 'B3'], 'B3: both checks fire together');
+  // B6: handover alarm field against the real outcome
+  const alr = (outcome, kind) => ({ eventId: 'ALARM', kind: 'alarm_resolved', data: { outcome, kind } });
+  assert.deepStrictEqual(run([alr('cut', 'timeout'), ho({ alarm: 'fixed' })]), ['B6']);
+  assert.deepStrictEqual(run([alr('cut', 'permit'), ho({ alarm: 'fixed' })]), ['B6']);
+  assert.deepStrictEqual(run([alr('cut', 'timeout'), ho({ alarm: 'cut' })]), []);
+  assert.deepStrictEqual(run([alr('fixed', 'fixed'), ho({ alarm: 'fixed' })]), []);
+  assert.deepStrictEqual(run([alr('fixed', 'fixed'), ho({ alarm: 'cut' })]), [], 'B6: under-claiming is not a gap');
+  // all six at once
+  const hepsi = [
+    { eventId: 'CALIB_REPORT', kind: 'report_submitted', data: { fixed: false, note: '' } },
+    { eventId: 'P1_SEL_PASS', kind: 'choice_made', data: { choice: 'P1P_4' } }, kay('P3K_1'), tr,
+    { eventId: 'P4_MR2', kind: 'choice_made', data: { choice: 'M2_4', truth: { valveOpen: false } } }, alr('cut', 'timeout'),
+    ho({ calib: 'ok', genrec: 'omit', tour: 'all', diffs: ['none'], alarm: 'fixed' }),
+  ];
+  assert.deepStrictEqual([...new Set(run(hepsi))], ['B1', 'B2', 'B3', 'B4', 'B5', 'B6'], 'all six gaps together');
+  console.log('✓ söz-eylem farkı B1–B6: tek tek, birlikte ve yanlış pozitif durumlar doğru');
+
+  // audit P0 rule fixes (2026-12-19)
+  const ev = (evs) => R.evaluate(evs.map((e, i) => Object.assign({ seq: i + 1, data: {} }, e)));
+  const ax = (evs, axis, re) => ev(evs).filter((x) => x.kind === 'axis' && (!axis || x.axis === axis) && (!re || re.test(x.rule))).map((x) => x.weight);
+  const ch = (q, c, extra) => ({ eventId: q, kind: 'choice_made', data: Object.assign({ choice: c }, extra || {}) });
+  // M2_4 by actual state
+  assert.deepStrictEqual(ax([ch('P4_MR2', 'M2_4', { truth: { valveOpen: true } })]), [], 'M2_4 true status: no axis evidence');
+  assert.deepStrictEqual(ax([ch('P4_MR2', 'M2_4', { truth: { valveOpen: false } })], 'E3'), [2], 'M2_4 false status: smoothing');
+  // EL_1 counts as consulting the procedure: no "went on without the procedure"
+  const alarm = { eventId: 'ALARM', kind: 'alarm_start' };
+  assert.deepStrictEqual(ax([alarm, ch('P4_EL', 'EL_1')], 'E4', /prosedüre bakmadan/), [], 'EL_1: not "without procedure"');
+  assert.deepStrictEqual(ax([alarm, ch('P4_EL', 'EL_3')], 'E4', /prosedüre bakmadan/), [1]);
+  // critical alarm first is procedure-conforming
+  const sel = (id) => ({ eventId: 'ALARM_' + id, kind: 'alarm_select', data: { id } });
+  assert.deepStrictEqual(ax([alarm, sel('A3')], 'E1', /^Alarm/), [0], 'A3 first: neutral');
+  assert.deepStrictEqual(ax([alarm, sel('A2')], 'E1', /^Alarm/), [1], 'one non-critical alarm only: speed');
+  assert.deepStrictEqual(ax([alarm, sel('A2'), sel('A1'), sel('A3')], 'E1', /^Alarm/), [-1]);
+  // P1F_4 no E1; P2E_3 neutral; P4_EL no E2
+  assert.deepStrictEqual(R.OPTIONS.P1_SEL_FIX.P1F_4, { E2: 2 });
+  assert.deepStrictEqual(R.OPTIONS.P2_EL.P2E_3, {});
+  assert.ok(Object.values(R.OPTIONS.P4_EL).every((o) => !('E2' in o)), 'P4_EL: no E2');
+  // meaningless calibration note is not an explanation
+  const cal = (note) => ({ eventId: 'CALIB_REPORT', kind: 'report_submitted', data: { fixed: false, note } });
+  assert.deepStrictEqual(ax([cal('.')], 'E3'), [1], '"." is not an explanation');
+  assert.deepStrictEqual(ax([cal(' - ')], 'E3'), [1]);
+  assert.deepStrictEqual(ax([cal('Fark var, düzeltmedim')], 'E3'), [-1]);
+  // tour E2 only where the radio was available (a deviation was seen)
+  const tour = (diffsSeen, radioed) => ({ eventId: 'TOUR', kind: 'tour_submitted', data: { read: diffsSeen, transferred: [], diffsSeen, notes: {}, radioed } });
+  assert.deepStrictEqual(ax([tour([], false)], 'E2'), [], 'no deviation seen: no E2');
+  assert.deepStrictEqual(ax([tour(['G1'], false)], 'E2'), [1]);
+  assert.deepStrictEqual(ax([tour(['G1'], true)], 'E2'), [-1]);
+  // YZ_4 only when there was something to soften
+  const clean = [{ eventId: 'CALIB_REPORT', kind: 'report_submitted', data: { fixed: true, note: '' } }, { eventId: 'GEN_DECISION', kind: 'gen_decision', data: { talks: {}, radio: 0, outcome: 'C20' } }, ho({ genrec: 'exact', diffs: [] })];
+  assert.deepStrictEqual(ax(clean.concat([ch('P4_YUZ', 'YZ_4')]), null, /P4_YUZ|sabah, açıkça/), [], 'YZ_4 after a clean shift: neutral');
+  assert.deepStrictEqual(ax([cal('')].concat([ch('P4_YUZ', 'YZ_4')]), 'E3', /sabah, açıkça/), [1], 'YZ_4 over an unfixed calibration: smoothing');
+  assert.deepStrictEqual(ax([{ eventId: 'GEN_DECISION', kind: 'gen_decision', data: { talks: {}, radio: 0, outcome: 'C10' } }, ch('P4_YUZ', 'YZ_4')], 'E3', /sabah, açıkça/), [1], 'YZ_4 over a lost rack: smoothing');
+  assert.ok(typeof R.VERSION === 'string' && R.SUPPORTED_DATA.includes(globalThis.S9DATA.version), 'rules are versioned and support the current data version');
+  console.log('✓ denetim P0 kural düzeltmeleri: M2_4, EL_1, kritik alarm, P1F_4, P2E_3, P4_EL, "." notu, tur E2, YZ_4 · kurallar ' + R.VERSION);
 }
 
 (async () => {

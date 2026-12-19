@@ -12,6 +12,11 @@ Last update: 2026-12-12 (engine/visuals thread; branch `claude/npc-yeni-gorunum`
 - **Tasks:** audit of over-explicit hints shown to Oğuzkan (calibration expected column + named redo button, tablet "Fark var", numbered alarm buttons); he chose to leave the tasks as they are (2026-12-19).
 - Tests: npm test, test:tarayici (drain now pages beats and waits on bubbles), test:gorsel 0.000 %, test:erisim 0, site leak check green.
 
+## 2026-12-19 independent audit, P0 (branch `claude/project-thread-wco564`)
+- HR report shows observation cards per scene instead of axis bars/signed numbers; no "Yüksek Tutarlılık" badge. Axes stay in the raw log and CSV as a research field (Oğuzkan's card choice). Questions: core K1–K3 + one follow-up per gap.
+- Inverted rules fixed, B3 rebuilt as two checks (+ "some"), new B6 (handover alarm field), rules versioned (`R.VERSION 2026-12-19.1`) with a mismatch warning, test RNG replaced + option coverage check. Details: `docs/OLCUM_MATRISI.md`.
+- Open from the audit P0: item 5 (embed fonts, `log-export.js` in the candidate package) waits for Oğuzkan; `P3K_2` wording is fixed in the dialogue thread (PR 17).
+
 ## 2026-12-14 Phase 4-5 (branch `faz4-5/yeni-olcum-ve-rapor`, not merged; awaiting Oğuzkan's approval)
 - **Story rebuilt to 4 acts** (`data/scenario.js`, `core/director.js`): P1 calibration, P2 dining room (label panel with one real mismatch), P3 generator conflict + log + 3-gauge tour, P4 fair-timer alarm, handover form, closing. Player is a night-desk intern, Selin is the only supervisor. All new Turkish lines are `src:'taslak'` (drafts, Damla must approve).
 - **Scoring** (`core/rules.js`): 4 bipolar axes E1-E4 (no pole good or bad) + integrity flags B1-B5 + descriptive notes. Every axis reaches `enough:true` on every path (3000 random paths). Method: `docs/OLCUM_MATRISI.md`.
