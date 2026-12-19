@@ -13,7 +13,13 @@
   const PLAN = {
     dag: { img: 'sin_dag', pan: [0, 0, 128, 0], snow: 1, wind: -22 },
     istasyon: { img: 'sin_istasyon', pan: [64, 36, 8, 18], snow: 0.8, wind: -14, glow: true, ust: true },   // text at the top: the building fills the lower half
+    vardiya: { img: 'sin_vardiya', pan: [0, 0, 0, 0], toz: true },   // interiors: game renders (tools/gorsel/sinematik_kareler.py)
+    hucre: { img: 'sin_hucre', pan: [0, 0, 0, 0], toz: true },
+    yemek: { img: 'sin_yemek', pan: [0, 0, 0, 0], toz: true },
     kule: { img: 'sin_kule', pan: [0, 30, 64, 6], snow: 1.2, wind: -34, beacon: [736, 85] },
+    // the two walking up to the tower in the storm: silhouettes from the walk strips, headlamps, footprints
+    firtina: { img: 'sin_kule', pan: [16, 34, 40, 22], snow: 3, wind: -260, beacon: [736, 85], storm: true, ust: true,
+      walkers: [{ id: 'burak', x: 96, y: 552, h: 124 }, { id: 'player', x: 170, y: 542, h: 118 }], walkSpeed: 20 },
     sen: { img: null },
   };
   const BAR = 40;   // letterbox bar height
@@ -40,7 +46,7 @@
   }
 
   function draw(r, now) {
-    const p = r.plans[r.i], st = PLAN[p.id] || {}, t = now - r.t0, reduced = r.reduced;
+    const p = r.plans[r.i], st = PLAN[p.id] || {}, t = Math.max(0, now - r.t0), reduced = r.reduced;   // rAF time can be a little behind performance.now()
     const dur = r.dur, u = reduced ? 0.5 : ease(t / dur);
     g.fillStyle = '#05070b'; g.fillRect(0, 0, W, H);
     const im = st.img && S9.IMG && S9.IMG[st.img];
@@ -62,6 +68,19 @@
         gr.addColorStop(0, 'rgba(255,70,60,' + (0.85 * k) + ')'); gr.addColorStop(0.25, 'rgba(255,40,40,' + (0.32 * k) + ')'); gr.addColorStop(1, 'rgba(255,40,40,0)');
         g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(bx - 50, by - 50, 100, 100); g.globalCompositeOperation = 'source-over';
       }
+      if (st.storm) {   // darker, wind-whitened air; slow gusts (smooth, no flicker)
+        g.fillStyle = 'rgba(8,12,22,0.42)'; g.fillRect(0, 0, W, H);
+        const k = reduced ? 0.06 : 0.05 + 0.08 * Math.max(0, Math.sin(now / 1700));
+        g.fillStyle = 'rgba(200,212,232,' + k + ')'; g.fillRect(0, 0, W, H);
+      }
+      if (st.walkers) drawWalkers(r, st, t, ox, oy, reduced);
+      if (st.toz && !reduced) {   // a few slow motes in the lamp light
+        g.fillStyle = 'rgba(255,226,170,0.22)';
+        for (const f of r.snow.slice(0, 40)) {
+          const x = (f.x + now * 0.004 * f.v / 10) % W, y = (f.y + Math.sin(now / 2400 + f.ph) * 14 + H) % H;
+          g.fillRect(Math.round(x), Math.round(y), 2, 2);
+        }
+      }
       if (st.snow && !reduced) {
         const dt = Math.min(0.05, (now - (r.last || now)) / 1000);
         g.fillStyle = 'rgba(225,232,245,0.75)';
@@ -69,7 +88,7 @@
           f.y += f.v * st.snow * dt; f.x += (st.wind + Math.sin(now / 900 + f.ph) * 8) * dt * (f.s / 3);
           if (f.y > H) { f.y = -4; f.x = Math.random() * W; }
           if (f.x < -4) f.x += W + 8; else if (f.x > W + 4) f.x -= W + 8;
-          g.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s);
+          if (st.storm) g.fillRect(Math.round(f.x), Math.round(f.y), f.s * 3, Math.max(1, f.s / 2)); else g.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s);
         }
       }
       // shade behind the text (bottom, or top for shots with st.ust) so it stays readable
@@ -84,6 +103,42 @@
     const F = reduced ? 300 : 900;
     const a = Math.max(t < F ? 1 - t / F : 0, r.leaving ? Math.min(1, (now - r.leaving) / F) : 0);
     if (a > 0) { g.fillStyle = 'rgba(5,7,11,' + a + ')'; g.fillRect(0, 0, W, H); }
+  }
+
+  // dark silhouette frames of a character's walk cycle (cached per character)
+  const sil = {};
+  function silFrames(id) {
+    if (sil[id]) return sil[id];
+    const img = S9.IMG && S9.IMG[id], M = S9.SPRITE_META && S9.SPRITE_META[id];
+    if (!img || !M || !M.anims || !M.anims.walk) return (sil[id] = []);
+    return (sil[id] = M.anims.walk.map((i) => {
+      const c = document.createElement('canvas'); c.width = M.w; c.height = M.h;
+      const x = c.getContext('2d'); x.drawImage(img, i * M.w, 0, M.w, M.h, 0, 0, M.w, M.h);
+      x.globalCompositeOperation = 'source-in'; x.fillStyle = '#0a0e17'; x.fillRect(0, 0, M.w, M.h);
+      return { c, px: M.pivotX, w: M.w, h: M.h };
+    }));
+  }
+  function drawWalkers(r, st, t, ox, oy, reduced) {
+    const walk = reduced ? 4000 : t;
+    st.walkers.forEach((wk, n) => {
+      const F = silFrames(wk.id); if (!F.length) return;
+      const k = wk.h / F[0].h, fx = wk.x + (walk / 1000) * st.walkSpeed - ox, fy = wk.y - oy;
+      // footprints behind, fading into the blown snow
+      g.fillStyle = 'rgba(40,52,78,0.5)';
+      for (let d = 14; d < 240; d += 14) { const a = 1 - d / 240; g.globalAlpha = a * 0.7; g.fillRect(Math.round(fx - d), Math.round(fy + ((d / 14) % 2 ? 1 : -1)), 4, 2); }
+      g.globalAlpha = 1;
+      const fr = F[reduced ? 0 : Math.floor(walk / 1000 * 10 + n * 3) % F.length];
+      g.drawImage(fr.c, Math.round(fx - fr.px * k), Math.round(fy - fr.h * k), Math.round(fr.w * k), Math.round(fr.h * k));
+      // headlamp: warm point at the forehead and a soft beam ahead into the snow
+      const hx = fx + wk.h * 0.13, hy = fy - wk.h * 0.86;   // forehead (the strips face right)
+      const gr = g.createRadialGradient(hx, hy, 0, hx, hy, 9);
+      gr.addColorStop(0, 'rgba(255,236,180,0.95)'); gr.addColorStop(1, 'rgba(255,236,180,0)');
+      g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(hx - 10, hy - 10, 20, 20);
+      const bm = g.createLinearGradient(hx, hy, hx + 170, hy);
+      bm.addColorStop(0, 'rgba(255,230,170,0.22)'); bm.addColorStop(1, 'rgba(255,230,170,0)');
+      g.fillStyle = bm; g.beginPath(); g.moveTo(hx, hy - 2); g.lineTo(hx + 170, hy - 34); g.lineTo(hx + 170, hy + 40); g.closePath(); g.fill();
+      g.globalCompositeOperation = 'source-over';
+    });
   }
 
   function showLines(r) {
@@ -102,9 +157,10 @@
     txt.innerHTML = ''; r.shown = false;
     if (S9.audio && S9.audio.setBed) {
       const out = !!PLAN[p.id].img;
-      S9.audio.setBed('disari', out ? 0.75 : 0.15, 0.8);
+      S9.audio.setBed('disari', PLAN[p.id].storm ? 1 : PLAN[p.id].toz ? 0.12 : out ? 0.75 : 0.15, 0.8);
+      if (PLAN[p.id].toz) S9.audio.setBed(p.id, 0.5, 0.8); ['vardiya', 'hucre', 'yemek'].forEach((b) => { if (b !== p.id) S9.audio.setBed(b, 0, 0.6); });
     }
-    if (p.id === 'kule' && S9.audio && S9.audio.squelch) r.squelchAt = now + 2600;
+    if (p.id === 'firtina' && S9.audio && S9.audio.squelch) r.squelchAt = now + 3200;
   }
 
   // the input: next line, next shot, or (Esc / Geç) skip everything
@@ -148,7 +204,7 @@
     el.removeEventListener('pointerdown', r.onClick);
     btn.onclick = null;
     if (S9.audio && S9.audio.stopSpeak) S9.audio.stopSpeak();
-    if (S9.audio && S9.audio.setBed) S9.audio.setBed('disari', 0, 0.6);
+    if (S9.audio && S9.audio.setBed) ['disari', 'vardiya', 'hucre', 'yemek'].forEach((b) => S9.audio.setBed(b, 0, 0.6));
     const c = document.getElementById('curtain');
     c.style.transition = 'none'; c.style.opacity = 1; c.classList.remove('hidden');
     el.classList.add('hidden'); txt.innerHTML = '';
