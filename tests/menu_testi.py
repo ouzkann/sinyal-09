@@ -43,5 +43,14 @@ with sync_playwright() as p:
     n = pg.evaluate("S9.EventLog.events.filter(e => e.kind === 'yeniden_basladi').map(e => e.data.kez)")
     assert n == [1], 'restart recorded once: %r' % n
     assert not errs, errs
-    print('✓ menu: Esc/button open-close, input blocked, settings, opening replay, start over -> title, restart logged once')
+    # candidate package: no start over (Oğuzkan 2026-12-19); checked when the pilot build exists
+    pilot = os.path.join(os.path.dirname(URL[7:]), 'cikti', 'sinyal09_pilot.html')
+    if os.path.exists(pilot):
+        p2 = b.new_context(viewport={'width': 1280, 'height': 720}).new_page(); p2.on('pageerror', lambda e: errs.append(str(e)))
+        p2.goto('file://' + pilot); p2.wait_for_function("window.S9 && S9.View && S9.View.hazir", timeout=60000)
+        p2.evaluate("document.querySelectorAll('#title input[type=checkbox]').forEach(c => c.checked || c.click())"); p2.click('#btn-start')
+        p2.wait_for_function("S9.Sinematik.aktif()"); p2.click('#sin-gec'); p2.wait_for_timeout(2500)
+        p2.keyboard.press('Escape'); assert p2.is_visible('#menu') and p2.locator('#m-bastan').count() == 0, 'pilot build must not offer start over'
+        assert p2.locator('#m-acilis').count() == 1
+    print('✓ menu: Esc/button open-close, input blocked, settings, opening replay, start over -> title, restart logged once, no start over in the pilot build')
     b.close()

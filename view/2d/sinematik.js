@@ -13,9 +13,14 @@
   const PLAN = {
     dag: { img: 'sin_dag', pan: [0, 0, 128, 0], snow: 1, wind: -22 },
     istasyon: { img: 'sin_istasyon', pan: [64, 36, 8, 18], snow: 0.8, wind: -14, glow: true, ust: true },   // text at the top: the building fills the lower half
-    vardiya: { img: 'sin_vardiya', pan: [0, 0, 0, 0], toz: true },   // interiors: game renders (tools/gorsel/sinematik_kareler.py)
-    hucre: { img: 'sin_hucre', pan: [0, 0, 0, 0], toz: true },
-    yemek: { img: 'sin_yemek', pan: [0, 0, 0, 0], toz: true },
+    // interiors: empty panoramas baked from the game (tools/gorsel/sinematik_kareler.py), camera pans over them and
+    // the crew is drawn from their own strips at the size the game draws them there (ODA). act: who does what.
+    vardiya: { img: 'sin_vardiya', pan: [96, 0, 0, 0], toz: true, tint: 'rgba(24,36,64,0.30)', oda: 'vardiya',
+      act: [{ id: 'burak', anim: 'talk', face: 1 }, { id: 'selin', walkFrom: -300, face: 1, sonra: 'idle' }] },
+    hucre: { img: 'sin_hucre', pan: [0, 0, 96, 0], toz: true, tint: 'rgba(16,58,64,0.26)', oda: 'hucre',
+      act: [{ id: 'elif', walkFrom: 330, face: -1, sonra: 'glance' }] },
+    yemek: { img: 'sin_yemek', pan: [96, 0, 20, 0], toz: true, tint: 'rgba(84,44,16,0.20)', oda: 'yemek',
+      act: [{ id: 'hasan', anim: 'idle', face: -1, cay: true }] },
     kule: { img: 'sin_kule', pan: [0, 30, 64, 6], snow: 1.2, wind: -34, beacon: [736, 85] },
     // the two walking up to the tower in the storm: silhouettes from the walk strips, headlamps, footprints
     firtina: { img: 'sin_kule', pan: [16, 34, 40, 22], snow: 3, wind: -260, beacon: [736, 85], storm: true, ust: true,
@@ -23,6 +28,8 @@
     sen: { img: null },
   };
   const BAR = 40;   // letterbox bar height
+  // where the game draws each crew member in the baked panoramas (assets/sinematik_oda.json, same baker)
+  const ODA = {"vardiya":{"w":1120,"kisiler":{"selin":{"ayakX":440,"ayakY":441,"boy":211},"burak":{"ayakX":576,"ayakY":389,"boy":160}}},"hucre":{"w":1120,"kisiler":{"elif":{"ayakX":792,"ayakY":429,"boy":199}}},"yemek":{"w":1120,"kisiler":{"hasan":{"ayakX":648,"ayakY":400,"boy":194}}}};
 
   const Sin = {};
   let el, cv, g, txt, btn, run = null;
@@ -74,6 +81,7 @@
         g.fillStyle = 'rgba(200,212,232,' + k + ')'; g.fillRect(0, 0, W, H);
       }
       if (st.walkers) drawWalkers(r, st, t, ox, oy, reduced);
+      if (st.act) drawCrew(st, t, ox, oy, reduced, now);
       if (st.toz && !reduced) {   // a few slow motes in the lamp light
         g.fillStyle = 'rgba(255,226,170,0.22)';
         for (const f of r.snow.slice(0, 40)) {
@@ -139,6 +147,71 @@
       g.fillStyle = bm; g.beginPath(); g.moveTo(hx, hy - 2); g.lineTo(hx + 170, hy - 34); g.lineTo(hx + 170, hy + 40); g.closePath(); g.fill();
       g.globalCompositeOperation = 'source-over';
     });
+  }
+
+  // ---- crew in the interior shots: strips scaled to the in-game size, tinted to the room light
+  const kirp = {};   // per character: visible rows of the idle frame (height reference)
+  function boyRef(id, M, img) {
+    if (kirp[id]) return kirp[id];
+    const c = document.createElement('canvas'); c.width = M.w; c.height = M.h;
+    const x = c.getContext('2d', { willReadFrequently: true }); const f = M.anims.idle[0];
+    x.drawImage(img, f * M.w, 0, M.w, M.h, 0, 0, M.w, M.h);
+    const d = x.getImageData(0, 0, M.w, M.h).data; let top = M.h, bot = 0;
+    for (let y = 0; y < M.h; y++) for (let i = 0; i < M.w; i++) if (d[(y * M.w + i) * 4 + 3] > 128) { if (y < top) top = y; if (y > bot) bot = y; }
+    return (kirp[id] = { top, bot });
+  }
+  let tmp = null;
+  function crewFrame(id, f, face, tint, k, M, img) {
+    const w = Math.ceil(M.w * k), h = Math.ceil(M.h * k);
+    if (!tmp) tmp = document.createElement('canvas');
+    if (tmp.width < w || tmp.height < h) { tmp.width = Math.max(tmp.width, w); tmp.height = Math.max(tmp.height, h); }
+    const x = tmp.getContext('2d'); x.clearRect(0, 0, tmp.width, tmp.height); x.imageSmoothingEnabled = false;
+    x.save(); if (face < 0) { x.translate(w, 0); x.scale(-1, 1); }
+    x.drawImage(img, f * M.w, 0, M.w, M.h, 0, 0, w, h); x.restore();
+    x.globalCompositeOperation = 'source-atop'; x.fillStyle = tint; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'source-over';
+    return { c: tmp, w, h };
+  }
+  function drawCrew(st, t, ox, oy, reduced, now) {
+    const O = ODA[st.oda]; if (!O) return;
+    const sec = t / 1000;
+    for (const a of st.act) {
+      const img = S9.IMG && S9.IMG[a.id], M = S9.SPRITE_META && S9.SPRITE_META[a.id], P = O.kisiler[a.id];
+      if (!img || !M || !P) continue;
+      const B = boyRef(a.id, M, img), k = P.boy / Math.max(1, B.bot - B.top);
+      const fps = (M.animFps && M.animFps.walk) || 16, spd = 108;   // px/s = NPC speed 54 u/s at RES 2; the strip's walk fps is tuned to it (npm run test:ayak)
+      let x = P.ayakX, anim = a.anim || 'idle', fr;
+      if (a.walkFrom && !reduced) {
+        const dur = Math.abs(a.walkFrom) / spd, u = Math.min(1, sec / dur);
+        x = P.ayakX + a.walkFrom * (1 - u);
+        anim = u < 1 ? 'walk' : a.sonra || 'idle';
+      } else if (a.walkFrom) anim = a.sonra || 'idle';
+      const L = (M.anims[anim] && M.anims[anim].length ? M.anims[anim] : M.anims.idle);
+      const rate = anim === 'walk' ? fps : anim === 'talk' ? 5 : 2.2;
+      fr = L[reduced ? 0 : Math.floor(sec * rate) % L.length];
+      const S = crewFrame(a.id, fr, a.face, st.tint, k, M, img);
+      // pivot: feet at P.ayakX (mirrored strips keep the pivot on the same side of the body)
+      const px = a.face < 0 ? (M.w - M.pivotX) * k : M.pivotX * k;
+      const dx = Math.round(x - ox - px), dy = Math.round(P.ayakY - oy - B.bot * k);
+      // soft contact shadow
+      g.fillStyle = 'rgba(0,0,0,0.28)'; g.beginPath(); g.ellipse(x - ox, P.ayakY - oy + 2, 26 * k * 2, 5, 0, 0, 6.283); g.fill();
+      g.drawImage(S.c, 0, 0, S.w, S.h, dx, dy, S.w, S.h);
+      if (a.cay) drawTea(dx, dy, S, k, a.face, M, now, reduced);
+    }
+  }
+  // Hasan stirs his tea: the spoon tip circles in the glass, steam rises (glass at 0.733/0.385 of his idle frame)
+  function drawTea(dx, dy, S, k, face, M, now, reduced) {
+    const gx = dx + (face < 0 ? 1 - 0.733 : 0.733) * S.w, gy = dy + 0.385 * S.h;
+    const a = reduced ? 0 : now / 260;
+    g.fillStyle = 'rgba(225,225,215,0.9)';
+    g.fillRect(Math.round(gx + Math.cos(a) * 3 * k * 2), Math.round(gy - 6 * k + Math.sin(a) * 1.2), 2, 2);
+    if (reduced) return;
+    for (let i = 0; i < 3; i++) {   // three slow wisps, each 2.4 s, offset in phase
+      const u = ((now / 2400) + i / 3) % 1, y = gy - 8 - u * 50, x = gx + Math.sin(u * 6 + i) * 5;
+      g.globalCompositeOperation = 'lighter';
+      g.fillStyle = 'rgba(150,140,125,' + (0.6 * Math.sin(u * 3.14)).toFixed(3) + ')';
+      g.fillRect(Math.round(x), Math.round(y), 4, 6); g.fillRect(Math.round(x) + 1, Math.round(y) - 3, 2, 3);
+      g.globalCompositeOperation = 'source-over';
+    }
   }
 
   function showLines(r) {

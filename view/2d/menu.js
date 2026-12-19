@@ -2,7 +2,7 @@
 // Opens with Esc when no history/panel is open (input/input.js). The night keeps running while it is open
 // (pressure timers run on real time), and the menu says so. Settings are accessibility settings: not logged.
 // "Baştan başla" is for the team only (Oğuzkan 2026-12-19: candidates must not start over): it shows when the
-// scoring module is loaded (repo index.html, HR build) or with ?dev=1, never in the pilot/site packages.
+// developer tools are loaded (repo index.html, HR build), never in the pilot/site packages.
 // It clears this browser's saved run and reloads; the restart count survives the wipe and the next session
 // records it once (KAYIT/yeniden_basladi).
 (function (S9) {
@@ -43,7 +43,7 @@
     bag('m-evet', M.bastan);
   }
 
-  M.bastanVar = () => !!S9.Rules || !!(S9.View && S9.View.dev);
+  M.bastanVar = () => !!S9.EkipAraclari;   // set by view/2d/gelistirici.js (dev entry, HR build only)
   M.acik = () => !!el && !el.classList.contains('hidden');
   M.ac = function () {
     const V = S9.View;
